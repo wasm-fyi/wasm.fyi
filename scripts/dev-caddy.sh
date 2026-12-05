@@ -55,7 +55,7 @@ wait_http() {
 # Do not expose a proxy that returns 502 while Vite is still starting.
 echo "Starting benchmark database…"
 wait_http "http://127.0.0.1:$WASMFYI_LOCAL_API_PORT/healthz"
-wait_http http://127.0.0.1:5174/@vite/client
+wait_http "http://127.0.0.1:$WASMFYI_LOCAL_VITE_PORT/@vite/client"
 XDG_CONFIG_HOME="$state/caddy/config" XDG_DATA_HOME="$state/caddy/data" \
   caddy run --config service/Caddyfile.local --adapter caddyfile &
 pids+=("$!")
