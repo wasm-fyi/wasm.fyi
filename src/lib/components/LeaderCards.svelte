@@ -20,11 +20,14 @@
 
 	let { cards, id }: { cards: LeaderCard[]; id: string } = $props();
 	let expanded = $state(false);
+	// Rows are always full: every card on one row when there is room, otherwise the
+	// largest even split (2 or 3 per row), otherwise one per row. Never a lone straggler.
+	const mid = $derived([3, 2].find((c) => cards.length % c === 0 && cards.length > c) ?? 1);
 	const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 </script>
 
 <div class="leader-panel">
-<div class="tiles leaders" {id}>
+<div class="tiles leaders" {id} style:--n={cards.length} style:--mid={mid}>
 	{#each cards as l (l.label)}
 		<button
 			class="leader hoverbg"
@@ -88,6 +91,7 @@
 
 	.leader-panel {
 		min-width: 0;
+		container-type: inline-size;
 	}
 	.expand-bar {
 		display: flex;
@@ -102,14 +106,18 @@
 		background: var(--bg2);
 		color: var(--fg3);
 	}
-	/* Wrapping flex rather than an auto-fit grid: cards on a short last row
-	   grow to fill it instead of leaving empty tiles. */
+	/* Equal columns, full rows only (see `mid`): all cards side by side once each
+	   gets ~340px, an even split below that. */
 	.leaders {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(var(--mid), minmax(0, 1fr));
+	}
+	@container (min-width: 1360px) {
+		.leaders {
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		}
 	}
 	.leader {
-		flex: 1 1 320px;
 		padding: 12px 14px;
 		display: flex;
 		flex-direction: column;
