@@ -1,8 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme-headers/header-01-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset=".github/readme-headers/header-01-light.svg">
-  <img src=".github/readme-headers/header-01-light.svg" alt="wasm.fyi" width="100%">
-</picture>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme-headers/header-01-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/readme-headers/header-01-light.svg">
+    <img src=".github/readme-headers/header-01-light.svg" alt="wasm.fyi" width="100%">
+  </picture>
+</h1>
 
 <p align="center">
   <a href="https://wasm.fyi">website</a> ·
