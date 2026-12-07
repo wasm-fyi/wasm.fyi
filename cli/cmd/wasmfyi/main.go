@@ -753,6 +753,7 @@ func cmdServe(args []string) {
 		frontendDir    string
 		syncRepo       string
 		refreshSec     int
+		devMode        bool
 	)
 	fs.IntVar(&port, "p", 8788, "HTTP listen port")
 	fs.IntVar(&port, "port", 8788, "HTTP listen port")
@@ -765,6 +766,7 @@ func cmdServe(args []string) {
 	fs.StringVar(&frontendDir, "frontend", findRepoDir("build"), "built static SvelteKit frontend directory")
 	fs.StringVar(&syncRepo, "sync-repo", "", "optional git repo URL for periodic shallow background refresh")
 	fs.IntVar(&refreshSec, "refresh", 30, "background data re-bake check interval in seconds (0 disables)")
+	fs.BoolVar(&devMode, "dev", false, "watch frontend sources and rebuild baked static output automatically")
 	if err := fs.Parse(args); err != nil {
 		os.Exit(2)
 	}
@@ -787,9 +789,15 @@ func cmdServe(args []string) {
 	}
 	stopCh := make(chan struct{})
 	srv.StartBackgroundRefresh(stopCh)
+	if devMode {
+		srv.StartDevWatcher("http://"+addr, stopCh)
+	}
 
 	httpSrv := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	fmt.Printf("%s Serving wasm.fyi at %s\n", ui.Cyan("●"), ui.Bold("http://"+addr))
+	if devMode {
+		ui.Detail(os.Stdout, "Mode", "dev (watching src/ & static/ -> baked rebuild)")
+	}
 	ui.Detail(os.Stdout, "Data", ui.DisplayPath(dataDir))
 	ui.Detail(os.Stdout, "API", "http://"+addr+"/api/v1/index.json")
 	ui.Detail(os.Stdout, "Corpora", "http://"+addr+"/corpora/manifest.json")

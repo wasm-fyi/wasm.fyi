@@ -9,26 +9,35 @@ cli:
     mkdir -p bin
     cd cli && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/wasmfyi ./cmd/wasmfyi
 
-# Build the static SvelteKit frontend
-frontend:
-    pnpm build
+# Build the prerender-baked static frontend via wasmfyi serve
+frontend port="8799": cli
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ./bin/wasmfyi serve -p {{port}} --refresh 0 >/tmp/wasmfyi-bake.log 2>&1 &
+    PID=$!
+    trap 'kill "$PID" 2>/dev/null || true' EXIT
+    for _ in $(seq 1 60); do
+        if curl -sf "http://127.0.0.1:{{port}}/healthz" | grep -q '"ready":true'; then break; fi
+        sleep 0.5
+    done
+    WASMFYI_PRERENDER_API_ORIGIN="http://127.0.0.1:{{port}}" pnpm build
 
-# Build CLI and frontend
+# Build CLI and baked static frontend
 build: cli frontend
 
-# Serve live API + real-time baked static cache at http://127.0.0.1:8788
+# Serve live API + baked static frontend at http://127.0.0.1:8788
 serve port="8788": build
     ./bin/wasmfyi serve -p {{port}}
 
-# Run Vite dev server (hot-reloading frontend proxied to wasmfyi serve on :8788)
-dev:
-    pnpm dev
+# Run wasmfyi server in dev mode (watches src/ & static/, rebuilds baked output)
+dev port="8788": cli
+    ./bin/wasmfyi serve --dev -p {{port}}
 
 # Shallow-sync latest compact JSON benchmark data from wasm-fyi/data
 sync: cli
     ./bin/wasmfyi sync --data data --repo git@github.com:wasm-fyi/data.git
 
-# Rebuild and MVP-validate all 111 pure Wasm 1.0 corpora from source
+# Rebuild and MVP-validate all 163 pure Wasm 1.0 corpora from source
 corpora:
     node corpora/build.mjs --rebuild-c
 
