@@ -214,11 +214,11 @@ def main():
                     continue
 
                 run_cmd = [
-                    args.wasmfyi, "run",
+                    os.path.abspath(args.wasmfyi), "run",
                     "-e", eng,
-                    "--adapters", tmp_adapters,
-                    "--corpora-dir", args.corpora,
-                    "--data", args.data,
+                    "--adapters", os.path.abspath(tmp_adapters),
+                    "--corpora-dir", os.path.abspath(args.corpora),
+                    "--data", os.path.abspath(args.data),
                     "--launches", str(args.launches),
                     "--iters", str(args.iters),
                     "--history-dates", ",".join(missing),
