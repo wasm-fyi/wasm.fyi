@@ -45,10 +45,16 @@ func (s *Store) SyncGit(repoURL string, stdout, stderr io.Writer) error {
 	}
 	gitDir := filepath.Join(s.Dir, ".git")
 	if _, err := os.Stat(gitDir); err == nil {
-		cmd := exec.Command("git", "-C", s.Dir, "pull", "--depth=1", "--ff-only")
-		cmd.Stdout = stdout
-		cmd.Stderr = stderr
-		return cmd.Run()
+		fetch := exec.Command("git", "-C", s.Dir, "fetch", "--depth=1", "origin")
+		fetch.Stdout = stdout
+		fetch.Stderr = stderr
+		if err := fetch.Run(); err != nil {
+			return err
+		}
+		reset := exec.Command("git", "-C", s.Dir, "reset", "--hard", "FETCH_HEAD")
+		reset.Stdout = stdout
+		reset.Stderr = stderr
+		return reset.Run()
 	}
 	if err := os.MkdirAll(filepath.Dir(s.Dir), 0o755); err != nil {
 		return err
