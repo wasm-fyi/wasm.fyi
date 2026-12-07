@@ -16,10 +16,17 @@
       "default": true,
       "args": ["--backend=railshot"],
       "description": "Pure-Go native Railshot compiler (default)"
+    },
+    {
+      "id": "tinygo",
+      "name": "Railshot (TinyGo)",
+      "kind": "jit",
+      "args": ["--backend=tinygo"],
+      "description": "Wago Railshot compiled with TinyGo (LLVM-backed Go toolchain)"
     }
   ],
   "build": ["bash", "build.sh"],
-  "run": ["./bin/wasmfyi-wago"],
+  "run": ["bash", "run.sh"],
   "notes": [
     "Production config: signals-based guard pages (-tags wago_guardpage + BoundsChecksSignalsBased), deferred bounds checks, serial function codegen (WithFunctionWorkers(1)), and synchronous host calls.",
     "Pure Go native compiler (Railshot) with zero cgo dependencies.",
