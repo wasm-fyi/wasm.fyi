@@ -1,56 +1,113 @@
-# wasm.fyi
+<h1 align="center"><pre>╦ ╦╔═╗╔═╗╔╦╗  ╔═╗╦ ╦╦
+║║║╠═╣╚═╗║║║══╠╣ ╚╦╝║
+╚╩╝╩ ╩╚═╝╩ ╩  ╚   ╩ ╩</pre></h1>
 
-Statistically rigorous WebAssembly runtime benchmarks, pure Wasm 1.0 corpora, and flag-aware feature support.
+<p align="center">
+  <a href="https://wasm.fyi">website</a> ·
+  <a href="GOVERNANCE.md">governance &amp; assumptions</a> ·
+  <a href="adapters/PROTOCOL.md">adapters</a> ·
+  <a href="https://github.com/wasm-fyi/data">data</a> ·
+  <a href="https://github.com/wasm-fyi/wasm.fyi/issues">issues</a> ·
+  <a href="https://github.com/sponsors/JairusSW">sponsor</a>
+</p>
 
-> **Governance & Provenance Disclosure:** `wasm.fyi` was initiated by the author of [Wago](https://github.com/wago-org/wago) and is governed under the **`wasm-fyi` GitHub organization** as an open, source-built benchmark suite with runtime-maintained adapters ([`CODEOWNERS`](.github/CODEOWNERS)). See [`GOVERNANCE.md`](GOVERNANCE.md) for our two-track policy (`default` vs. `tuned`), full execution & safety assumptions (guard pages, serial codegen, MVP-only baseline, no disk code caches), and [Corpus RFC template](.github/ISSUE_TEMPLATE/corpus-rfc.md).
+wasm.fyi compares WebAssembly runtimes across real workloads, feature support,
+and release history. It's built for the entire wasm community :)
 
-## Architecture
+> [!NOTE]
+> **Governance & provenance:** wasm.fyi was initiated by the author of
+> [Wago](https://github.com/wago-org/wago) and is governed under the
+> **`wasm-fyi`** GitHub organization as an open, source-built benchmark suite
+> with runtime-maintained adapters ([`CODEOWNERS`](.github/CODEOWNERS)).
+> Missing, unsupported, failed, and unmeasured results stay visible. See
+> [GOVERNANCE.md](GOVERNANCE.md) for our two-track policy (`default` vs.
+> `tuned`) and full execution & safety assumptions.
 
-- **`adapters/`** — Dead-simple, ultra-low-overhead runtime adapters communicating via **NDJSON over stdio** ([`adapters/PROTOCOL.md`](adapters/PROTOCOL.md)). Timing runs in-process with zero IPC overhead; each adapter self-declares its backends and feature support (including exact opt-in flags!) in `adapter.json`.
-- **`corpora/`** — **163 pure Wasm 1.0 (MVP)** workloads (164 KiB total across 33 categories + bidirectional host-call latency benchmarks), mechanically gated by `wasm-tools validate --features=mvp`, buildable from source via `node corpora/build.mjs`, and served directly on-site at `/corpora/wasm/...`.
-- **`cli/`** — Single zero-CGO Go binary (`wasmfyi`) modeled on the Wago CLI:
-  - **Per-cell statistics**: fresh process launches (`--launches 10`), Barrett et al. detected warmup (`flat`, `warms_up`, `slows_down`, `never_steadies`), median/min/IQR/p95, Kalibera & Jones hierarchical bootstrap 95% CIs, CV with unstable cell flagging, and output checksum verification on every run.
-  - **Comparisons**: per-workload ratio 95% CIs, win/loss/tie counts (±2% equivalence band), category-weighted geometric means, and bootstrapped rank intervals (`rank 2–4`).
-  - **Phases & resources**: compile, compile µs/KB, instantiate, first call, steady execution, measured cold end-to-end, empty-runtime baseline RSS, per-phase peak RSS deltas, reserved virtual memory, bidirectional host-call latency, and optional Linux `perf stat` hardware counters (instructions, IPC, branch/L1i/iTLB misses).
-  - **Live API + real-time baked cache server**: `wasmfyi serve` loads compact JSON from `data/` (`git@github.com:wasm-fyi/data.git`, shallow `--depth=1` clone), computes all aggregations live, bakes/caches `/api/v1/*` and `/llms.txt` in real time, and serves the static frontend.
-- **`src/`** — Clean SvelteKit 5 static frontend preserving the dark/light IBM Plex data-dense visual design (`/benchmarks`, `/features`, `/corpora`, `/adapters`, `/compare`, `/history`, `/bench/[id]`).
+**If you want to see your own runtime listed here — or want to own your runtime's adapter — please open a PR or issue!**
 
-## Quickstart
+I'd also appreciate help with funding (i'm just a college student). If you would be willing to [sponsor](https://github.com/sponsors/JairusSW) me, i'd be in your debt!
+
+## Why wasm.fyi?
+
+- **Workload-specific comparisons.** Compare compile, instantiate, first call,
+  steady execution, host-call latency, and peak RSS for the programs you care about.
+- **Inspectable results.** Measurements retain artifact hashes, runtime
+  versions, host profiles (`darwin/arm64` and `linux/amd64`), and raw per-launch
+  samples in [`wasm-fyi/data`](https://github.com/wasm-fyi/data).
+- **Feature coverage.** Explore SIMD, GC, memory64, threads, WASI, and other
+  WebAssembly proposals with explicit support states and opt-in flags.
+- **Release history.** Follow changes over time using the exact versions and
+  configurations recorded with each capture.
+- **Build every corpus from source.** Modify the kernels, PolyBench, classic,
+  or real-world sources in `corpora/`, rebuild their `.wasm` files, and verify
+  deterministic native C oracles before collecting timings.
+
+## Explore the results
+
+[**Visit wasm.fyi →**](https://wasm.fyi) · [**Staging →**](https://stage.wasm.fyi)
+
+Start with Benchmarks to compare workloads, Features to inspect support, or
+History to follow runtime changes. Open any result to inspect its raw samples
+and statistics. Filters are stored in the URL, so you can share the exact
+comparison you're looking at.
+
+## Run locally
+
+Requires Go, Node.js, and pnpm (`pnpm@11.15.1`).
 
 ```sh
-# 1. Build CLI + frontend
+git clone https://github.com/wasm-fyi/wasm.fyi.git
+cd wasm.fyi
 just build
-
-# 2. Shallow-sync latest compact JSON data (or run your own benchmarks!)
-wasmfyi sync --data data --repo git@github.com:wasm-fyi/data.git
-
-# 3. Run benchmarks locally
-wasmfyi run -e v8,wazero,wago,wasmtime -c kernels/image-blur
-
-# 4. Serve live site + API locally at http://127.0.0.1:8788
+wasmfyi sync --data data --repo https://github.com/wasm-fyi/data.git
 wasmfyi serve -p 8788
 ```
 
-## Add Your Own Runtime Adapter
+Open `http://127.0.0.1:8788`. The single zero-CGO `wasmfyi` binary serves both
+the live API (`/api/v1/*`, `/llms.txt`, `/corpora/manifest.json`) and the
+static SvelteKit 5 frontend (`build/`), caching and re-baking aggregates from
+compact JSON in `data/` (`wasm-fyi/data`).
+
+## Build & verify the corpus
+
+The baseline corpus contains **163 pure Wasm 1.0 (MVP) workloads across 33
+categories** (kernels, PolyBench/C, classic libraries, real-world workloads,
+microbenchmarks, and bidirectional host-call latency). Every `.wasm` binary is
+mechanically gated by `wasm-tools validate --features=mvp` and checked
+bit-for-bit against its native C reference oracle:
 
 ```sh
-wasmfyi adapters init my-runtime --lang go   # or --lang node | python
-wasmfyi adapters build my-runtime
-wasmfyi adapters test my-runtime
-wasmfyi run -e my-runtime -c kernels/image-blur
+node corpora/build.mjs
+./bin/wasmfyi corpora verify
 ```
 
-See [`adapters/PROTOCOL.md`](adapters/PROTOCOL.md) for the 1-page NDJSON-over-stdio specification.
+To propose new workloads (including multi-second macro workloads or new
+proposal lanes), open a [Corpus RFC](.github/ISSUE_TEMPLATE/corpus-rfc.md).
 
-## Machine-Readable API
+## Run benchmarks & add adapters
 
-All endpoints return CORS-enabled JSON (cached & baked in real time from `wasm-fyi/data`):
+Every runtime lives in a self-contained directory under `adapters/<id>/`
+communicating via **NDJSON over stdio** ([`adapters/PROTOCOL.md`](adapters/PROTOCOL.md)):
 
-- `/api/v1/index.json` — discovery index & revision
-- `/api/v1/engines.json` — all adapters, backends, and flags
-- `/api/v1/features.json` — self-declared feature matrix with exact flags
-- `/api/v1/corpora.json` & `/corpora/manifest.json` — pure Wasm 1.0 corpora & `.wasm` binaries
-- `/api/v1/summary/{machine}.json?metric=steady&baseline=v8-default` — rankings, CIs, rank intervals, W/L/T
-- `/api/v1/results/{machine}/{engine}.json` — compact per-engine report
-- `/api/v1/raw/{machine}/{engine}.json` — downloadable raw per-launch samples
-- `/llms.txt` & `/llms-full.txt` — LLM-ready summaries
+```sh
+./bin/wasmfyi adapters init my-runtime --lang go   # or --lang node | python
+./bin/wasmfyi adapters build my-runtime
+./bin/wasmfyi adapters test my-runtime
+./bin/wasmfyi run -e v8,wazero,wago,wasmtime -c kernels/image-blur
+```
+
+Default runs use 10 fresh launches × 10 iterations, Barrett warmup detection,
+Kalibera & Jones hierarchical bootstrap 95% CIs, single-core serial function
+codegen, and production-safe sandboxing (guard pages allowed; bounds-check
+elimination disallowed). See [GOVERNANCE.md](GOVERNANCE.md) for the complete
+assumptions table.
+
+## Delivery & releases
+
+- **Pull requests** run `Verify` (`go test -race`, corpus oracle verification,
+  V8 & wazero adapter protocol tests, `pnpm check`, `pnpm build`) and
+  `Adapter & Corpus Smoke Check` on modified adapters.
+- **Pushes to `main`** automatically deploy an immutable release to
+  [**stage.wasm.fyi**](https://stage.wasm.fyi).
+- **Published GitHub Releases** automatically deploy an immutable release to
+  [**wasm.fyi**](https://wasm.fyi) with automatic health-check rollback.
