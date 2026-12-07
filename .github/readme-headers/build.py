@@ -130,14 +130,12 @@ def h01(light=False):
     p, r = 16, 5.6
     ox = ((W // p - LOGO["w"]) // 2) * p
     oy = ((H // p - 8) // 2) * p
-    ink, panel = ("#16171a", "#f6f8fa") if light else (FG, BG)
+    ink = "#16171a" if light else FG  # transparent background
     defs = (dot_pattern("g", p, r, ink, .08 if light else .07)
             + '<radialGradient id="fade" cx="50%" cy="50%" r="65%"><stop offset="0" stop-color="#fff"/>'
               '<stop offset=".75" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
             + f'<mask id="m"><rect width="{W}" height="{H}" fill="url(#fade)"/></mask>' + ("" if light else GLOW))
-    body = (f'<rect width="{W}" height="{H}" rx="16" fill="{panel}"/>'
-            + (f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" fill="none" stroke="#d1d9e0"/>' if light else "")
-            + f'<rect width="{W}" height="{H}" rx="16" fill="url(#g)" mask="url(#m)"/>'
+    body = (f'<rect width="{W}" height="{H}" fill="url(#g)" mask="url(#m)"/>'
             + logo(ox, oy, p, r, on_fill=ink, off_fill=ink, off_op=.13 if light else .16,
                    on_attrs="" if light else ' filter="url(#glow)"'))
     return svg(body, defs=defs)
@@ -298,7 +296,7 @@ def h10():
 
 
 HEADERS = [
-    ("LED panel", "Logo lit inside a full dot-matrix field that fades at the edges.", h01),
+    ("LED panel", "Logo lit inside a dot-matrix field that fades at the edges; transparent background, light + dark files.", h01),
     ("Leaderboard", "Logo left, abstract dot bars grow in on the right.", h02),
     ("Terminal", "Window chrome around the logo with a blinking cursor.", h03),
     ("Minimal adaptive", "Transparent background; follows light/dark via prefers-color-scheme.", h04),
