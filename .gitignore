@@ -1,4 +1,6 @@
 node_modules/
+.pnpm-store/
+.wasmfyi/local/
 .svelte-kit/
 build/
 bin/
