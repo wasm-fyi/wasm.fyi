@@ -111,6 +111,44 @@ func (s *Store) SyncHTTP(origin string) (int, error) {
 	return count, nil
 }
 
+// SaveHistoryReport writes gzipped dated history snapshots for one or more YYYY-MM-DD dates without overwriting latest/.
+func (s *Store) SaveHistoryReport(rep *runner.EngineReport, dates []string) ([]string, error) {
+	mid := rep.Machine.ID
+	eid := rep.Engine.ID
+	var written []string
+	for _, dateTag := range dates {
+		dateTag = strings.TrimSpace(dateTag)
+		if dateTag == "" {
+			continue
+		}
+		clone := *rep
+		clone.GeneratedAt = dateTag + "T00:00:00Z"
+		compact, err := json.Marshal(&clone)
+		if err != nil {
+			return written, err
+		}
+		compact = append(compact, '\n')
+		histPath := filepath.Join(s.Dir, "results", mid, "history", dateTag, eid+".json.gz")
+		if err := os.MkdirAll(filepath.Dir(histPath), 0o755); err != nil {
+			return written, err
+		}
+		hf, err := os.Create(histPath)
+		if err != nil {
+			return written, err
+		}
+		gz, _ := gzip.NewWriterLevel(hf, gzip.BestCompression)
+		if _, err := gz.Write(compact); err != nil {
+			_ = gz.Close()
+			_ = hf.Close()
+			return written, err
+		}
+		_ = gz.Close()
+		_ = hf.Close()
+		written = append(written, histPath)
+	}
+	return written, nil
+}
+
 // SaveReport writes a compact JSON report (latest + dated history snapshot) and gzipped raw samples.
 func (s *Store) SaveReport(rep *runner.EngineReport, raw *runner.RawReport) (summaryPath, rawPath string, err error) {
 	mid := rep.Machine.ID

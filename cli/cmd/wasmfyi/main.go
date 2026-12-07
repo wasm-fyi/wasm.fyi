@@ -180,8 +180,9 @@ func cmdRun(args []string) {
 		corporaDir  string
 		origin      string
 		usePerf     bool
-		noSave      bool
-		jsonOut     bool
+		noSave       bool
+		jsonOut      bool
+		historyDates string
 	)
 	fs.StringVar(&enginesStr, "e", "", "comma-separated adapter/backend selectors")
 	fs.StringVar(&enginesStr, "engines", "", "comma-separated adapter/backend selectors")
@@ -202,6 +203,7 @@ func cmdRun(args []string) {
 	fs.BoolVar(&usePerf, "perf", true, "collect Linux perf stat hardware counters when available")
 	fs.BoolVar(&noSave, "no-save", false, "do not save results into data directory")
 	fs.BoolVar(&jsonOut, "json", false, "emit machine-readable JSON summary")
+	fs.StringVar(&historyDates, "history-dates", "", "comma-separated YYYY-MM-DD dates to save history snapshots only (does not overwrite latest/)")
 	fs.Usage = func() {
 		fmt.Printf("%s wasmfyi run %s\n\n", ui.Bold("Usage:"), ui.Dim("[flags]"))
 		fmt.Println("Measure compile, instantiate, first call, steady exec, end-to-end, RSS deltas, and call latency.")
@@ -392,12 +394,23 @@ func cmdRun(args []string) {
 		allReports = append(allReports, rep)
 
 		if !noSave && wasmPath == "" {
-			sp, rp, err := store.SaveReport(rep, rawRep)
-			if err != nil {
-				ui.Fatal("save report: %v", err)
-			}
-			if !jsonOut {
-				fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("saved → %s (+ %s)", ui.DisplayPath(sp), filepath.Base(rp))))
+			if strings.TrimSpace(historyDates) != "" {
+				dates := strings.Split(historyDates, ",")
+				paths, err := store.SaveHistoryReport(rep, dates)
+				if err != nil {
+					ui.Fatal("save history report: %v", err)
+				}
+				if !jsonOut {
+					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("saved %d history snapshot(s) → %s", len(paths), historyDates)))
+				}
+			} else {
+				sp, rp, err := store.SaveReport(rep, rawRep)
+				if err != nil {
+					ui.Fatal("save report: %v", err)
+				}
+				if !jsonOut {
+					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("saved → %s (+ %s)", ui.DisplayPath(sp), filepath.Base(rp))))
+				}
 			}
 		}
 		if !jsonOut {

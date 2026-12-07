@@ -89,6 +89,9 @@ func Probe(pinCPU int) Info {
 		info.CPU = runtime.GOOS + "/" + runtime.GOARCH
 	}
 	info.ID = slugify(info.OS + "-" + info.Arch)
+	if customID := strings.TrimSpace(os.Getenv("WASMFYI_MACHINE_ID")); customID != "" {
+		info.ID = slugify(customID)
+	}
 	info.Label = fmt.Sprintf("%s · %s/%s", info.CPU, info.OS, info.Arch)
 	return info
 }
