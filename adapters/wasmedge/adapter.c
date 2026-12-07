@@ -9,7 +9,11 @@
 
 static uint64_t now_ns(void) {
   struct timespec ts;
+#ifdef __APPLE__
+  clock_gettime(CLOCK_UPTIME_RAW, &ts);
+#else
   clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
   return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
@@ -162,7 +166,9 @@ int main(int argc, char **argv) {
       if (!WasmEdge_ResultOK(r)) {
         printf("{\"ok\":false,\"status\":\"failed\",\"error\":\"%s\"}\n", WasmEdge_ResultGetMessage(r));
       } else {
-        uint64_t out_v = (uint32_t)WasmEdge_ValueGetI32(returns[0]);
+        uint64_t out_v = WasmEdge_ValTypeIsI64(returns[0].Type)
+                             ? (uint64_t)WasmEdge_ValueGetI64(returns[0])
+                             : (uint32_t)WasmEdge_ValueGetI32(returns[0]);
         printf("{\"ok\":true,\"first_ns\":%llu,\"samples_ns\":[", (unsigned long long)first_ns);
         for (int s = 0; s < samples; s++) printf("%s%llu", s ? "," : "", (unsigned long long)s_ns[s]);
         printf("],\"rss_bytes\":%llu,\"results\":[\"%llu\"]}\n",

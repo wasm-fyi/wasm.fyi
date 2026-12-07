@@ -9,7 +9,11 @@
 
 static uint64_t now_ns(void) {
   struct timespec ts;
+#ifdef __APPLE__
+  clock_gettime(CLOCK_UPTIME_RAW, &ts);
+#else
   clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
   return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 

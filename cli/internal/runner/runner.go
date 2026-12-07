@@ -216,10 +216,14 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 	}
 	raw := &RawWorkloadSamples{}
 
-	// Determine repeat count for ultra-fast Host->Wasm call latency benchmark.
+	// Determine repeat count for ultra-fast Host->Wasm call latency and sub-microsecond microbenchmarks.
 	repeat := 1
+	perOpDivisor := 1.0
 	if w.Kind == "call_host_to_wasm" {
 		repeat = 10000
+	} else if w.ID == "micro/tiny-add" || w.ID == "micro/dispatch-indirect" || w.ID == "micro/many-funcs" || w.ID == "micro/memory-sum" || w.ID == "kernels/numeric-simpson" {
+		repeat = 1000
+		perOpDivisor = 1000.0
 	}
 
 	var (
@@ -327,12 +331,12 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		instSamples = append(instSamples, float64(instNs))
 		raw.InstNs = append(raw.InstNs, instNs)
 
-		firstSamples = append(firstSamples, float64(callResp.FirstNs))
+		firstSamples = append(firstSamples, float64(callResp.FirstNs)/perOpDivisor)
 		raw.FirstNs = append(raw.FirstNs, callResp.FirstNs)
 
 		runFloats := make([]float64, len(callResp.SamplesNs))
 		for k, v := range callResp.SamplesNs {
-			runFloats[k] = float64(v)
+			runFloats[k] = float64(v) / perOpDivisor
 		}
 		steadyLaunches = append(steadyLaunches, runFloats)
 		raw.SteadyRuns = append(raw.SteadyRuns, callResp.SamplesNs)
