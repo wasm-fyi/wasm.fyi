@@ -41,16 +41,9 @@ jobs:
           node-version: '24'
       - uses: pnpm/action-setup@v4
 
-      - name: Build static SvelteKit frontend
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
-
       - name: Cross-compile zero-CGO wasmfyi CLI & server binaries
         run: |
           mkdir -p release/frontend/cli/${GITHUB_SHA}
-          cp -a build/. release/frontend/
-          cp static/install.sh release/frontend/install.sh
           cp -a corpora release/corpora
           mkdir -p release/adapters
           cp adapters/features-catalog.json release/adapters/
@@ -78,6 +71,21 @@ jobs:
           sha256sum *.tar.gz > SHA256SUMS
           printf '%s\n' "${GITHUB_SHA}" > ../latest.txt
           printf '%s\n' "${GITHUB_SHA}" > ../../../commit
+
+      - name: Fetch latest wasm-fyi/data and build prerender-baked static frontend
+        run: |
+          git clone --depth 1 https://github.com/wasm-fyi/data.git data
+          pnpm install --frozen-lockfile
+          ./release/wasmfyi serve --data data --adapters adapters --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8788/healthz >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          WASMFYI_PRERENDER_API_ORIGIN=http://127.0.0.1:8788 pnpm build
+          cp -a build/. release/frontend/
+          cp static/install.sh release/frontend/install.sh
 
       - uses: actions/upload-artifact@v4
         with:
