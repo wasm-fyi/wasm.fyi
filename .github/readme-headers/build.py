@@ -121,7 +121,8 @@ def centered(p, w=W, h=H):
     return (w - LOGO["w"] * p) / 2, (h - 8 * p) / 2
 
 
-GLOW = ('<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/>'
+GLOW = ('<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/>'
+        '<feComponentTransfer result="b"><feFuncA type="linear" slope=".45"/></feComponentTransfer>'
         '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
 
 
