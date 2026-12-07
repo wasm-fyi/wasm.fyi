@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "wasmi",
+  "name": "Wasmi",
+  "language": "Rust",
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/wasmi-labs/wasmi",
+  "website": "https://github.com/wasmi-labs/wasmi",
+  "color": "oklch(0.75 0.12 165)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Register Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [],
+      "description": "Register-based bytecode interpreter with eager/lazy translation"
+    }
+  ],
+  "build": ["cargo", "build", "--release"],
+  "run": ["./target/release/wasmfyi-wasmi"],
+  "notes": [
+    "Designed for embedded, no_std, and deterministic sandboxing.",
+    "Uses eager compilation mode during compile phase so compile latency reflects full translation."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "flag", "flag": "Cargo feature `simd` + Config::wasm_simd(true)", "note": "Opt-in Cargo crate feature" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "flag", "flag": "Cargo feature `simd` + Config::wasm_relaxed_simd(true)" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "flag", "flag": "Config::wasm_memory64(true)" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "unsupported" },
+    "wide-arithmetic": { "status": "default" },
+    "custom-page-sizes": { "status": "flag", "flag": "Config::wasm_custom_page_sizes(true)" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "flag", "flag": "wasmi_wasi crate", "note": "Provided via separate wasmi_wasi crate" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

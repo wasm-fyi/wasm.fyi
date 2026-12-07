@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { loadMeasuredSnapshot, measuredCodeImage, measuredHistory, measuredMemory, measuredTiming, type MeasuredSnapshot, type MeasuredWeeklyHistory, type SnapshotEntry } from './measured';
+import { loadMeasuredSnapshot, measuredHistory, measuredMemory, measuredTiming, type MeasuredSnapshot, type MeasuredWeeklyHistory, type SnapshotEntry } from './measured';
 
 // Controlled fixtures exercise collector rules independently of the deployed engines.
 const item={id:'features/core-num/integer-multiply-add/1',sha256:'a'.repeat(64),work_unit:'call',units_per_invocation:1};
@@ -77,39 +77,11 @@ describe('measured view boundary', () => {
 		expect(measuredTiming(feature, 'wasmtime-component-async', async.id, async.sha256, 'compile').status).toBe('not-collected');
 	});
 
-	it('exposes code images as images and rejects conflicting sizes', () => {
-		const cell = measuredCodeImage(feature, 'wasmtime', item.id, item.sha256);
-		expect(cell.status).toBe('ok');
-		const copy = structuredClone(feature);
-		const record = copy.codeRecords.find(record => record.runtime === 'wasmtime' && record.workload === item.id)!;
-		copy.codeRecords.push({ ...record, image_bytes: record.image_bytes! + 1 });
-		expect(measuredCodeImage(copy, 'wasmtime', item.id, item.sha256).status).toBe('not-measured');
-	});
-
-	it('marks interpreter code as not applicable and keeps native collector limits visible', () => {
-		const interp = structuredClone(feature);
-		const wago = interp.runtimes.find(runtime => runtime.id === 'wago')!;
-		wago.description.backend = 'interpreter';
-		expect(measuredCodeImage(interp, 'wago', item.id, item.sha256)).toMatchObject({status: 'not-applicable'});
-		const compiler = structuredClone(feature);
-		compiler.codeRecords.push({runtime: 'wazero', workload: item.id, status: 'unsupported', reason: 'public embedding API does not export function code'});
-		expect(measuredCodeImage(compiler, 'wazero', item.id, item.sha256)).toMatchObject({status: 'not-measured', reason: 'public embedding API does not export function code'});
-	});
-	it('shows verified native size independently from byte export',()=>{
-		const copy=structuredClone(feature);
-		copy.codeRecords=copy.codeRecords.filter(record=>record.runtime!=='wasmtime'||record.workload!==item.id);
-		copy.codeRecords.push({runtime:'wasmtime',workload:item.id,status:'unavailable',image_bytes:undefined,size_bytes:114175248,reason:'native segment exceeds transport budget'});
-		expect(measuredCodeImage(copy,'wasmtime',item.id,item.sha256)).toMatchObject({status:'ok',value:114175248,unit:'bytes'});
-		copy.codeRecords[copy.codeRecords.length-1].size_bytes=undefined;
-		expect(measuredCodeImage(copy,'wasmtime',item.id,item.sha256).status).toBe('not-measured');
-	});
-
-	it('keeps timing-only snapshots from inventing memory or native-code results',()=>{
+	it('keeps timing-only snapshots from inventing memory results',()=>{
 		const latest=structuredClone(feature);
-		latest.memory=[];latest.codeRecords=[];latest.memorySource=undefined;latest.codeSource=undefined;
-		expect(latest.memory).toHaveLength(0);expect(latest.codeRecords).toHaveLength(0);
+		latest.memory=[];latest.memorySource=undefined;
+		expect(latest.memory).toHaveLength(0);
 		expect(measuredMemory(latest,'wasmtime',item.id,item.sha256,'steady','process.peak_rss').status).toBe('not-collected');
-		expect(measuredCodeImage(latest,'wasmtime',item.id,item.sha256).status).toBe('not-collected');
 	});
 
 	it('checks projection bytes, metadata and hosted base paths', async () => {

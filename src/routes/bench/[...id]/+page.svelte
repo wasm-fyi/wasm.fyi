@@ -3,11 +3,9 @@
 	import { apiView, loadHistory, loadHistoryComparison } from '$lib/api/controller.svelte';
 	import { apiHistory } from '$lib/api/history.svelte';
 	import RunLocally from '$lib/components/RunLocally.svelte';
-	import ArtifactInspection from '$lib/components/ArtifactInspection.svelte';
 	import RtLabel from '$lib/components/RtLabel.svelte';
 	import Seg from '$lib/components/Seg.svelte';
 	import StatusLegend from '$lib/components/StatusLegend.svelte';
-	import { base } from '$app/paths';
 	import { siteHref } from '$lib/links';
 	import { CFG, MACH } from '$lib/data/runtimes';
 	import { MET, PHASE_NOTE, SNAPS } from '$lib/data/snapshot';
@@ -28,18 +26,17 @@
 	const b = $derived(found ?? ({ id: data.workload, group: '', tags: [], purpose: '' } as unknown as (typeof viewData.catalogue)[number]));
 	const vis = $derived(CFG.filter((c) => isVisible(ui.scope, c)));
 
-	// ── Results: every visible runtime × the six per-workload measurements ──
-	type M = 'steady' | 'compile' | 'inst' | 'first' | 'rss' | 'code';
+	// ── Results: every visible runtime × the five per-workload measurements ──
+	type M = 'steady' | 'compile' | 'inst' | 'first' | 'rss';
 	const METRICS: { m: M; label: string; short: string }[] = [
 		{ m: 'steady', label: 'Steady execution', short: 'Steady' },
 		{ m: 'compile', label: 'Compilation', short: 'Compile' },
 		{ m: 'inst', label: 'Instantiation', short: 'Instantiate' },
 		{ m: 'first', label: 'First call', short: 'First call' },
-		{ m: 'rss', label: 'Peak memory', short: 'Peak RSS' },
-		{ m: 'code', label: 'Native code size', short: 'Code' }
+		{ m: 'rss', label: 'Peak memory', short: 'Peak RSS' }
 	];
 	const LABEL = Object.fromEntries(METRICS.map((x) => [x.m, x])) as Record<M, (typeof METRICS)[number]>;
-	const NOTE: Record<M, string> = { ...PHASE_NOTE, rss: PHASE_NOTE.rss, code: PHASE_NOTE.code } as Record<M, string>;
+	const NOTE: Record<M, string> = { ...PHASE_NOTE, rss: PHASE_NOTE.rss } as Record<M, string>;
 	const results = $derived(vis.map((c) => ({ c, r: Object.fromEntries(METRICS.map(({ m }) => [m, benchVal(ui.scope, b, c.id, m)])) as Record<M, BenchResult> })));
 	const val = (r: BenchResult) => (r.st === 'ok' ? r.v : null);
 	const range = $derived(
@@ -83,13 +80,6 @@
 		})
 	);
 	const sortBy = (m: M | 'name') => (sort = { m, dir: sort.m === m ? (-sort.dir as 1 | -1) : 1 });
-	const inspectLink = (cid: CfgId) => {
-		const cell = viewCell(ui.machine, ui.snap, b.id, cid, 'code');
-		const report = viewData.reports[cell.report];
-		const native = report?.codeRecords.find((r) => r.runtime === viewData.configurations[cid] && r.workload === b.id && r.status === 'available' && r.inspectable);
-		return { artifact: cell.artifact, image: report?.codeSource?.id && native ? `${base}/wasmbench/code-inspection/${encodeURIComponent(report.codeSource.id)}/view.html?trial=${encodeURIComponent(native.trial)}` : null };
-	};
-	let inspected = $state<string | null>(null);
 
 	// ── Neighbours within the same corpus group ──
 	const siblings = $derived(viewData.catalogue.filter((w) => w.group === b.group && w.id.startsWith('features/') === b.id.startsWith('features/')).sort((x, y) => x.id.localeCompare(y.id)));
@@ -153,7 +143,7 @@
 
 	// ── Details ──
 	const references = $derived(
-		[...new Set(vis.flatMap((c) => ['compile', 'inst', 'first', 'steady', 'rss', 'code'].map((m) => viewCell(ui.machine, ui.snap, b.id, c.id, m).report)).filter(Boolean))].map((id) => ({ id, ...viewData.reports[id] }))
+		[...new Set(vis.flatMap((c) => ['compile', 'inst', 'first', 'steady', 'rss'].map((m) => viewCell(ui.machine, ui.snap, b.id, c.id, m).report)).filter(Boolean))].map((id) => ({ id, ...viewData.reports[id] }))
 	);
 	const collectionBundles = $derived([...new Map(references.flatMap((r) => (r.collectionBundle ? [[r.collectionBundle.url, r.collectionBundle] as const] : []))).values()]);
 	const facts = $derived(
@@ -171,8 +161,7 @@
 		{ k: 'Reset policy', v: b.reset || 'not recorded' },
 		{ k: 'Correctness oracle', v: JSON.stringify(b.oracle) || 'not recorded' },
 		{ k: 'Reports', v: references.map((r) => r.runId + ' · ' + r.created).join('\n') || 'not collected' },
-		{ k: 'Memory passes', v: references.map((r) => r.memorySource?.id).filter(Boolean).join(' · ') || 'not collected' },
-		{ k: 'Code passes', v: references.map((r) => r.codeSource?.id).filter(Boolean).join(' · ') || 'not collected' }
+		{ k: 'Memory passes', v: references.map((r) => r.memorySource?.id).filter(Boolean).join(' · ') || 'not collected' }
 	]);
 </script>
 
@@ -291,11 +280,6 @@
 								<td class="r mono" class:best>
 									{#if r.st === 'ok'}
 										<button class="cell" onclick={() => open(x.c.id, m)}>{fmt(m, r.v)}</button>
-										{#if m === 'code'}
-											{@const link = inspectLink(x.c.id)}
-											{#if link.artifact}<button class="mini-link" onclick={() => (inspected = link.artifact!)} data-tip="Inspect code record">⌕</button>{/if}
-											{#if link.image}<a class="mini-link" href={link.image} target="_blank" rel="noreferrer" data-tip="Inspect native image">↗</a>{/if}
-										{/if}
 									{:else}
 										<span style:color={ST[r.st][2]} data-tip={ST[r.st][1]}>{ST[r.st][0]}</span>
 									{/if}
@@ -306,7 +290,6 @@
 				</tbody>
 			</table>
 		</div>
-		{#if inspected}<ArtifactInspection artifact={inspected} />{/if}
 	</section>
 
 	<section class="block" aria-labelledby="hist-title" use:onScreen>
@@ -612,15 +595,6 @@
 	}
 	td.best {
 		background: color-mix(in srgb, var(--good) 14%, transparent);
-		color: var(--fg);
-	}
-	.mini-link {
-		margin-left: 4px;
-		color: var(--fg3);
-		text-decoration: none;
-		font-size: 11px;
-	}
-	.mini-link:hover {
 		color: var(--fg);
 	}
 

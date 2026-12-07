@@ -1,0 +1,48 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+
+      - name: Test & build wasmfyi CLI
+        run: |
+          cd cli
+          go test -race ./...
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/wasmfyi ./cmd/wasmfyi
+
+      - name: Verify Wasm 1.0 corpora oracles & SHA-256
+        run: |
+          node corpora/build.mjs --verify-only
+          ./bin/wasmfyi corpora verify
+
+      - name: Protocol-test V8 & wazero adapters
+        run: |
+          ./bin/wasmfyi adapters test v8
+          ./bin/wasmfyi adapters build wazero
+          ./bin/wasmfyi adapters test wazero
+
+      - name: Type-check & build static frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm build

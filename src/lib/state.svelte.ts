@@ -17,7 +17,7 @@ export type Drawer =
 	| { type: 'cell'; b: string; c: CfgId; m: MetricKey; cf: number; caseLabel?: string; back?: { drawer: Drawer; label: string } }
 	| { type: 'feature'; fam: string; c: CfgId; m: 'steady' | 'compile' | 'rss'; peers: CfgId[] }
 	| { type: 'support'; fam: string; c: CfgId; channel: 'stable' | 'development'; peers: CfgId[] }
-	| { type: 'aggregate'; c: CfgId; group: 'lat' | 'mem' | 'code'; col: number }
+	| { type: 'aggregate'; c: CfgId; group: 'lat' | 'mem'; col: number }
 	| { type: 'compat'; fam: string; cid: CfgId; kid?: number }
 	| { type: 'profile'; rt: string; c?: CfgId };
 
@@ -91,8 +91,8 @@ const memSelCodec: Codec<CfgId[]> = {
 	ser: (v) => v.join(',')
 };
 
-const OT_KEYS = ['exec', 'callTotal', 'hostWasm', 'wasmHostLoop', 'compile', 'inst', 'mem', 'code', 'cov'] as const;
-const METRICS = ['compile', 'rssCompile', 'inst', 'rssInst', 'first', 'steady', 'rss', 'code'] as const;
+const OT_KEYS = ['exec', 'callTotal', 'hostWasm', 'wasmHostLoop', 'compile', 'inst', 'mem', 'cov'] as const;
+const METRICS = ['compile', 'rssCompile', 'inst', 'rssInst', 'first', 'steady', 'rss'] as const;
 
 /** Each URL-backed field: its codec and the routes it belongs to (`*` = scope, every route). */
 const FIELDS = {
@@ -109,7 +109,7 @@ const FIELDS = {
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
 	lang: { codec: str('lang', 'all'), routes: '*' },
-	group: { codec: str<OvKey>('view', 'lat', ['lat', 'calls', 'mem', 'code', 'cov']), routes: ['/benchmarks'] },
+	group: { codec: str<OvKey>('view', 'lat', ['lat', 'calls', 'mem', 'cov']), routes: ['/benchmarks'] },
 	metric: { codec: str<MetricKey>('metric', 'steady', METRICS), routes: ['/benchmarks'] },
 	tag: { codec: nullable('tag'), routes: ['/benchmarks'] },
 	q: { codec: str('q', ''), routes: ['/benchmarks'] },
@@ -122,7 +122,7 @@ const FIELDS = {
 	compatView: { codec: str('view', 'support', ['support', 'tests', 'perf'] as const), routes: ['/features'] },
 	perfMetric: { codec: str('pm', 'exec', ['exec', 'compile', 'mem'] as const), routes: ['/features'] },
 	bdTab: {
-		codec: str('tab', 'latency', ['latency', 'memory', 'code', 'history', 'run'] as const),
+		codec: str('tab', 'latency', ['latency', 'memory', 'history', 'run'] as const),
 		routes: ['/bench/[...id]']
 	},
 	memSel: { codec: memSelCodec, routes: ['/bench/[...id]'] },
@@ -231,7 +231,7 @@ class UiState {
 	compatOpen = $state<Record<string, boolean>>({ simd: true, threads: true });
 
 	// benchmark detail
-	bdTab = $state<'latency' | 'memory' | 'code' | 'history' | 'run'>('latency');
+	bdTab = $state<'latency' | 'memory' | 'history' | 'run'>('latency');
 	memSel = $state<CfgId[]>(['A', 'C', 'F']);
 	memMetric = $state<'rss' | 'pss' | 'linear'>('rss');
 	memAligned = $state(false);

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "jsc",
+  "name": "JavaScriptCore",
+  "language": "C++",
+  "license": "LGPL-2.1 / BSD-2-Clause",
+  "repository": "https://github.com/WebKit/WebKit",
+  "website": "https://webkit.org",
+  "color": "oklch(0.74 0.12 225)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "default",
+      "name": "IPInt → BBQ → OMG",
+      "kind": "tiered-jit",
+      "default": true,
+      "args": [],
+      "description": "Default JavaScriptCore three-tier Wasm pipeline (IPInt → BBQ → OMG)"
+    },
+    {
+      "id": "ipint",
+      "name": "IPInt",
+      "kind": "interpreter",
+      "args": ["--backend=ipint"],
+      "description": "In-place interpreter only"
+    },
+    {
+      "id": "omg",
+      "name": "OMG JIT",
+      "kind": "jit",
+      "args": ["--backend=omg"],
+      "description": "Eager optimizing OMG compiler with fast-memory guard pages and OMG inlining"
+    }
+  ],
+  "run": ["bash", "run.sh"],
+  "notes": [
+    "On macOS, uses system JavaScriptCore jsc (/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc) if `jsc` is not on PATH.",
+    "Serial function codegen enforced via --useConcurrentJIT=false --numberOfWasmCompilerThreads=1.",
+    "On Linux, uses standalone WebKitGTK `jsc` shell."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "flag", "flag": "--useWebAssemblyMultiMemory=true" },
+    "relaxed-simd": { "status": "flag", "flag": "--useWasmRelaxedSIMD=true" },
+    "gc": { "status": "default" },
+    "typed-function-references": { "status": "default" },
+    "memory64": { "status": "flag", "flag": "--useWebAssemblyMemory64=true" },
+    "exceptions": { "status": "default" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "default" },
+    "threads": { "status": "default" },
+    "wide-arithmetic": { "status": "flag", "flag": "--useWasmWideArithmetic=true" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "flag", "flag": "--useWebAssemblyJSPI=true" },
+    "legacy-exceptions": { "status": "default" },
+    "wasi-p1": { "status": "unsupported" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

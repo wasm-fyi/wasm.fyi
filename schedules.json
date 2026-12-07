@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-07T03:22:00Z",
+  "schedules": [
+    {
+      "id": "wago-main-mac",
+      "name": "Wago main daily (Apple M4 Max)",
+      "enabled": true,
+      "cron": "0 3 * * *",
+      "host": "local",
+      "engines": [
+        "wago-railshot"
+      ],
+      "engine_refs": {
+        "wago": "main"
+      },
+      "corpora": "all",
+      "launches": 10,
+      "iters": 10,
+      "planned_minutes": 5,
+      "lock_wrapper": "~/benchmark-lock.py",
+      "data_dir": "data",
+      "push_after": false,
+      "notes": "Rebuilds wago from main (non-timing) and runs all 163 pure Wasm 1.0 workloads under ~/benchmark-lock.py."
+    },
+    {
+      "id": "wago-main-hub",
+      "name": "Wago main daily (Hub Ryzen 7 7800X3D)",
+      "enabled": true,
+      "cron": "15 3 * * *",
+      "host": "hub@hub",
+      "remote_dir": "/tmp/wasmfyi-hub",
+      "engines": [
+        "wago-railshot"
+      ],
+      "engine_refs": {
+        "wago": "main"
+      },
+      "corpora": "all",
+      "launches": 10,
+      "iters": 10,
+      "pin_cpu": 0,
+      "perf": true,
+      "lock_wrapper": "/home/hub/benchmark-lock.py",
+      "handoff_seconds": 10,
+      "data_dir": "data",
+      "push_after": false,
+      "notes": "Runs Wago main on Hub under Hub's shared lock and syncs results back locally."
+    },
+    {
+      "id": "full-matrix-mac",
+      "name": "Full 9-engine weekly matrix (Apple M4 Max)",
+      "enabled": true,
+      "cron": "0 4 * * 0",
+      "host": "local",
+      "engines": [
+        "wago-railshot",
+        "wazero-compiler",
+        "wasmtime-cranelift",
+        "v8-default",
+        "v8-turbofan",
+        "jsc-default",
+        "jsc-omg",
+        "wasmi-interpreter",
+        "wasm3-interpreter"
+      ],
+      "engine_refs": {
+        "wago": "main"
+      },
+      "corpora": "all",
+      "launches": 10,
+      "iters": 10,
+      "planned_minutes": 10,
+      "lock_wrapper": "~/benchmark-lock.py",
+      "data_dir": "data",
+      "push_after": false,
+      "notes": "Acquires and releases ~/benchmark-lock.py per engine so waiting repos can interleave."
+    },
+    {
+      "id": "full-matrix-hub",
+      "name": "Full 5-engine weekly matrix (Hub Ryzen 7 7800X3D)",
+      "enabled": true,
+      "cron": "0 5 * * 0",
+      "host": "hub@hub",
+      "remote_dir": "/tmp/wasmfyi-hub",
+      "engines": [
+        "wago-railshot",
+        "wazero-compiler",
+        "v8-default",
+        "v8-turbofan",
+        "wasm3-interpreter"
+      ],
+      "corpora": "all",
+      "launches": 10,
+      "iters": 10,
+      "pin_cpu": 0,
+      "perf": true,
+      "lock_wrapper": "/home/hub/benchmark-lock.py",
+      "handoff_seconds": 10,
+      "data_dir": "data",
+      "push_after": false,
+      "notes": "Acquires and releases Hub's lock per engine with a 10-second handoff window between batches."
+    }
+  ]
+}

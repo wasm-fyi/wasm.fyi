@@ -81,7 +81,7 @@
 
 	type RecordRow = { k: string; v: string; tip?: string; fine?: boolean; href?: string | null; ext?: boolean; action?: () => void; copy?: string };
 	type RecordGroup = { title: string; rows: RecordRow[] };
-	const REPO = 'https://github.com/JairusSW/wasm.fyi';
+	const REPO = 'https://github.com/wasm-fyi/wasm.fyi';
 	// Corpus workloads live in the repository as corpora/<corpus>/{artifacts,sources}/….
 	function corpusHref(id: string, file: string) {
 		const corpus = id.split('/')[0];
@@ -236,15 +236,15 @@
   const report=reference?{...reference,runId:String(rawReport?.runId||reference.runId),created:String(rawReport?.created||reference.created),sha256:String(rawReport?.sourceReportSha256||reference.sha256)}:undefined;
   const method=(detail?.result.data as ResultData|undefined)?.measurementMethod;
 		const options = (method?.recipe?.options||report?.options) as {launches?:number;samples?:number;scenario_samples?:Record<string,number>;warmup?:number} | undefined;
-		const scenario = ({compile:'compile',rssCompile:'compile',inst:'instantiate',rssInst:'instantiate',first:'first-call',steady:'steady',rss:'steady',code:'compile'} satisfies Partial<Record<MetricKey,string>>)[d.m];
-		const singleSamplePass = ['rss','rssCompile','rssInst','code'].includes(d.m);
+		const scenario = ({compile:'compile',rssCompile:'compile',inst:'instantiate',rssInst:'instantiate',first:'first-call',steady:'steady',rss:'steady'} satisfies Partial<Record<MetricKey,string>>)[d.m];
+		const singleSamplePass = ['rss','rssCompile','rssInst'].includes(d.m);
 		const phaseSamples = scenario ? options?.scenario_samples?.[scenario] : undefined;
 		const sampleCount = singleSamplePass ? 1 : phaseSamples ?? options?.scenario_samples?.['*'] ?? options?.samples ?? 'unavailable';
 		const rawConfig=detail?.configuration.data;const description=rawConfig?.description as Record<string,unknown>|undefined;
   const config = rawConfig?{runtime:String(rawConfig.id),version:String(rawConfig.version||description?.runtime_version||'not recorded'),backend:String(rawConfig.backend||description?.backend||'not recorded')}:viewData.hosts[s.machine].configurations[c.id];
 		const ok = r.st === 'ok';
 		const v = ok ? r.v : 0;
-		const allDots = ok && !['rss','rssCompile','rssInst','code'].includes(d.m) ? measured.samples || measured.launchMedians || [] : [];
+		const allDots = ok && !['rss','rssCompile','rssInst'].includes(d.m) ? measured.samples || measured.launchMedians || [] : [];
 		const dots=allDots.slice(measured.sampling?.retainedStart||0);
 		const distribution=sampleDistribution(dots);
 		const fence = distribution ? 1.5 * (distribution.q3 - distribution.q1) : 0;
@@ -261,7 +261,7 @@
 		const at = peers.findIndex((p) => p.c.id === c.id);
 		const self = peers[at];
 		const ties = self?.ci ? peers.filter((p) => p !== self && p.ci && p.ci[0] <= self.ci![1] && self.ci![0] <= p.ci[1]) : [];
-		const best = ['rss', 'rssCompile', 'rssInst', 'code'].includes(d.m) ? 'smallest' : 'fastest';
+		const best = ['rss', 'rssCompile', 'rssInst'].includes(d.m) ? 'smallest' : 'fastest';
 		const artifactSha = String(detail?.workload.data.sha256 || b.artifactSha256);
 		// Builder-absolute paths (…/sources/x.wat) map onto the corpus's own sources/ directory.
 		const sourcePath = b.src?.includes('/sources/') ? 'sources/' + b.src.split('/sources/').pop() : b.src;
@@ -273,7 +273,7 @@
 			b,
 			c,
 			ok,
-			metric: MET[d.m].short,isLatency:!['rss','rssCompile','rssInst','rssFirst','code'].includes(d.m),
+			metric: MET[d.m].short,isLatency:!['rss','rssCompile','rssInst','rssFirst'].includes(d.m),
 			st: t,
 			stDesc: viewReason(measured) || ST_DESC[r.st] || '',
 			abs: ok ? fmtU(v, u) : '',
@@ -282,7 +282,7 @@
 			outliers,
 			strip: ok ? rankSpec(peers.map((p) => ({ c: p.c, score: p.v, label: fmtU(p.v, u), self: p.c.id === c.id, tie: ties.includes(p) })), true, best) : null,
 			chart: ok && dots.length ? distSpec(dots, v, (x) => fmtU(x, u), (x) => fmtU(x, u)) : null,
-			heroLabel: d.m === 'code' ? 'Measured size' : measured.latencySummary==='retained-mean'?'Retained sample mean (zero-resolution median)':'Median',
+			heroLabel: measured.latencySummary==='retained-mean'?'Retained sample mean (zero-resolution median)':'Median',
 			count: distribution?.count ?? null,
 			spread: distribution?.stdDev != null && distribution.mean > 0 ? fmtSpread(distribution.stdDev / distribution.mean) : '',
 			stats: ok && distribution ? [
@@ -552,8 +552,8 @@
 	// ── Aggregate (overview table cell) ────────────────────────────────────
 	// One runtime × one overview column: the geometric mean the table shows, its rank, the
 	// spread of the runtime's per-workload results and the workloads that drive it.
-	const AGG_METRICS: Record<'lat' | 'mem' | 'code', (MetricKey | 'rssAverage' | null)[]> = { lat: ['compile', 'inst', 'first', 'steady'], mem: ['rssCompile', 'rssInst', 'rss', 'rssAverage'], code: [null, null, null, 'code', null] };
-	const AGG_UNIT = { lat: 'ms', mem: 'MiB', code: 'KiB' } as const;
+	const AGG_METRICS: Record<'lat' | 'mem', (MetricKey | 'rssAverage' | null)[]> = { lat: ['compile', 'inst', 'first', 'steady'], mem: ['rssCompile', 'rssInst', 'rss', 'rssAverage'] };
+	const AGG_UNIT = { lat: 'ms', mem: 'MiB' } as const;
 	let showAllWorkloads = $state(false);
 	const aggregatePanel = $derived.by(() => {
 		if (d?.type !== 'aggregate') return null;
@@ -566,7 +566,7 @@
  const combined=e2e||startup;
  const phaseIndices=startup?[0,1]:[0,1,2,3];
 		const unit = AGG_UNIT[group];
-		const label = startup?'Startup latency':e2e ? 'End-to-end' : OV[group].cols[group === 'code' ? col - 3 : col] ?? '';
+		const label = startup?'Startup latency':e2e ? 'End-to-end' : OV[group].cols[col] ?? '';
 		const metric = combined ? null : AGG_METRICS[group][col];
 		const phase = (cid: CfgId, i: number) => (compileExcluded(s, CB[cid], AGG_METRICS.lat[i]!) ? null : (absOf(s, 'lat', cid, i) ?? null));
 		const summary = (cid: CfgId) => {
@@ -699,11 +699,10 @@
 			{ label: 'Compile', group: 'lat', col: 0, metric: 'compile', best: 'fastest' },
 			{ label: 'Instantiate', group: 'lat', col: 1, metric: 'inst', best: 'fastest' },
 			{ label: 'Steady', group: 'lat', col: 3, metric: 'steady', best: 'fastest' },
-			{ label: 'Peak RSS', group: 'mem', col: 3, metric: 'rss', best: 'smallest' },
-			{ label: 'Code size', group: 'code', col: 3, metric: 'code', best: 'smallest' }
+			{ label: 'Peak RSS', group: 'mem', col: 3, metric: 'rss', best: 'smallest' }
 		];
 		const value = (c: Cfg, m: (typeof metrics)[number]) => (compileExcluded(s, c, m.metric) ? null : (absOf(s, m.group, c.id, m.col)?.v ?? null));
-		const unit = { lat: 'ms', mem: 'MiB', code: 'KiB' } as const;
+		const unit = { lat: 'ms', mem: 'MiB' } as const;
 		const e2e = (c: Cfg) => { const parts = [0, 1, 2, 3].map((i) => (compileExcluded(s, c, ['compile', 'inst', 'first', 'steady'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
 		const place = (mine: number | null, all: (number | null)[]) => {
 			const ok = all.filter((v): v is number => v != null);

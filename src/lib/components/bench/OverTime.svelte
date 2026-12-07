@@ -36,7 +36,6 @@ import MarkerKey from '../MarkerKey.svelte';
 		compile: 'module compile time',
 		inst: 'instantiation time',
 		mem: 'process lifetime peak RSS',
-		code: 'extracted native image size',
 		cov: 'correct contracts in the fixed historical corpus · higher is better'
 	};
 

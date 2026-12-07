@@ -56,7 +56,7 @@ it('loads all phases through one request and reuses metadata on immediate reconn
  for(const phase of ['compile','inst','first','steady'])expect(datasetView.current.hosts.m2.snapshots.s1[`applications/test|G|${phase}`]).toMatchObject({st:'ok',v:0.001});
  closeSite();
 });
-it('loads additional phases once and preserves existing timings and native-code provenance',async()=>{
+it('loads additional phases once and preserves existing timings',async()=>{
  const request=vi.fn(async(path:string)=>{
   if(path==='/api/summary')return Response.json({revision:'phase-cache',platforms:[{id:'apple',cpu:'Apple M4 Max',os:'darwin',arch:'arm64',cores:16,kernel:'test',latestRevision:'phase-cache'}]});
   const url=new URL(path,'http://localhost');
@@ -72,7 +72,7 @@ it('loads additional phases once and preserves existing timings and native-code 
  ui.metric='inst';await connectSite();expect(apiView.error).toBe('');
  expect(datasetView.current.hosts.m2.snapshots.s1['applications/test|G|inst']).toMatchObject({st:'ok',v:0.001});
  expect(datasetView.current.hosts.m2.snapshots.s1['applications/test|G|steady']).toMatchObject({st:'ok',v:0.002});
- expect(datasetView.current.hosts.m2.snapshots.s1['applications/test|G|code']).toMatchObject({v:0.125,observationId:100});
+ expect(datasetView.current.hosts.m2.snapshots.s1['applications/test|G|code']).toBeUndefined();
  const calls=request.mock.calls.filter(([path])=>path.startsWith('/api/table?'));
  expect(calls).toHaveLength(2);expect(new URL(calls[1][0],'http://localhost').searchParams.get('phases')).toBe('instantiate');expect(calls[1][0]).toContain('delta=1');
  ui.metric='steady';await connectSite();ui.metric='inst';await connectSite();

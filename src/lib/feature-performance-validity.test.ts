@@ -21,7 +21,7 @@ const perf=contracts[1].id;
 beforeEach(()=>{
  viewData.featureVersions.m1=[];
  for(const key of Object.keys(cells))delete cells[key];
- for(const c of ['G','H'])for(const w of contracts)for(const metric of ['steady','compile','inst','rss','code'])cells[`${w.id}|${c}|${metric}`]={st:'ok',v:4};
+ for(const c of ['G','H'])for(const w of contracts)for(const metric of ['steady','compile','inst','rss'])cells[`${w.id}|${c}|${metric}`]={st:'ok',v:4};
 });
 describe('feature performance requires the complete correctness suite',()=>{
  it('uses the selected version suite rather than old catalogue contracts',()=>{
@@ -41,7 +41,7 @@ describe('feature performance requires the complete correctness suite',()=>{
  });
  it.each(['failed','unsupported','crashed','timeout','disabled','nm'])('invalidates all metrics when a correctness probe is %s',st=>{
   cells[`${contracts[0].id}|G|steady`]={st};
-  for(const metric of ['steady','compile','rss','code']){
+  for(const metric of ['steady','compile','rss']){
    expect(featureValue(scope,perf,'G',metric)).toBeNull();
    for(const average of ['mean','geo'] as const){
     const result=familyCohort({...scope,average,cohortMode:'per-engine'},'numeric',['G','H'],metric);

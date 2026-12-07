@@ -6,5 +6,5 @@ it('preserves local routing and queries under a GitHub Pages project path', () =
 	expect(hostedPath('/history', '')).toBe('/history');
 });
 it('does not double-prefix or rewrite external and hash links', () => {
-	for (const path of ['/wasm.fyi/benchmarks', '/wasm.fyi?metric=steady', 'https://github.com/JairusSW/wasm.fyi', '//example.com', '#workloads']) expect(hostedPath(path, '/wasm.fyi')).toBe(path);
+	for (const path of ['/wasm.fyi/benchmarks', '/wasm.fyi?metric=steady', 'https://github.com/wasm-fyi/wasm.fyi', '//example.com', '#workloads']) expect(hostedPath(path, '/wasm.fyi')).toBe(path);
 });

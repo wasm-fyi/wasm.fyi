@@ -135,29 +135,6 @@ export function measuredMemory(snapshot: MeasuredSnapshot, runtime: string, work
 	return { status: 'ok', value: measurement.median_bytes, unit: 'bytes', interval: interval(measurement.ci95_low_bytes, measurement.ci95_high_bytes), evidence: reference(snapshot) };
 }
 
-/** The pinned extracted image size; this does not imply active or cumulative function-code bytes. */
-export function measuredCodeImage(snapshot: MeasuredSnapshot, runtime: string, workload: string, artifactSha256: string): MeasuredCell {
-	const missing = contract(snapshot, runtime, workload, artifactSha256);
-	if (missing) return missing;
-	const configuration = snapshot.runtimes.find(item => item.id === runtime)!;
-	if (configuration.description.backend === 'interpreter') {
-		return { status: 'not-applicable', reason: 'This measured configuration is an interpreter and emits no native machine code.', evidence: reference(snapshot) };
-	}
-	if (!snapshot.codeSource) return { status: 'not-collected', reason: 'This report contains no native-code profile pass.', evidence: reference(snapshot) };
-	const compileOutcome = outcome(snapshot, runtime, workload, 'compile');
-	if (compileOutcome) return compileOutcome;
-	const records = snapshot.codeRecords.filter(item => item.runtime === runtime && item.workload === workload);
-	if (!records.length || records.some(item => item.status !== 'available' && !(item.status === 'unavailable' && finite(item.size_bytes)))) {
-		const collectorReason = records.find(item => item.status !== 'available')?.reason;
-		return { status: 'not-measured', reason: typeof collectorReason === 'string' && collectorReason ? collectorReason : 'A complete extracted code image is unavailable.', evidence: reference(snapshot) };
-	}
-	const values = records.map(item => finite(item.size_bytes) ? item.size_bytes : item.image_bytes);
-	if (!values.every(finite)) throw new Error('Invalid code image size');
-	// Image extraction is deterministic; incompatible sizes must not be reduced to a headline median.
-	if (!values.every(value => value === values[0])) return { status: 'not-measured', reason: 'Extracted code images disagree across trials.', evidence: reference(snapshot) };
-	return { status: 'ok', value: values[0]!, unit: 'bytes', evidence: reference(snapshot) };
-}
-
 /** Fetch the compact projection and check its bytes and metadata against the published index. */
 export async function loadMeasuredSnapshot(basePath: string, entry: SnapshotEntry, fetcher: typeof fetch = fetch): Promise<MeasuredSnapshot> {
 	if (!/^[a-f0-9]{64}\.summary\.json$/.test(entry.projection) || !/^[a-f0-9]{64}$/.test(entry.projectionSha256)) throw new Error('Invalid snapshot projection reference');

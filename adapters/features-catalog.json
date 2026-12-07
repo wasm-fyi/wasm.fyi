@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "updated": "2026-12-06",
+  "groups": [
+    {
+      "id": "core",
+      "name": "Wasm 1.0 · Core MVP",
+      "features": [
+        { "id": "mvp", "name": "Core MVP (1.0)", "phase": 5, "spec": "1.0", "url": "https://webassembly.github.io/spec/core/" }
+      ]
+    },
+    {
+      "id": "wasm2",
+      "name": "Wasm 2.0 · Standardized",
+      "features": [
+        { "id": "mutable-globals", "name": "Import/Export Mutable Globals", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/mutable-global" },
+        { "id": "sign-extension", "name": "Sign-Extension Operators", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/sign-extension-ops" },
+        { "id": "saturating-float-to-int", "name": "Non-trapping Float-to-Int", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/nontrapping-float-to-int-conversions" },
+        { "id": "multi-value", "name": "Multi-Value", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/multi-value" },
+        { "id": "bulk-memory", "name": "Bulk Memory Operations", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/bulk-memory-operations" },
+        { "id": "reference-types", "name": "Reference Types", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/reference-types" },
+        { "id": "simd", "name": "Fixed-Width SIMD (128-bit)", "phase": 5, "spec": "2.0", "url": "https://github.com/WebAssembly/simd" }
+      ]
+    },
+    {
+      "id": "wasm3",
+      "name": "Wasm 3.0 · Standardized",
+      "features": [
+        { "id": "tail-call", "name": "Tail Call", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/tail-call" },
+        { "id": "extended-const", "name": "Extended Constant Expressions", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/extended-const" },
+        { "id": "multi-memory", "name": "Multiple Memories", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/multi-memory" },
+        { "id": "relaxed-simd", "name": "Relaxed SIMD", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/relaxed-simd" },
+        { "id": "gc", "name": "Garbage Collection (WasmGC)", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/gc" },
+        { "id": "typed-function-references", "name": "Typed Function References", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/function-references" },
+        { "id": "memory64", "name": "Memory64", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/memory64" },
+        { "id": "exceptions", "name": "Exception Handling (exnref)", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/exception-handling" },
+        { "id": "branch-hinting", "name": "Branch Hinting", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/branch-hinting" },
+        { "id": "js-string-builtins", "name": "JS String Builtins", "phase": 5, "spec": "3.0", "url": "https://github.com/WebAssembly/js-string-builtins" }
+      ]
+    },
+    {
+      "id": "proposals",
+      "name": "Active Proposals",
+      "features": [
+        { "id": "threads", "name": "Threads & Atomics", "phase": 4, "spec": null, "url": "https://github.com/WebAssembly/threads" },
+        { "id": "wide-arithmetic", "name": "Wide Arithmetic", "phase": 3, "spec": null, "url": "https://github.com/WebAssembly/wide-arithmetic" },
+        { "id": "custom-page-sizes", "name": "Custom Page Sizes", "phase": 3, "spec": null, "url": "https://github.com/WebAssembly/custom-page-sizes" },
+        { "id": "stack-switching", "name": "Stack Switching", "phase": 3, "spec": null, "url": "https://github.com/WebAssembly/stack-switching" },
+        { "id": "jspi", "name": "JS Promise Integration", "phase": 5, "spec": null, "url": "https://github.com/WebAssembly/js-promise-integration" },
+        { "id": "legacy-exceptions", "name": "Legacy Exception Handling", "phase": "inactive", "spec": null, "url": "https://github.com/WebAssembly/exception-handling" }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "WASI & Component Model",
+      "features": [
+        { "id": "wasi-p1", "name": "WASI 0.1 (Preview 1)", "phase": 5, "spec": "WASI 0.1", "url": "https://github.com/WebAssembly/WASI/tree/main/legacy/preview1" },
+        { "id": "wasi-p2", "name": "WASI 0.2 (Preview 2)", "phase": 5, "spec": "WASI 0.2", "url": "https://github.com/WebAssembly/WASI/tree/main/wasip2" },
+        { "id": "component-model", "name": "Component Model", "phase": 2, "spec": null, "url": "https://github.com/WebAssembly/component-model" }
+      ]
+    }
+  ]
+}

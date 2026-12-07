@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "wizard",
+  "name": "Wizard",
+  "language": "Virgil",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/titzer/wizard-engine",
+  "website": "https://github.com/titzer/wizard-engine",
+  "color": "oklch(0.73 0.14 325)",
+  "platforms": ["darwin/arm64", "linux/amd64", "linux/arm64"],
+  "backends": [
+    {
+      "id": "spc",
+      "name": "Single-Pass Compiler (SPC)",
+      "kind": "baseline-jit",
+      "default": true,
+      "args": ["--mode=jit"],
+      "description": "Wizard fast single-pass native compiler (x86-64)"
+    },
+    {
+      "id": "fast-int",
+      "name": "Fast Interpreter",
+      "kind": "interpreter",
+      "args": ["--mode=int"],
+      "description": "Hand-written assembly in-place interpreter"
+    },
+    {
+      "id": "v3-int",
+      "name": "Virgil Interpreter",
+      "kind": "interpreter",
+      "args": ["--mode=v3-int"],
+      "description": "Portable Virgil interpreter"
+    }
+  ],
+  "run": ["bash", "run.sh"],
+  "notes": [
+    "Research WebAssembly engine written in Virgil; set WASMFYI_WIZENG to the `wizeng` binary.",
+    "Supports rich instrumentation, WasmGC, stack switching, and multi-memory."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "flag", "flag": "--ext:relaxed-simd" },
+    "gc": { "status": "default", "note": "Enabled via --ext:gc / default in recent wizeng builds" },
+    "typed-function-references": { "status": "default" },
+    "memory64": { "status": "flag", "flag": "--ext:memory64" },
+    "exceptions": { "status": "flag", "flag": "--ext:exception-handling" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "--ext:threads" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "flag", "flag": "--ext:custom-page-sizes" },
+    "stack-switching": { "status": "flag", "flag": "--ext:stack-switching" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "flag", "flag": "--ext:legacy-eh" },
+    "wasi-p1": { "status": "default" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

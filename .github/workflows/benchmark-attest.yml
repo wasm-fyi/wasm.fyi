@@ -1,0 +1,53 @@
+name: Bare-Metal Benchmark Capture (Attested)
+
+# Runs verified benchmark captures on self-hosted bare-metal runners
+# and attaches GitHub OIDC / Sigstore build-provenance attestations
+# tied to the exact commit SHA.
+on:
+  workflow_dispatch:
+    inputs:
+      adapter:
+        description: "Adapter ID (or 'all')"
+        required: true
+        default: "all"
+      runner_label:
+        description: "Self-hosted runner label (e.g. linux-amd64-baremetal or darwin-arm64-baremetal)"
+        required: true
+        default: "linux-amd64-baremetal"
+      launches:
+        description: "Fresh launches per workload"
+        required: false
+        default: "10"
+      iters:
+        description: "Iterations per launch"
+        required: false
+        default: "10"
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  capture:
+    runs-on: [self-hosted, "${{ inputs.runner_label }}"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build wasmfyi CLI
+        run: cd cli && go build -trimpath -ldflags="-s -w" -o ../bin/wasmfyi ./cmd/wasmfyi
+      - name: Run benchmark capture
+        run: |
+          if [ "${{ inputs.adapter }}" = "all" ]; then
+            ./bin/wasmfyi run --launches "${{ inputs.launches }}" --iters "${{ inputs.iters }}" --data data
+          else
+            ./bin/wasmfyi run -e "${{ inputs.adapter }}" --launches "${{ inputs.launches }}" --iters "${{ inputs.iters }}" --data data
+          fi
+      - name: Attest captured result artifacts (OIDC / Sigstore)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "data/results/**/latest/*.json"
+      - name: Upload captured results
+        uses: actions/upload-artifact@v4
+        with:
+          name: "wasmfyi-results-${{ inputs.runner_label }}-${{ github.sha }}"
+          path: data/results/

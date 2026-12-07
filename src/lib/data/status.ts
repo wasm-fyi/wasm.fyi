@@ -9,7 +9,7 @@ export const ST_DESC: Partial<Record<Status, string>> = {
  crashed: 'The recorded workload process terminated abnormally.',
  timeout: 'The workload exceeded its configured time limit.',
  nm: 'No measurement was recorded for this metric and configuration.',
- na: 'This metric does not apply to the configuration; interpreters emit no native code.',
+ na: 'This metric does not apply to the configuration.',
  unavail: 'No usable value is available for the selected comparison.',
 };
 

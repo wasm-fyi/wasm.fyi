@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {latencyAverages,engineVersionKey,selectEngineVersions,selectPlatformEngineVersions,codeSizeLabel,type LatencyRow} from './latency';
+import {latencyAverages,engineVersionKey,selectEngineVersions,selectPlatformEngineVersions,type LatencyRow} from './latency';
 const row=(workload:string,engine:string,latencyNs:number|null,contract='contract'):LatencyRow=>({workload,engine,wasm:'test.wasm',artifactSha256:'artifact',contractSha256:contract,version:'1',backend:'compiler',phase:'steady',capturedAt:'2026-10-08T00:00:00Z',codeKind:null,memoryStatus:'not-measured',codeStatus:'not-measured',peakRssBytes:null,codeBytes:null,latencyStatus:latencyNs==null?'failed':'ok',latencyNs});
 describe('latency-only corpus averages',()=>{
  it('selects per-engine successes or the exact common passed population',()=>{
@@ -25,9 +25,6 @@ it('separates backends and applies shared eligibility to the chosen versions',()
  const latest={...row('shared','a',4),backend:'compiler',capturedAt:'2026-10-08T01:00:00Z'};
  const other=row('shared','b',9);
  const averages=latencyAverages([old,latest,other],['a','b'],'shared');expect(averages.map(a=>a.count)).toEqual([1,1]);expect(averages[0].value).toBeCloseTo(4);
-});
-it('labels code-size definitions without treating an unknown definition as a native image',()=>{
- expect(codeSizeLabel('native-image')).toBe('Native image');expect(codeSizeLabel('engine-reported')).toBe('Engine-reported code');expect(codeSizeLabel('unknown')).toContain('unknown');
 });
 it('selects the latest capture even when versions were measured within the same millisecond',()=>{
  const older={...row('old','a',100),version:'1',capturedAt:'2026-10-08T00:00:00.123000001Z'};

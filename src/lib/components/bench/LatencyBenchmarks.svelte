@@ -4,7 +4,7 @@
  import {onMount,untrack} from 'svelte';
  import {ui} from '$lib/state.svelte';
  import {fmtU} from '$lib/format';
- import {latencyAverages,engineVersions,selectEngineVersions,codeSizeLabel,type LatencyPage,type LatencyRow,type LatencyPhase,type LatencyPlatform} from '$lib/latency';
+ import {latencyAverages,engineVersions,selectEngineVersions,type LatencyPage,type LatencyRow,type LatencyPhase,type LatencyPlatform} from '$lib/latency';
  import Seg from '../Seg.svelte';
  import Select from '../Select.svelte';
  const phases=[['compile','Compilation'],['instantiate','Instantiation'],['first-call','First call'],['steady','Steady execution']] as const;
@@ -79,7 +79,7 @@
    <tr class="average"><th>Average</th>{#each averages as a}<td>{a.value==null?ST.unavail[0]:fmtU(a.value/1e6,'ms')}<span class="version">{a.count} passed workloads</span></td>{/each}</tr>
    {#each workloads as workload}
     {@const sample=rows.find(r=>r.workload===workload)}
-    <tr><th>{workload}<span class="version">{sample?.wasm}</span></th>{#each shown as engine}{@const cell=cells.get(workload+'|'+engine)}<td>{value(cell)}<span class="version">Peak RSS: {bytes(cell?.peakRssBytes,cell?.memoryStatus)}</span><span class="version">{codeSizeLabel(cell?.codeKind)}: {bytes(cell?.codeBytes,cell?.codeStatus)}</span></td>{/each}</tr>
+    <tr><th>{workload}<span class="version">{sample?.wasm}</span></th>{#each shown as engine}{@const cell=cells.get(workload+'|'+engine)}<td>{value(cell)}<span class="version">Peak RSS: {bytes(cell?.peakRssBytes,cell?.memoryStatus)}</span></td>{/each}</tr>
    {/each}
   </tbody>
  </table></div>

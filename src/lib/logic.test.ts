@@ -86,10 +86,6 @@ describe('model', () => {
 	it('baseline ratio is 1', () => {
 		expect(ratio(scope, 'lat', 'G', 3)!.r).toBe(1);
 	});
-    it('keeps missing code measurements distinct from true zero', () => {
-      const b=ALLB.find(b=>b.id==='wago/tiny/add')!;
-		expect(benchVal(scope,b,'C','code')).toEqual({st:'nm'});
-    });
     it('reads Wago measurements on the actual Mac rather than a machine multiplier', () => {
       const b=ALLB.find(b=>b.id==='wago/tiny/add')!;
       expect(benchVal({...scope,machine:'m2'},b,'G','steady').st).toBe('ok');

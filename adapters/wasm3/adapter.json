@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "wasm3",
+  "name": "wasm3",
+  "language": "C",
+  "license": "MIT",
+  "repository": "https://github.com/wasm3/wasm3",
+  "website": "https://github.com/wasm3/wasm3",
+  "color": "oklch(0.76 0.14 140)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Threaded Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [],
+      "description": "High-performance C99 threaded-code interpreter (~65 KB footprint)"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wasm3"],
+  "notes": [
+    "Ultra-low RSS C99 threaded-code interpreter designed for embedded targets and microcontrollers.",
+    "build.sh fetches wasm3 v0.5.0 source into .src/ if not already cached and compiles a single static C binary."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "partial", "note": "Partial support in git main; limited in v0.5.0" },
+    "reference-types": { "status": "unsupported" },
+    "simd": { "status": "unsupported" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "unsupported" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "unsupported" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "partial", "flag": "-Dd_m3HasWASI", "note": "Partial WASI Preview 1 behind compile-time macro" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

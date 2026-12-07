@@ -35,8 +35,8 @@ export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage &
 	},
 	benchmarks: {
 		title: 'Benchmarks · wasm.fyi',
-		description: 'Compilation, instantiation, execution, memory and machine code for WebAssembly runtimes across real programs and microbenchmarks.',
-		card: { kicker: 'Benchmarks', headline: 'Benchmarks', subtitle: 'Compilation, instantiation, execution, memory and machine code across real programs.', path: '/benchmarks' }
+		description: 'Compilation, instantiation, execution, and memory for WebAssembly runtimes across real programs and microbenchmarks.',
+		card: { kicker: 'Benchmarks', headline: 'Benchmarks', subtitle: 'Compilation, instantiation, execution, and memory across real programs.', path: '/benchmarks' }
 	},
 	history: {
 		title: 'History · wasm.fyi',
@@ -63,8 +63,8 @@ export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage &
 /** Workload detail pages share one card; `{name}` is the workload's display name. */
 export const OG_WORKLOAD = {
 	title: '{name} · wasm.fyi',
-	description: '{name}: compilation, instantiation, execution, memory and machine code measured across WebAssembly runtimes.',
-	card: { kicker: 'Workload', headline: 'Workload\nbenchmarks', subtitle: 'One program, every runtime: startup, execution, memory and machine code.', path: '/bench' } satisfies OgCard
+	description: '{name}: compilation, instantiation, execution, and memory measured across WebAssembly runtimes.',
+	card: { kicker: 'Workload', headline: 'Workload\nbenchmarks', subtitle: 'One program, every runtime: startup, execution, and memory.', path: '/bench' } satisfies OgCard
 };
 
 const fill = (template: string, name: string) => template.replaceAll('{name}', name);

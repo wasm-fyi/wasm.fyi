@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "spidermonkey",
+  "name": "SpiderMonkey",
+  "language": "C++",
+  "license": "MPL-2.0",
+  "repository": "https://searchfox.org/mozilla-central/source/js/src/wasm",
+  "website": "https://spidermonkey.dev",
+  "color": "oklch(0.73 0.16 40)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "default",
+      "name": "Baseline → Ion",
+      "kind": "tiered-jit",
+      "default": true,
+      "shell_flags": ["--no-threads"],
+      "args": [],
+      "description": "Default SpiderMonkey tiered Wasm compilation (Baseline → Ion)"
+    },
+    {
+      "id": "ion",
+      "name": "Ion",
+      "kind": "jit",
+      "shell_flags": ["--wasm-compiler=optimizing", "--no-threads"],
+      "args": ["--backend=ion"],
+      "description": "Optimizing Ion compiler only"
+    },
+    {
+      "id": "baseline",
+      "name": "Baseline",
+      "kind": "baseline-jit",
+      "shell_flags": ["--wasm-compiler=baseline", "--no-threads"],
+      "args": ["--backend=baseline"],
+      "description": "Single-pass Baseline compiler only"
+    }
+  ],
+  "run": ["js", "adapter.js"],
+  "notes": [
+    "Uses standalone SpiderMonkey js shell (jsshell) with zero extra dependencies.",
+    "Serial function codegen enforced via --no-threads.",
+    "Set WASMFYI_SPIDERMONKEY_JS if the shell binary is not named `js` on PATH."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "default" },
+    "gc": { "status": "default" },
+    "typed-function-references": { "status": "default" },
+    "memory64": { "status": "default" },
+    "exceptions": { "status": "default" },
+    "branch-hinting": { "status": "flag", "flag": "--wasm-branch-hinting" },
+    "js-string-builtins": { "status": "default" },
+    "threads": { "status": "default" },
+    "wide-arithmetic": { "status": "flag", "flag": "--wasm-wide-arithmetic" },
+    "custom-page-sizes": { "status": "flag", "flag": "--wasm-custom-page-sizes" },
+    "stack-switching": { "status": "flag", "flag": "--wasm-stack-switching" },
+    "jspi": { "status": "flag", "flag": "--wasm-js-promise-integration" },
+    "legacy-exceptions": { "status": "default" },
+    "wasi-p1": { "status": "unsupported" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

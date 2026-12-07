@@ -47,8 +47,8 @@
 		});
 	});
 
-	const METRIC_SHORT: Record<FilterMetric, string> = { steady: 'execution', compile: 'compile', inst: 'instantiate', first: 'first call', rss: 'peak RSS', code: 'code size', pass: 'pass rate' };
-	const UNIT: Record<FilterMetric, string> = { steady: 'ms', compile: 'ms', inst: 'ms', first: 'ms', rss: 'MiB', code: 'KiB', pass: '%' };
+	const METRIC_SHORT: Record<FilterMetric, string> = { steady: 'execution', compile: 'compile', inst: 'instantiate', first: 'first call', rss: 'peak RSS', pass: 'pass rate' };
+	const UNIT: Record<FilterMetric, string> = { steady: 'ms', compile: 'ms', inst: 'ms', first: 'ms', rss: 'MiB', pass: '%' };
 	const manualHidden = $derived(onMachine.filter((c) => ui.hide[c.id]).length);
 
 	/** Every constraint narrowing the comparison, each with its own undo. */

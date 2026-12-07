@@ -33,8 +33,8 @@ export function historyChange(before:ViewCell,after:ViewCell) {
 	const samples=Array.from({length:1024},()=>median(Array.from({length:b.length},()=>b[Math.floor(random()*b.length)]))/median(Array.from({length:a.length},()=>a[Math.floor(random()*a.length)]))-1).sort((a,b)=>a-b);
 	return {delta,interval:[samples[25],samples[998]] as [number,number],fixed:false};
 }
-const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',code:'code',cov:'steady'};
-const aggregateOf:Partial<Record<OtMetricKey,[PerfGroup,number]>>={exec:['lat',3],compile:['lat',0],inst:['lat',1],mem:['mem',2],code:['code',3]};
+const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',cov:'steady'};
+const aggregateOf:Partial<Record<OtMetricKey,[PerfGroup,number]>>={exec:['lat',3],compile:['lat',0],inst:['lat',1],mem:['mem',2]};
 export const historicalCallWorkloads=(key:OtMetricKey):string[]=>key==='callTotal'?CALL_PATHS.map(p=>p.id):key==='hostWasm'?['mechanisms/host-to-wasm-call']:key==='wasmHostLoop'?[CALL_LOOP_WORKLOAD]:[];
 const valid=(c:ViewCell)=>c.st==='ok' && c.v!=null && Number.isFinite(c.v) && c.v>0;
 export function historyReusesEvidence(machine:MachineId,cid:CfgId,key:OtMetricKey,before:number,after:number) {
@@ -83,7 +83,7 @@ function calculateHistorySeries(s:Scope,cid:CfgId,key:OtMetricKey,workload=''):n
  if(datasetView.revision||apiHistory.compact){
   const direct=apiHistory.series[historyKey(s,key,workload)],directions=key==='hostWasm'||key==='wasmHostLoop';
   const timeline=direct||(directions?apiHistory.series[historyKey(s,'callTotal',workload)]:undefined);if(!timeline)return null;
-  const factor=key==='mem'?1024**2:key==='code'?1024:key==='cov'?1:1e6;
+  const factor=key==='mem'?1024**2:key==='cov'?1:1e6;
   const values=timeline.items.map(p=>{const lane=p.lanes.find(l=>l.track===apiHistory.slots[cid]);const value=direct?lane?.value:directions?lane?.calls?.[key as 'hostWasm'|'wasmHostLoop']:null;return value==null?Number.NaN:value/factor});
   return values.some(Number.isFinite)?values:null;
  }
@@ -152,10 +152,10 @@ export function historyCoverage(s:Scope,cid:CfgId,key:OtMetricKey,i:number) {
 /** Compare recorded values on exactly the same workloads at both dates. */
 export function historyComparison(s:Scope,cid:CfgId,key:OtMetricKey,before:number,after:number) {
  if(before<0||after<0)return null;
- if(datasetView.revision||apiHistory.compact){const timeline=apiHistory.series[historyKey(s,key)];const a=timeline?.items[before]?.date,b=timeline?.items[after]?.date;if(before===after){const lane=timeline?.items[before]?.lanes.find(l=>l.track===apiHistory.slots[cid]);if(lane?.value!=null){const factor=key==='mem'?1024**2:key==='code'?1024:key==='cov'?1:1e6;return {before:lane.value/factor,after:lane.value/factor,ratio:1,count:lane.measured}}}// A carried point repeats an earlier measurement; compare from that date.
+ if(datasetView.revision||apiHistory.compact){const timeline=apiHistory.series[historyKey(s,key)];const a=timeline?.items[before]?.date,b=timeline?.items[after]?.date;if(before===after){const lane=timeline?.items[before]?.lanes.find(l=>l.track===apiHistory.slots[cid]);if(lane?.value!=null){const factor=key==='mem'?1024**2:key==='cov'?1:1e6;return {before:lane.value/factor,after:lane.value/factor,ratio:1,count:lane.measured}}}// A carried point repeats an earlier measurement; compare from that date.
   const measuredOn=(i:number,date:string|undefined)=>timeline?.items[i]?.lanes.find(l=>l.track===apiHistory.slots[cid])?.carried??date;
   const from=measuredOn(before,a),to=measuredOn(after,b);
-  if(from&&from===to){const lane=timeline?.items[after]?.lanes.find(l=>l.track===apiHistory.slots[cid]);if(lane?.value!=null){const factor=key==='mem'?1024**2:key==='code'?1024:key==='cov'?1:1e6;return {before:lane.value/factor,after:lane.value/factor,ratio:1,count:lane.measured}}}
+  if(from&&from===to){const lane=timeline?.items[after]?.lanes.find(l=>l.track===apiHistory.slots[cid]);if(lane?.value!=null){const factor=key==='mem'?1024**2:key==='cov'?1:1e6;return {before:lane.value/factor,after:lane.value/factor,ratio:1,count:lane.measured}}}
   return from&&to?apiHistory.changes[JSON.stringify([historyKey(s,key),cid,from,to])]||null:null}
  if(!aggregateOf[key]){
   const values=historySeries(s,cid,key),a=values?.[before],b=values?.[after];

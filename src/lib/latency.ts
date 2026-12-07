@@ -58,9 +58,6 @@ export function selectPlatformEngineVersions<T extends LatencyRow&{platformId?:s
  }
  return [...cells.values()];
 }
-export function codeSizeLabel(kind:LatencyRow['codeKind']|undefined) {
- return kind==='native-image'?'Native image':kind==='engine-reported'?'Engine-reported code':kind==='unknown'?'Code (definition unknown)':'Code size';
-}
 
 export function latencyAverages(rows:LatencyRow[],engines:string[],mode:'shared'|'per-engine') {
  const cells=new Map<string,Map<string,LatencyRow>>();

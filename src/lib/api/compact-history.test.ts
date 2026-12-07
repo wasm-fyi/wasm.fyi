@@ -6,7 +6,6 @@ describe('compact historical comparisons',()=>{
  const change:HistoricalChange={engine:'runtime',fromDate:'2026-09-06',toDate:'2026-09-13',before:1e6,after:2e6,ratio:2,count:7,reference:9,reused:false};
  it('preserves matched-cohort ratios and counts while converting display units',()=>{
   expect(scaledChange(change,'exec')).toEqual({before:1,after:2,ratio:2,count:7,reused:false});
-  expect(scaledChange({...change,before:1024,after:2048},'code')?.after).toBe(2);
   expect(historyFactor('mem')).toBe(1024**2);
   expect(historyFactor('cov')).toBe(1);
  });

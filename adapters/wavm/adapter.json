@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "wavm",
+  "name": "WAVM",
+  "language": "C++",
+  "license": "BSD-3-Clause",
+  "repository": "https://github.com/WAVM/WAVM",
+  "website": "https://wavm.github.io",
+  "color": "oklch(0.72 0.14 285)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "llvm-jit",
+      "name": "LLVM JIT",
+      "kind": "jit",
+      "default": true,
+      "args": [],
+      "description": "LLVM optimizing JIT/AOT compiler"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wavm"],
+  "notes": [
+    "Links against WAVM C++ library / uses `wavm` CLI (`WAVM_PREFIX` or system install).",
+    "Uses LLVM optimizing compiler backend."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "unsupported" },
+    "multi-memory": { "status": "flag", "flag": "--enable multi-memory" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "flag", "flag": "--enable memory64" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "default", "note": "Enabled via --enable atomics / default in WAVM" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "flag", "flag": "--enable exception-handling" },
+    "wasi-p1": { "status": "default" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

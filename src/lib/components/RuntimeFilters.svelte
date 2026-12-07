@@ -23,7 +23,6 @@
 		['inst', 'Instantiation', 'ms'],
 		['first', 'First call', 'ms'],
 		['rss', 'Peak RSS', 'MiB'],
-		['code', 'Native code', 'KiB'],
 		['pass', 'Pass rate', '%']
 	];
 	const unitOf = (m: FilterMetric) => METRICS.find((x) => x[0] === m)![2];

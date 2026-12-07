@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "wasmtime",
+  "name": "Wasmtime",
+  "language": "Rust",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/wasmtime",
+  "website": "https://wasmtime.dev",
+  "color": "oklch(0.72 0.13 255)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "cranelift",
+      "name": "Cranelift",
+      "kind": "jit",
+      "default": true,
+      "args": ["--backend=cranelift"],
+      "description": "Optimizing Cranelift JIT compiler (default)"
+    },
+    {
+      "id": "winch",
+      "name": "Winch",
+      "kind": "baseline-jit",
+      "args": ["--backend=winch"],
+      "description": "Single-pass baseline compiler for minimal compile latency"
+    }
+  ],
+  "build": ["cargo", "build", "--release"],
+  "run": ["./target/release/wasmfyi-wasmtime"],
+  "notes": [
+    "Production config: Cranelift OptLevel::Speed, 4 GiB virtual memory reservation + 64 KiB guard pages, signal-based traps, serial compilation, LTO fat release build.",
+    "Experimental proposals are individually toggleable via -W <proposal>=y or Config::wasm_*()."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "default" },
+    "gc": { "status": "flag", "flag": "-W gc=y", "note": "Enabled via Config::wasm_gc(true); DRC & null collectors" },
+    "typed-function-references": { "status": "flag", "flag": "-W function-references=y" },
+    "memory64": { "status": "default" },
+    "exceptions": { "status": "flag", "flag": "-W exceptions=y" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "-W threads=y" },
+    "wide-arithmetic": { "status": "default" },
+    "custom-page-sizes": { "status": "flag", "flag": "-W custom-page-sizes=y" },
+    "stack-switching": { "status": "flag", "flag": "-W stack-switching=y" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "default" },
+    "wasi-p2": { "status": "default" },
+    "component-model": { "status": "default" }
+  }
+}

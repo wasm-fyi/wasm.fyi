@@ -4,14 +4,14 @@ import {metricSelectors} from './api/presentation';
 import { viewCell, viewData, type ViewCell } from './view-data';
 import type { Bench, CfgId } from './data/types';
 import type { PerfGroup, Scope } from './model';
-import { measuredCohort, nativeCodeParticipants, cohortWeights, weightedAverage, leastCoveredReference } from './comparison-policy';
+import { measuredCohort, cohortWeights, weightedAverage, leastCoveredReference } from './comparison-policy';
 export { measuredCohort, cohortWeights, weightedAverage, weightedGeometricMean } from './comparison-policy';
 
 export interface Aggregate {
 	v:number; r:number; ci:number; ratioInterval?:[number,number]; interval?:[number,number];
 	count:number; report:string; reports:string[];
 }
-const metrics:Record<PerfGroup,(string|null)[]>={lat:['compile','inst','first','steady'],mem:['rssCompile','rssInst','rss','rssAverage'],code:[null,null,null,'code',null]};
+const metrics:Record<PerfGroup,(string|null)[]>={lat:['compile','inst','first','steady'],mem:['rssCompile','rssInst','rss','rssAverage']};
 const cache=new Map<string,Aggregate|null>();
 const cohortCache=new Map<string,{participants:CfgId[];cohort:Bench[]}>();
 let cohortGeneration=-1;
@@ -33,10 +33,9 @@ export function aggregateCohort(s:Scope,group:PerfGroup,cid:CfgId,col:number) {
  const cached=cohortCache.get(cacheKey);if(cached)return cached;
  const workloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/'));
  const cell=(w:string,c:CfgId)=>viewCell(s.machine,s.snapshot || 's1',w,c,metric || '');
- const applicable=group==='code'?nativeCodeParticipants(workloads,selected,cell):selected;
  // Shared: retain common passes from the measured engines. Engines without
  // any measurements cannot supply a reference.
- const result=measuredCohort(workloads,metric?(s.cohortMode==='per-engine'?[cid]:applicable):[],cid,cell,false,c=>viewData.configurations[c]||c);
+ const result=measuredCohort(workloads,metric?(s.cohortMode==='per-engine'?[cid]:selected):[],cid,cell,false,c=>viewData.configurations[c]||c);
  if(s.cohortMode==='shared'&&selected.includes(cid)){
   const passed=leastCoveredReference(workloads,result.participants,(w,c)=>viewCell(s.machine,s.snapshot||'s1',w.id,c,'steady').st==='ok',c=>viewData.configurations[c]||c);
   if(result.participants.some(c=>workloads.some(w=>viewCell(s.machine,s.snapshot||'s1',w.id,c,'steady').st==='ok')))result.cohort=passed;
@@ -56,7 +55,7 @@ export function aggregate(s:Scope,group:PerfGroup,cid:CfgId,col:number):Aggregat
  if(metric){
   const prepared=apiView.precomputed[aggregateKey(s,metric)];
   if(prepared){const card=prepared.cards.find(card=>card.engine===trackId(cid));if(card){if(card.value==null)return null;
-   const factor=metric==='code'?1024:metric.startsWith('rss')?1024**2:1e6;
+   const factor=metric.startsWith('rss')?1024**2:1e6;
    return {v:card.value/factor,r:card.ratio??Number.NaN,ci:Number.NaN,count:card.count,report:(card.latestCreated||'')+'|'+card.engine,reports:[]};
   }}
  }
@@ -117,7 +116,7 @@ export function aggregate(s:Scope,group:PerfGroup,cid:CfgId,col:number):Aggregat
 	const result:Aggregate={v:value,r:ratio,ci:Number.NaN,count:cohort.length,report,reports};
 	const n=Math.min(...numerator.map(c=>c.launchMedians?.length || 0));
 	const d=Math.min(...denominator.map(c=>c.launchMedians?.length || 0));
-	if(n>=2 && group!=='code') {
+	if(n>=2) {
 		// Resample independent launch blocks, preserving workload correlation in a
 		// runtime's launch block. Randomness selects recorded observations only.
 		let state=2166136261;for(const c of key){state^=c.charCodeAt(0);state=Math.imul(state,16777619);}state=state>>>0 || 1;

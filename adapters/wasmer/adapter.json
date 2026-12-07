@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "wasmer",
+  "name": "Wasmer",
+  "language": "Rust",
+  "license": "MIT",
+  "repository": "https://github.com/wasmerio/wasmer",
+  "website": "https://wasmer.io",
+  "color": "oklch(0.79 0.13 75)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "cranelift",
+      "name": "Cranelift",
+      "kind": "jit",
+      "default": true,
+      "args": ["--backend=cranelift"],
+      "description": "Cranelift optimizing JIT compiler (default)"
+    },
+    {
+      "id": "singlepass",
+      "name": "Singlepass",
+      "kind": "baseline-jit",
+      "args": ["--backend=singlepass"],
+      "description": "Fast single-pass compiler with linear compile time"
+    },
+    {
+      "id": "llvm",
+      "name": "LLVM",
+      "kind": "jit",
+      "args": ["--backend=llvm"],
+      "description": "LLVM optimizing backend (requires LLVM feature build)"
+    }
+  ],
+  "build": ["cargo", "build", "--release"],
+  "run": ["./target/release/wasmfyi-wasmer"],
+  "notes": [
+    "Supports Cranelift, Singlepass, and optional LLVM compiler backends.",
+    "Reports serialized compiled artifact size when available."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "flag", "flag": "--enable-tail-call" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "flag", "flag": "--enable-multi-memory" },
+    "relaxed-simd": { "status": "flag", "flag": "--enable-relaxed-simd" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "flag", "flag": "--enable-memory64" },
+    "exceptions": { "status": "flag", "flag": "--enable-exceptions", "note": "Supported on Cranelift/LLVM backends" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "--enable-threads" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "flag", "flag": "--enable-exceptions" },
+    "wasi-p1": { "status": "default", "note": "Via wasmer-wasix" },
+    "wasi-p2": { "status": "partial", "note": "Experimental WASI preview2 support" },
+    "component-model": { "status": "unsupported" }
+  }
+}

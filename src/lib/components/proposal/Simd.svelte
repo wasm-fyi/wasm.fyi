@@ -51,15 +51,13 @@
 			const cc = compatCell('simd',c.id,ui.scope);
 			const k=KER.find(k=>k.id===ui.kernel) || KER[0];
       const sc=featureValue(ui.scope,k.scalar,c.id,'compile'),si=featureValue(ui.scope,k.vector,c.id,'compile');
-      const code=featureValue(ui.scope,k.vector,c.id,'code');
 			return {
 				c,
 				avail: ({ d: '● recorded', f: '⚑ flag', u: 'not displayed' } as Record<string, string>)[cc.av] ?? '? unknown',
 				conf: cc.run ? `${n0(cc.pass)}/${n0(cc.total)}` : 'not run',
 				confColor: cc.run && cc.pass < cc.total ? 'var(--st-fail)' : 'var(--fg)',
 				isa: 'not collected',
-				cc: sc && si ? relative(si/sc,ui.deltaFormat) : '—',
-				cs: code!=null ? fmtU(code,'KiB') : 'not collected'
+				cc: sc && si ? relative(si/sc,ui.deltaFormat) : '—'
 			};
 		})
 	);
@@ -95,7 +93,6 @@
 					<th class="r">Corpus contracts</th>
 					<th>ISA used by codegen</th>
 					<th class="r">Compile cost · SIMD corpus</th>
-					<th class="r">Native code · SIMD corpus</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -110,7 +107,6 @@
 						</td>
 						<td class="mono small fg2">{r.isa}</td>
 						<td class="mono r">{r.cc}</td>
-						<td class="mono r">{r.cs}</td>
 					</tr>
 				{/each}
 			</tbody>

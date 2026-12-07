@@ -75,7 +75,7 @@ describe('existing workload views consume measured evidence',()=>{
         expect(CFG.find(config=>config.id==='D')?.be).toMatch(/^singlepass/);
     });
 	it('orders workload metrics with phase-matched RSS before first and steady calls',()=>{
-		expect(Object.keys(MET)).toEqual(['compile','rssCompile','inst','rssInst','first','steady','rss','code']);
+		expect(Object.keys(MET)).toEqual(['compile','rssCompile','inst','rssInst','first','steady','rss']);
 		for(const machine of ['m1','m2'] as const) {
 			for(const metric of ['rssCompile','rssInst'] as const) {
 				const cell=viewCell(machine,'s1','wago/tiny/add','G',metric);

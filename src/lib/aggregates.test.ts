@@ -5,12 +5,6 @@ import { leader, sharedCount, type Scope } from './model';
 
 const scope:Scope={machine:'m1',baseline:'G',hide:{},weighting:'workload'};
 describe('recorded aggregate cohort',()=>{
- it('keeps successful values per engine and requires every engine in shared mode',()=>{
-  const independent=aggregate({...scope,baseline:'C',cohortMode:'per-engine'},'code','G',3);
-  expect(independent?.v).toBeGreaterThan(0);
-  expect(Number.isNaN(independent?.r)).toBe(true);
-  expect(aggregate({...scope,baseline:'C',cohortMode:'shared'},'code','G',3)).toBeNull();
- });
 	it('merges the successful host-local cohort across measured engines',()=>{
 		const result=aggregate(scope,'lat','G',3)!;
 		const nonFeatureWorkloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/'));
@@ -61,17 +55,6 @@ describe('recorded aggregate cohort',()=>{
 			else expect(aggregate(selected,'mem',id,3)?.v).toBeGreaterThan(0);
 			if(!viewData.applicationConfigurations.includes(id))expect(ranked).not.toContain(id);
 		}
-	});
-	it('does not invent native code breakdowns',()=>{
-		expect(aggregate(scope,'code','G',0)).toBeNull();
-		expect(aggregate(scope,'code','G',4)).toBeNull();
-		expect(aggregate(scope,'code','C',3)).toBeNull();
-	});
-	it('never substitutes another baseline for an unavailable collector',()=>{
-		const result=aggregate({...scope,baseline:'C'},'code','G',3);
-		expect(result?.v).toBeGreaterThan(0);
-		expect(Number.isNaN(result?.r)).toBe(true);
-		expect(result?.ratioInterval).toBeUndefined();
 	});
   it('limits application and history comparison cohorts to supported configurations',()=>{
     expect(viewData.applicationConfigurations).toContain('G');

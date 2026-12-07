@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "graalwasm",
+  "name": "GraalWasm",
+  "language": "Java",
+  "license": "UPL-1.0",
+  "repository": "https://github.com/oracle/graal",
+  "website": "https://www.graalvm.org/webassembly/",
+  "color": "oklch(0.70 0.14 35)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "truffle-jit",
+      "name": "Truffle / Graal JIT",
+      "kind": "tiered-jit",
+      "default": true,
+      "args": [],
+      "description": "Truffle AST interpreter tiered up to Graal optimizing JIT"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["java", "-XX:-BackgroundCompilation", "--enable-native-access=ALL-UNNAMED", "-Dpolyglot.engine.WarnInterpreterOnly=false", "-cp", "bin:lib/*", "GraalWasmAdapter"],
+  "notes": [
+    "Requires GraalVM JDK 21+ with GraalWasm Polyglot language installed.",
+    "Tiered JIT warmup is captured by the harness warmup detector."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "flag", "flag": "--wasm.SIMD=true" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "flag", "flag": "--wasm.ExtendedConstExpressions=true" },
+    "multi-memory": { "status": "flag", "flag": "--wasm.MultiMemory=true" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "flag", "flag": "--wasm.Memory64=true" },
+    "exceptions": { "status": "flag", "flag": "--wasm.Exceptions=true" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "--wasm.Threads=true" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "flag", "flag": "--wasm.Builtins=wasi_snapshot_preview1" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

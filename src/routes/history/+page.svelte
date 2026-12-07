@@ -48,7 +48,6 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		compile: 'module compile time',
 		inst: 'instantiation time',
 		mem: 'process lifetime peak RSS',
-		code: 'extracted native image size',
 		cov: 'correct contracts in the fixed historical corpus · higher is better'
 	};
 
@@ -223,7 +222,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		const s = ui.scope;
 		const cid = ui.histCfg;
 		const c = CB[cid];
-		const RM = ({ exec: 'steady', callTotal: 'steady', hostWasm: 'steady', wasmHostLoop: 'steady', compile: 'compile', inst: 'inst', mem: 'rss', code: 'code', cov: 'steady' } as const)[M.key] as MetricKey;
+		const RM = ({ exec: 'steady', callTotal: 'steady', hostWasm: 'steady', wasmHostLoop: 'steady', compile: 'compile', inst: 'inst', mem: 'rss', cov: 'steady' } as const)[M.key] as MetricKey;
 		const key = isCov ? 'exec' : M.key;
 		const EX = SER[cid] && !isCov ? SER[cid] : otSeries(s, cid, 'exec');
 		const ends = historyEndpoints(EX, ui.histFrom, ui.histTo);
@@ -235,7 +234,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
          const beforeDate=SNAPS[f]?.date,afterDate=SNAPS[t]?.date,timelineKey=historyKey(s,key);
          const ready=apiHistory.reportKey===JSON.stringify([timelineKey,cid,beforeDate,afterDate,apiHistory.series[timelineKey]?.revision]);
          const report=ready?apiHistory.compactReport:null;
-         const factor=key==='mem'?1024**2:key==='code'?1024:1e6;
+         const factor=key==='mem'?1024**2:1e6;
          const colors:Record<HistoryVerdict,string>={improved:'var(--good)',regressed:'var(--bad)','no practical change':'var(--fg3)','reused evidence':'var(--fg3)',inconclusive:'var(--fg2)'};
          const rows=(report?.items||[]).map(row=>{const verdict:HistoryVerdict=row.reused?'reused evidence':row.ratio<0.98?'improved':row.ratio>1.02?'regressed':'no practical change';return {name:workloadName(row.workload),group:row.group,tip:'',before:fmtU(row.before/factor,MET[RM].u),after:fmtU(row.after/factor,MET[RM].u),d:row.ratio-1,delta:relative(row.ratio,ui.deltaFormat),ci:row.reused?'not applicable':'unavailable',verdict,estimate:!row.reused,vColor:colors[verdict]}});
          return {c,empty:!ends,title:`${c.rt} ${c.be}: ${verAt(cid,f,ui.machine)} → ${verAt(cid,t,ui.machine)}`,range:`${beforeDate||'unavailable'} → ${afterDate||'unavailable'}`,snapped,estimates:rows.filter(r=>r.estimate).length,spans:false,rows,moreN:report?`${rows.length} matched workloads`:'Loading matched workload report',sums:(['improved','regressed','no practical change','reused evidence'] as HistoryVerdict[]).map(k=>({k,v:rows.filter(row=>row.verdict===k).length,c:colors[k]})),other:[{k:`Matched ${ui.average === 'mean' ? 'mean' : 'geomean'} (${matched?.count||0} workloads)`,v:matched?relative(matched.ratio,ui.deltaFormat):'unavailable'},{k:'Policy',v:'Same current reference cohort and exact matched contracts at both dates.'},{k:'Uncertainty',v:'Comparison interval unavailable.'}]};
@@ -288,7 +287,6 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 				{ k: historicalCallWorkloads(M.key).length?M.l:`Matched ${ui.average === 'mean' ? 'mean' : 'geomean'} (${matched?.count??0} workloads)`, v: Number.isFinite(dt) && (SER[cid] || isCov) ? relative(dt,ui.deltaFormat) : '—' },
 				{ k: 'Coverage', v: covText },
 				{ k: 'Process lifetime peak RSS', v: 'See recorded memory series; no inferred phase delta' },
-				{ k: 'Extracted native image', v: 'See recorded image series; no active-code inference' },
 				{ k: 'Revisions', v: `${verAt(cid, f,ui.machine)}  → ${verAt(cid, t,ui.machine)} ` }
 			]
 		};

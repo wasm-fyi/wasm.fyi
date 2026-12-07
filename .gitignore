@@ -1,49 +1,13 @@
-node_modules
-/.svelte-kit
-/build
-/package
+node_modules/
+.svelte-kit/
+build/
+bin/
+data/
+.staging_keep/
+adapters/*/bin/
+adapters/*/target/
+adapters/*/.src/
+adapters/*/.build/
+adapters/*/lib/
 .DS_Store
-.env
-.env.*
-!.env.example
-# Private OAuth configuration for local and production deployments.
-/local.env
-/prod.env
-vite.config.*.timestamp-*
-
-# Local immutable benchmark runs and workflow staging
-/.wasmbench/
-/.playwright-cli/
-/output/playwright/
-
-# Generated from digest-verified report projections before checks and builds.
-src/lib/data/measurements.json
-
-# Regenerated on every build from the verified view and feature evidence.
-/static/llms.txt
-/static/llms-full.txt
-/static/sitemap.xml
-/static/robots.txt
-/static/data/llm/
-src/lib/data/plugin-tests.json
-
-# Dependency checkouts and rebuilt outputs from retained upstream sources.
-/corpora/upstream/wago/.tmp/
-/corpora/upstream/wago/corpus/workloads/**/*.wasm
-
-# Parent archives are staged from their versioned data source.
-/static/wasmbench/runs/
-
-# Local Go API content, indexes and secrets.
-/.wasmfyi/
-/service/.wasmfyi/
-/service/wasmfyi
-
-# API transport chunks of existing parent archives.
-/.cache/collection-api-parent/
-
-# Generated caches, temporary datasets, and nested service state.
-**/__pycache__/
-**/.wasmfyi/
-/static/.static-data-*/
-*.pyc
+*.env

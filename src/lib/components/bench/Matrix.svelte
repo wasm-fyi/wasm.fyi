@@ -28,7 +28,6 @@ import { viewCell, viewData } from '$lib/view-data';
 		calls: 'Two independently measured call paths; callback averages use a guest loop.',
 		lat: 'Shared exact contracts from explicit host-local report membership.',
 		mem: 'RSS retains its source pass and observation boundary.',
-		code: 'Shared code-size comparisons include engines with available native code; other engines show · (not applicable).',
 		cov: `All ${totalWorkloads()} measured contracts.`
 	};
 
@@ -75,16 +74,16 @@ import { viewCell, viewData } from '$lib/view-data';
 
 	// Each aggregate column's values across the shown runtimes, for heat, place and column leader.
 	const columns = $derived.by(() => {
-		if (ui.group !== 'lat' && ui.group !== 'mem' && ui.group !== 'code') return null;
+		if (ui.group !== 'lat' && ui.group !== 'mem') return null;
 		const s = ui.scope;
 		const grp = ui.group;
 		const cfgs = CFG.filter((c) => isVisible(s, c));
-		return g.cols.map((_, i) => ({ cfgs, vals: cfgs.map((c) => (compileExcluded(s, c, g.metrics[i]) ? null : (absOf(s, grp, c.id, grp === 'code' ? i + 3 : i)?.v ?? null))) }));
+		return g.cols.map((_, i) => ({ cfgs, vals: cfgs.map((c) => (compileExcluded(s, c, g.metrics[i]) ? null : (absOf(s, grp, c.id, i)?.v ?? null))) }));
 	});
 	// Tooltip place and column leader for each aggregate cell, keyed by column then config id.
 	const ranks = $derived.by(() => {
 		if (!columns) return null;
-		const grp = ui.group as 'lat' | 'mem' | 'code';
+		const grp = ui.group as 'lat' | 'mem';
 		return columns.map(({ cfgs, vals }) => {
 			const names = cfgs.map((c) => `${c.rt} ${c.be}`);
 			const ranks=rankRows(vals,names,v=>fmtU(v,UNIT[grp]),grp==='lat'?'fastest':'smallest');
@@ -114,9 +113,9 @@ import { viewCell, viewData } from '$lib/view-data';
 	};
  const startup=$derived(combinedColumn([0,1]));
  const e2e=$derived(combinedColumn([0,1,2,3]));
-	// Latency, memory and code cells open the aggregate side panel; others keep switching the table.
+	// Latency and memory cells open the aggregate side panel; others keep switching the table.
 	const openCell = (cid: (typeof CFG)[number]['id'], i: number) => {
-		if (ui.group === 'lat' || ui.group === 'mem' || ui.group === 'code') ui.drawer = { type: 'aggregate', c: cid, group: ui.group, col: ui.group === 'code' ? i + 3 : i };
+		if (ui.group === 'lat' || ui.group === 'mem') ui.drawer = { type: 'aggregate', c: cid, group: ui.group, col: i };
 		else onmetric(g.metrics[i]);
 	};
 
@@ -137,20 +136,18 @@ import { viewCell, viewData } from '$lib/view-data';
 						color: v || i === 0 ? 'var(--fg)' : 'var(--fg3)'
 					};
 				}
-				const grp = ui.group as 'lat' | 'mem' | 'code';
-				const sourceIndex = grp === 'code' ? i + 3 : i;
-				if ((grp === 'lat' || grp === 'mem') && compileExcluded(s, c, g.metrics[i])) return { text: ST.na[0], note:ST_DESC.na, bg: 'transparent', color: 'var(--fg3)' };
-                const absolute=absOf(s,grp,c.id,sourceIndex);
+				const grp = ui.group as 'lat' | 'mem';
+				if (compileExcluded(s, c, g.metrics[i])) return { text: ST.na[0], note:ST_DESC.na, bg: 'transparent', color: 'var(--fg3)' };
+                const absolute=absOf(s,grp,c.id,i);
 				if (!absolute) {
-					const interpreter=grp==='code'&&/interpreter/.test(viewData.hosts[s.machine].configurations[c.id]?.backend||'');
 					const metric=grp==='mem'&&i===3?'rssAverage':g.metrics[i];
 					const key=aggregateKey(s,metric);
 					const timingReason=apiView.precomputed[key]?.cards.find(card=>card.engine===trackId(c.id))?.unavailableReason;
 					const loading=!apiView.aggregateErrors[key]&&(apiView.serverAggregates?!apiView.precomputed[key]:!apiView.aggregates[key]&&!!datasetView.revision);
-     const note=interpreter?ST_DESC.na:timingReason==='timer-resolution'?'Unavailable: retained samples are all zero at the recorded timer resolution; a positive geometric mean cannot be calculated.':timingReason==='incomplete-reference'?'Unavailable: this configuration has no usable measurement for every workload in the selected reference set.':apiView.aggregateErrors[key]||ST_DESC.unavail;
-     return {text:interpreter?ST.na[0]:loading?'loading…':ST.unavail[0],note,bg:'transparent',color:'var(--fg3)'};
+     const note=timingReason==='timer-resolution'?'Unavailable: retained samples are all zero at the recorded timer resolution; a positive geometric mean cannot be calculated.':timingReason==='incomplete-reference'?'Unavailable: this configuration has no usable measurement for every workload in the selected reference set.':apiView.aggregateErrors[key]||ST_DESC.unavail;
+     return {text:loading?'loading…':ST.unavail[0],note,bg:'transparent',color:'var(--fg3)'};
 				}
-				return { text: commonTimes?.[i] ? '~'+commonTimes[i] : disp(s, grp, c.id, sourceIndex)!.t, bg: heatOf(i, c.id), color: 'var(--fg)' };
+				return { text: commonTimes?.[i] ? '~'+commonTimes[i] : disp(s, grp, c.id, i)!.t, bg: heatOf(i, c.id), color: 'var(--fg)' };
 			});
 			return {
 				c,
@@ -162,9 +159,9 @@ import { viewCell, viewData } from '$lib/view-data';
 	});
 
 	const comparisonErrors=$derived(Object.entries(apiView.aggregateErrors).filter(([key])=>g.metrics.some(metric=>key===aggregateKey(ui.scope,metric))||ui.group==='mem'&&key===aggregateKey(ui.scope,'rssAverage')).map(([,reason])=>reason));
- const interpretation=$derived(apiView.aggregates[aggregateKey(ui.scope,ui.group==='code'?'code':ui.group==='mem'?'rss':g.metrics[0])]?.interpretation);
+ const interpretation=$derived(apiView.aggregates[aggregateKey(ui.scope,ui.group==='mem'?'rss':g.metrics[0])]?.interpretation);
 	const snapTaken = 'Latest snapshot per engine';
-	const snapAgo = $derived(ui.group === 'calls' ? '2 measured call workloads' : ui.group==='code'&&ui.cohortMode==='shared'?`${sharedCount(ui.scope,'code',3)} shared contracts across engines with native code` : ui.cohortMode==='shared'?`${sharedCount(ui.scope)} shared successful contracts in the latency cohort`:'Successful contracts per engine; populations can differ');
+	const snapAgo = $derived(ui.group === 'calls' ? '2 measured call workloads' : ui.cohortMode==='shared'?`${sharedCount(ui.scope)} shared successful contracts in the latency cohort`:'Successful contracts per engine; populations can differ');
 </script>
 
 <div class="stack">

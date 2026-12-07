@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "wazero",
+  "name": "wazero",
+  "language": "Go",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/tetratelabs/wazero",
+  "website": "https://wazero.io",
+  "color": "oklch(0.72 0.14 305)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "compiler",
+      "name": "Wazevo Compiler",
+      "kind": "jit",
+      "default": true,
+      "args": ["--backend=compiler"],
+      "description": "Zero-cgo native optimizing compiler (Wazevo)"
+    },
+    {
+      "id": "interpreter",
+      "name": "Interpreter",
+      "kind": "interpreter",
+      "args": ["--backend=interpreter"],
+      "description": "Portable Go bytecode interpreter"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wazero"],
+  "notes": [
+    "Zero external dependencies, pure Go with no cgo.",
+    "CoreFeaturesV2 is enabled by default; experimental features require api.CoreFeatures flags."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "unsupported" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "experimental.CoreFeaturesThreads", "note": "Experimental threads proposal behind experimental package flag" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "default", "note": "Via imports/wasi_snapshot_preview1 package" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "wasm2go",
+  "name": "wasm2go",
+  "language": "Go",
+  "license": "MIT",
+  "repository": "https://github.com/ncruces/wasm2go",
+  "website": "https://github.com/ncruces/wasm2go",
+  "color": "oklch(0.72 0.13 205)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "go",
+      "name": "Go AOT",
+      "kind": "aot",
+      "default": true,
+      "args": [],
+      "description": "Transpiles Wasm to Go source with wasm2go, compiles with native Go toolchain"
+    }
+  ],
+  "build": ["go", "build", "-trimpath", "-ldflags=-s -w", "-o", "bin/wasmfyi-wasm2go", "."],
+  "run": ["./bin/wasmfyi-wasm2go"],
+  "notes": [
+    "Compile time includes wasm2go transpilation plus `go build` native compilation.",
+    "Install wasm2go CLI via `go install github.com/ncruces/wasm2go@latest`."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "partial" },
+    "simd": { "status": "unsupported" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "unsupported" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "unsupported" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "unsupported" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

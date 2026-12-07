@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "w2c2",
+  "name": "w2c2",
+  "language": "C",
+  "license": "MIT",
+  "repository": "https://github.com/turbolent/w2c2",
+  "website": "https://github.com/turbolent/w2c2",
+  "color": "oklch(0.75 0.13 45)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "cc",
+      "name": "C AOT (cc -O3)",
+      "kind": "aot",
+      "default": true,
+      "args": ["--cc=cc"],
+      "description": "Transpiles Wasm to portable C with w2c2, compiles with system cc -O3"
+    },
+    {
+      "id": "gcc",
+      "name": "C AOT (GCC -O3)",
+      "kind": "aot",
+      "args": ["--cc=gcc"],
+      "description": "Transpiles Wasm to C with w2c2, compiles with gcc -O3"
+    }
+  ],
+  "build": ["go", "build", "-trimpath", "-ldflags=-s -w", "-o", "bin/wasmfyi-w2c2", "."],
+  "run": ["./bin/wasmfyi-w2c2"],
+  "notes": [
+    "Compile time includes w2c2 translation plus native C compilation (-O3).",
+    "Requires w2c2 binary on PATH and w2c2_base.h (set W2C2_INCLUDE_DIR if non-standard)."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "partial", "note": "Basic funcref table support" },
+    "simd": { "status": "unsupported" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "unsupported" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "-t", "note": "Optional threads support via -t" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "partial", "note": "Ships with optional wasi/ library" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

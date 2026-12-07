@@ -1,0 +1,16 @@
+[package]
+name = "wasmfyi-submilli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+submilli-wasm = "0.2.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

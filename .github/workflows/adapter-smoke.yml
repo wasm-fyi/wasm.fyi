@@ -1,0 +1,60 @@
+name: Adapter & Corpus Smoke Check
+
+on:
+  pull_request:
+    paths:
+      - "adapters/**"
+      - "corpora/**"
+      - "cli/**"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cli-and-corpora:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Run CLI & server tests
+        run: cd cli && go test -race -count=1 ./...
+      - name: Build wasmfyi CLI
+        run: cd cli && go build -o ../bin/wasmfyi ./cmd/wasmfyi
+      - name: Verify MVP corpora manifest & binaries
+        run: ./bin/wasmfyi corpora verify
+
+  smoke-changed-adapters:
+    needs: verify-cli-and-corpora
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Build wasmfyi CLI
+        run: cd cli && go build -o ../bin/wasmfyi ./cmd/wasmfyi
+      - name: Detect modified adapters
+        id: changed
+        run: |
+          BASE="${{ github.event.pull_request.base.sha }}"
+          ADAPTERS=$(git diff --name-only "$BASE"...HEAD -- 'adapters/*' | awk -F/ 'NF>=2 && $2!="_template" && $2!="PROTOCOL.md" && $2!="features-catalog.json" {print $2}' | sort -u | tr '\n' ' ')
+          echo "adapters=$ADAPTERS" >> "$GITHUB_OUTPUT"
+          echo "Modified adapters: ${ADAPTERS:-none}"
+      - name: Build & protocol-test modified adapters
+        if: steps.changed.outputs.adapters != ''
+        run: |
+          for id in ${{ steps.changed.outputs.adapters }}; do
+            echo "=== Smoke-testing adapter: $id ==="
+            if [ -f "adapters/$id/build.sh" ]; then
+              (cd "adapters/$id" && bash build.sh)
+            elif [ -f "adapters/$id/Cargo.toml" ]; then
+              (cd "adapters/$id" && cargo build --release)
+            elif [ -f "adapters/$id/go.mod" ]; then
+              (cd "adapters/$id" && go build -o "bin/wasmfyi-$id" .)
+            fi
+            ./bin/wasmfyi adapters test "$id"
+          done

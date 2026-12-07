@@ -3,7 +3,7 @@
  import {fmtU} from '$lib/format';
  import RunLocally from '$lib/components/RunLocally.svelte';
  let {data}=$props();
- type Item={engine:string;version:string;workload:string;artifact:string;contract:string;phase:string;status:string;latencyNs:number|null;rssBytes:number|null;codeBytes:number|null;observation:string;platform:string;capturedAt:string};
+ type Item={engine:string;version:string;workload:string;artifact:string;contract:string;phase:string;status:string;latencyNs:number|null;rssBytes:number|null;observation:string;platform:string;capturedAt:string};
  type Report={run:{id:string;status:string;created:string;completed:number;error?:string};plan:{host:{cpu:string;arch:string};engines:{id:string;engine:string;repository:string;source:{revision:string;base:string;digest:string;local?:boolean;tag?:string}}[]};items:Item[]};
  let report=$state<Report|null>(null),error=$state(''),selected=$state<Item|null>(null),samples=$state<number[]>([]),loading=$state(false);
  const groups=$derived.by(()=>{const rows=new Map<string,Item[]>();for(const item of report?.items||[]){const key=item.engine+'|'+item.workload;rows.set(key,[...(rows.get(key)||[]),item])}return [...rows.values()]});
@@ -21,12 +21,11 @@
   <p>{report.plan.host.cpu} · {report.plan.host.arch} · {report.run.status} · {report.run.completed} captured workloads</p>
   <p>Exact run membership is preserved. Timings are for this machine; no production data is imported.</p>
   {#if report.run.error}<p role="alert">{report.run.error}</p>{/if}
-  <div class="scroll"><table><thead><tr><th>Workload</th><th>Engine</th>{#each phases as phase}<th>{phase}</th>{/each}<th>Peak RSS</th><th>Native code</th></tr></thead><tbody>
+  <div class="scroll"><table><thead><tr><th>Workload</th><th>Engine</th>{#each phases as phase}<th>{phase}</th>{/each}<th>Peak RSS</th></tr></thead><tbody>
    {#each groups as row (row[0].engine+'|'+row[0].workload)}
     <tr><th>{row[0].workload}</th><td>{row[0].engine}<br/><small>{row[0].version}</small></td>
      {#each phases as phase}{@const item=row.find(x=>x.phase===phase)}<td>{#if item?.latencyNs!=null}<button onclick={()=>inspect(item)}>{fmtU(item.latencyNs/1e6,'ms')}</button>{:else}{status(item)}{/if}</td>{/each}
      <td>{row.some(x=>x.rssBytes!=null)?fmtU(Math.max(...row.map(x=>x.rssBytes||0))/(1024**2),'MiB'):'—'}</td>
-     <td>{row.some(x=>x.codeBytes!=null)?fmtU(Math.max(...row.map(x=>x.codeBytes||0))/1024,'KiB'):'—'}</td>
     </tr>
    {/each}
   </tbody></table></div>

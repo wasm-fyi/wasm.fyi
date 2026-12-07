@@ -10,10 +10,9 @@ export const OV: Record<OvKey, OvGroup> = {
   lat:{label:'Latency',cols:['Compilation','Instantiation','First call','Steady execution'],metrics:['compile','inst','first','steady']},
   calls:{label:'Call latency',cols:[...CALL_PATHS.map(p=>p.label),'Total'],metrics:['steady','steady','steady']},
   mem:{label:'Memory',cols:['Compile run peak RSS','Instantiate run peak RSS','Steady run peak RSS','Average phase peak RSS'],metrics:['rssCompile','rssInst','rss','rss']},
-  code:{label:'Machine Code',cols:['Native code size','Cumulative emitted'],metrics:['code','code']},
   cov:{label:'Correctness',cols:['Correct','Failed','Crashed / timeout','Unsupported / disabled','Not measured'],metrics:['steady','steady','steady','steady','steady']}
 };
-export const UNIT: Record<"lat" | "mem" | "code", string> = { lat: 'ms', mem: 'MiB', code: 'KiB' };
+export const UNIT: Record<"lat" | "mem", string> = { lat: 'ms', mem: 'MiB' };
 export const OTM: Record<OtMetricKey, OtMetric> = {
   exec: { key: 'exec', l: 'Steady execution', g: 'lat', c: 3, u: 'ms', k: 1 },
   callTotal: {key:'callTotal',l:'Total call latency',g:'lat',c:3,u:'ms',k:1},
@@ -22,7 +21,6 @@ export const OTM: Record<OtMetricKey, OtMetric> = {
   compile: { key: 'compile', l: 'Compilation', g: 'lat', c: 0, u: 'ms', k: 0.6 },
   inst: { key: 'inst', l: 'Instantiation', g: 'lat', c: 1, u: 'ms', k: 0.3 },
   mem: { key: 'mem', l: 'Memory', g: 'mem', c: 2, u: 'MiB', k: 0.4 },
-  code: { key: 'code', l: 'Machine Code', g: 'code', c: 3, u: 'KiB', k: 0.5 },
   cov: { key: 'cov', l: 'Correctness', g: 'cov', c: 0, u: 'n', k: 0 },
 };
 export const OTM_KEYS: OtMetricKey[] = Object.keys(OTM).filter(key=>!['hostWasm','wasmHostLoop'].includes(key)) as OtMetricKey[];

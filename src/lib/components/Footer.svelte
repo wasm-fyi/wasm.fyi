@@ -24,9 +24,9 @@
 	</div>
 	<div class="col">
 		<span class="eyebrow">Project</span>
-		<a href="https://github.com/JairusSW/wasm.fyi/blob/main/docs/wasmbench-integration.md">Methodology</a>
-		<a href="https://github.com/JairusSW/wasm.fyi/blob/main/README.md">Contribute</a>
-		<a href="https://github.com/JairusSW/wasm.fyi">GitHub</a>
+		<a href="https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md">Governance &amp; Methodology</a>
+		<a href="https://github.com/wasm-fyi/wasm.fyi/blob/main/README.md">Contribute</a>
+		<a href="https://github.com/wasm-fyi/wasm.fyi">GitHub</a>
 		<a href="https://github.com/sponsors/JairusSW">Sponsor</a>
 		<a href={siteHref('/llms.txt')}>LLM reference</a>
 		<a href={'/api/platforms'}>Machine-readable data</a>

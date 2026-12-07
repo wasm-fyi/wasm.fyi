@@ -10,7 +10,7 @@ export function runtimeFilterRows(view:ViewData,machine:MachineId,configs:readon
   const suites=view.featureVersions[machine].find(v=>v.id===view.configurations[c.id])?.features;
   const eligible=new Set(suites?.filter(f=>f.total>0&&f.pass===f.total&&f.contracts.length===f.total&&f.contracts.every(w=>w.status==='passed')).map(f=>f.id));
   const values:RuntimeFilterRow['values']={};
-  for(const metric of ['steady','compile','inst','first','rss','code'] as FilterMetric[]){
+  for(const metric of ['steady','compile','inst','first','rss'] as FilterMetric[]){
    let count=0,sum=0,logs=0,zero=false;
    for(const w of workloads){
     if(features){

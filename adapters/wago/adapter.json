@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "wago",
+  "name": "Wago",
+  "language": "Go",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/wago-org/wago",
+  "website": "https://wago.sh",
+  "color": "oklch(0.73 0.14 350)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "railshot",
+      "name": "Railshot",
+      "kind": "jit",
+      "default": true,
+      "args": ["--backend=railshot"],
+      "description": "Pure-Go native Railshot compiler (default)"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wago"],
+  "notes": [
+    "Production config: signals-based guard pages (-tags wago_guardpage + BoundsChecksSignalsBased), deferred bounds checks, serial function codegen (WithFunctionWorkers(1)), and synchronous host calls.",
+    "Pure Go native compiler (Railshot) with zero cgo dependencies.",
+    "WASI 0.1 / 0.2 and Component Model are provided via optional wago-org/wasi and wago-org/component-model plugins."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "default" },
+    "gc": { "status": "default" },
+    "typed-function-references": { "status": "default" },
+    "memory64": { "status": "default" },
+    "exceptions": { "status": "default" },
+    "branch-hinting": { "status": "default" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "wago.WithThreads(true)", "note": "Opt-in runtime setting even when compiled in" },
+    "wide-arithmetic": { "status": "default" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "flag", "flag": "wago add wago-org/wasi", "note": "Provided by official wago-org/wasi plugin" },
+    "wasi-p2": { "status": "flag", "flag": "wago add wago-org/wasi", "note": "Provided by official wago-org/wasi plugin" },
+    "component-model": { "status": "partial", "flag": "wago add wago-org/component-model", "note": "Provided by wago-org/component-model plugin" }
+  }
+}

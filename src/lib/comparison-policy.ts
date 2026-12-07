@@ -15,14 +15,6 @@ export const weightedArithmeticMean=(values:number[],weights:number[])=>values.r
 export const weightedAverage=(kind:'geo'|'mean'|undefined)=>kind==='mean'?weightedArithmeticMean:weightedGeometricMean;
 export const weightedGeometricMean=(values:number[],weights:number[])=>Math.exp(values.reduce((sum,v,i)=>sum+weights[i]*Math.log(v),0));
 
-/** An explicit n/a does not participate in the native-code comparison. */
-export function nativeCodeParticipants<T extends {id:string}, C extends string>(workloads:T[], selected:C[], cell:(w:string,c:C)=>ComparableCell):C[] {
- return selected.filter(c=>{
-  const statuses=workloads.map(w=>cell(w.id,c).st);
-  return !(statuses.includes('unsupported')&&statuses.every(st=>['unsupported','nm','na'].includes(st)));
- });
-}
-
 /** Seed with the least-covered measured engine, then retain only shared passes. */
 export function leastCoveredReference<T,C>(workloads:readonly T[],engines:readonly C[],passed:(workload:T,engine:C)=>boolean,identity:(engine:C)=>string=String):T[] {
  let reference:T[]=[];const participants:C[]=[];

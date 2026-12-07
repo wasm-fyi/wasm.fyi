@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "wasmedge",
+  "name": "WasmEdge",
+  "language": "C++",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/WasmEdge/WasmEdge",
+  "website": "https://wasmedge.org",
+  "color": "oklch(0.72 0.14 275)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": ["--backend=interpreter"],
+      "description": "WasmEdge bytecode interpreter"
+    },
+    {
+      "id": "aot",
+      "name": "LLVM AOT",
+      "kind": "aot",
+      "args": ["--backend=aot"],
+      "description": "WasmEdge LLVM ahead-of-time compiler (wasmedgec)"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wasmedge"],
+  "notes": [
+    "Links against libwasmedge C API (install via WasmEdge installer or Homebrew).",
+    "Experimental Wasm proposals are toggled via --enable-* flags or WasmEdge_ConfigureAddProposal()."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "flag", "flag": "--enable-tail-call" },
+    "extended-const": { "status": "flag", "flag": "--enable-extended-const" },
+    "multi-memory": { "status": "flag", "flag": "--enable-multi-memory" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "flag", "flag": "--enable-gc" },
+    "typed-function-references": { "status": "flag", "flag": "--enable-function-reference" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "flag", "flag": "--enable-exception-handling" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "--enable-threads" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "default" },
+    "wasi-p2": { "status": "partial", "note": "In progress via wasmedge-wasi-p2 plugin" },
+    "component-model": { "status": "flag", "flag": "--enable-component" }
+  }
+}

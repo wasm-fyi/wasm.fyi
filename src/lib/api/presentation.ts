@@ -16,8 +16,7 @@ export const metricSelectors:Record<MetricKey,{metric:string;scenario:string;sta
  steady:{metric:'time.wall',scenario:'steady',statistic:'median_ns_per_operation',factor:1e6},
  rssCompile:{metric:'process.peak_rss',scenario:'compile',statistic:'median_bytes',factor:1024**2},
  rssInst:{metric:'process.peak_rss',scenario:'instantiate',statistic:'median_bytes',factor:1024**2},
- rss:{metric:'process.peak_rss',scenario:'steady',statistic:'median_bytes',factor:1024**2},
- code:{metric:'native.code_size',scenario:'compile',statistic:'size_bytes',factor:1024}
+ rss:{metric:'process.peak_rss',scenario:'steady',statistic:'median_bytes',factor:1024**2}
 };
 export const detailSelectors={...metricSelectors,rssFirst:{metric:'process.peak_rss',scenario:'first-call',statistic:'median_bytes',factor:1024**2}};
 export function sourceNumber(raw:unknown):{value:number;exact:number|string;approximate:boolean}|null {
@@ -45,11 +44,10 @@ export function presentResult(record:WireRecord):CellSummary {
  if(record.kind!=='result')throw new Error('Expected a result record');
  const data=record.data as ResultData;
  const callbackLoop=data.workload===CALL_LOOP_WORKLOAD&&data.metric==='time.wall'&&['steady','first-call'].includes(data.scenario);
- const factor=data.metric==='time.wall'?1e6*(callbackLoop?CALL_LOOP_ITERATIONS:1):data.metric.startsWith('process.')?1024**2:data.metric.startsWith('native.')?1024:1;
+ const factor=data.metric==='time.wall'?1e6*(callbackLoop?CALL_LOOP_ITERATIONS:1):data.metric.startsWith('process.')?1024**2:1;
  const status=sourceStatus(data);
  if(callbackLoop&&data.scenario==='steady'&&status.st==='ok'&&Number(data.summary.min_batch_elapsed_ns||0)<CALL_MIN_BATCH_NS){status.st='nm';status.reason='Callback-loop batches must contain at least 0.5 ms of timed work'}
  const raw=sourceNumber(data.summary[data.statistic]);
- if(data.metric.startsWith('native.')&&raw)status.st='ok';
  if(data.metric==='time.wall'&&status.st==='ok'&&raw&&raw.value<=0){status.st='nm';status.reason='The operation completed below the timing clock resolution'}
  const low=sourceNumber(data.summary[data.metric==='time.wall'?'ci95_low':'ci95_low_bytes']);
  const high=sourceNumber(data.summary[data.metric==='time.wall'?'ci95_high':'ci95_high_bytes']);

@@ -1,5 +1,5 @@
 /** Filters use a fixed candidate pool, never the output of another percentile rule. */
-export const FILTER_METRICS = ['steady', 'compile', 'inst', 'first', 'rss', 'code', 'pass'] as const;
+export const FILTER_METRICS = ['steady', 'compile', 'inst', 'first', 'rss', 'pass'] as const;
 export type FilterMetric = typeof FILTER_METRICS[number];
 export interface RuntimeFilterRule { metric: FilterMetric; top: number; limit: number | null }
 export interface RuntimeFilters { name: string; rules: RuntimeFilterRule[] }

@@ -289,9 +289,6 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
     host.snapshots.s1[`${row.workload}|${cid}|${phase}`]={...base,latencySummary:row.latencySummary,...(row.sampleStats?{sampleStats:{count:row.sampleStats.count,mean:row.sampleStats.mean/1e6,stdDev:row.sampleStats.stdDev==null?null:row.sampleStats.stdDev/1e6,min:row.sampleStats.min/1e6,max:row.sampleStats.max/1e6}}:{}),sampling:row.sampling,samples:row.samplesNs?.map(value=>value/1e6),st:status(row.latencyStatus),...(row.latencyNs!=null?{v:row.latencyNs/1e6}:{})};
     const memory=({compile:'rssCompile',instantiate:'rssInst','first-call':'rssFirst',steady:'rss'} as const)[row.phase];
     host.snapshots.s1[`${row.workload}|${cid}|${memory}`]={...base,st:status(row.memoryStatus),...(row.peakRssBytes!=null?{v:row.peakRssBytes/1024**2}:{})};
-    const codeKey=`${row.workload}|${cid}|code`,oldCode=host.snapshots.s1[codeKey];
-    const oldPhase=['compile','inst','first','steady'].findIndex(p=>oldCode?.observationId!=null&&host.snapshots.s1[`${row.workload}|${cid}|${p}`]?.observationId===oldCode.observationId);
-    if(phaseNames.indexOf(row.phase)>=oldPhase)host.snapshots.s1[codeKey]={...base,st:status(row.codeStatus),...(row.codeBytes!=null?{v:row.codeBytes/1024}:{})};
    }
    for(const engine of new Set(all.filter(r=>r.workload.startsWith('features/')).map(r=>r.engine))){
     const measurements=all.filter(r=>r.engine===engine&&r.workload.startsWith('features/'));
@@ -306,8 +303,8 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
   view.catalogue=[...new Map([...view.catalogue,...catalogue.values()].map(b=>[b.id,b])).values()];view.applicationConfigurations=[...new Set([...slots.values()])];view.statistics={machines:platformTargets.length,timingSamples:fresh.platforms.reduce((n,p)=>n+(p.latestTimingSamples||0),0),allTimingSamples:fresh.platforms.reduce((n,p)=>n+(p.allTimingSamples||0),0)};
   if(!apiView.ready&&typeof location!=='undefined'){const shown=new URL(location.href).searchParams.get('rt');if(shown){const ids=shown.split(',');ui.hide=Object.fromEntries(CFG.map(c=>[c.id,!ids.includes(c.id)]));}}
   if(pathname==='/benchmarks'){
-   try{await loadOverviews({...ui.scope,machine:ui.machine,snapshot:ui.snap,metric:ui.metric},['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage','code'],signal,view)}
-   catch(error){signal.throwIfAborted();if((error as {changed?:boolean}).changed)throw error;for(const metric of ['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage','code'])apiView.aggregateErrors[aggregateKey(ui.scope,metric)]=String(error)}
+   try{await loadOverviews({...ui.scope,machine:ui.machine,snapshot:ui.snap,metric:ui.metric},['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage'],signal,view)}
+   catch(error){signal.throwIfAborted();if((error as {changed?:boolean}).changed)throw error;for(const metric of ['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage'])apiView.aggregateErrors[aggregateKey(ui.scope,metric)]=String(error)}
   }
   signal.throwIfAborted();apiView.serverAggregates=pathname==='/benchmarks';
   bakedMachines.delete(ui.machine);datasetView.current=view;sortCFG();datasetView.revision='';datasetView.generation++;apiView.ready=true;loadedMachines.set(ui.machine,captureRevision);loadedPhases.set(ui.machine,new Set([...(previousPhases||[]),...wanted]));
@@ -350,7 +347,7 @@ export async function bakePageSeed(origin:string,path:string,machine:MachineId='
   if(path==='/')await loadOverviews({...ui.scope,snapshot:ui.snap,metric:'steady'},['compile','inst','first','steady','rssAverage']);
   // Averages fetched while loading used the scope before results arrived; the
   // default runtime filters depend on those results, so bake that scope too.
-  if(path.replace(/\/$/,'')==='/benchmarks')await loadOverviews({...ui.scope,snapshot:ui.snap,metric:ui.metric},['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage','code']);
+  if(path.replace(/\/$/,'')==='/benchmarks')await loadOverviews({...ui.scope,snapshot:ui.snap,metric:ui.metric},['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage']);
   const capturedSummary=summary as Summary|undefined;
   if(apiView.error||!capturedSummary||!apiView.ready)throw Error(apiView.error||'No measurement snapshot available');
   if(Object.keys(apiView.aggregateErrors).length)throw Error('Could not bake averages: '+JSON.stringify(apiView.aggregateErrors));

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "chicory",
+  "name": "Chicory",
+  "language": "Java",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/dylibso/chicory",
+  "website": "https://chicory.dev",
+  "color": "oklch(0.73 0.13 85)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "JVM Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": ["--backend=interpreter"],
+      "description": "Pure-Java WebAssembly bytecode interpreter"
+    },
+    {
+      "id": "compiler",
+      "name": "JVM Bytecode Compiler",
+      "kind": "jit",
+      "args": ["--backend=compiler"],
+      "description": "Compiles Wasm to JVM bytecode executed by HotSpot JIT"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["java", "-XX:-BackgroundCompilation", "-cp", "bin:lib/*", "ChicoryAdapter"],
+  "notes": [
+    "Pure-Java WebAssembly runtime with zero native dependencies.",
+    "JVM bytecode compiler mode benefits from detected warmup as HotSpot tiers up."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default", "note": "Supported via Java Vector API / scalar fallback" },
+    "tail-call": { "status": "unsupported" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "unsupported" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "default", "note": "Via com.dylibso.chicory:wasi" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

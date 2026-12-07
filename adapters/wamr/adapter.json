@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "wamr",
+  "name": "WAMR",
+  "language": "C",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/wasm-micro-runtime",
+  "website": "https://github.com/bytecodealliance/wasm-micro-runtime",
+  "color": "oklch(0.73 0.13 20)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Fast Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": ["--backend=interpreter"],
+      "description": "WAMR classic/fast C interpreter (~85 KB footprint)"
+    },
+    {
+      "id": "fast-jit",
+      "name": "Fast JIT",
+      "kind": "baseline-jit",
+      "args": ["--backend=fast-jit"],
+      "description": "WAMR single-pass Fast JIT compiler"
+    },
+    {
+      "id": "aot",
+      "name": "LLVM AOT (wamrc)",
+      "kind": "aot",
+      "args": ["--backend=aot"],
+      "description": "Ahead-of-time LLVM compilation via wamrc"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wamr"],
+  "notes": [
+    "Bytecode Alliance WebAssembly Micro Runtime embedded via wasm_export.h C API.",
+    "Supports interpreter, Fast JIT, and wamrc AOT compilation."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "flag", "flag": "-DWAMR_BUILD_SIMD=1", "note": "Compile-time CMake option (enabled by default in release builds)" },
+    "tail-call": { "status": "flag", "flag": "-DWAMR_BUILD_TAIL_CALL=1" },
+    "extended-const": { "status": "flag", "flag": "-DWAMR_BUILD_EXTENDED_CONST_EXPR=1" },
+    "multi-memory": { "status": "flag", "flag": "-DWAMR_BUILD_MULTI_MEMORY=1" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "flag", "flag": "-DWAMR_BUILD_GC=1", "note": "Supported behind CMake build option" },
+    "typed-function-references": { "status": "flag", "flag": "-DWAMR_BUILD_GC=1" },
+    "memory64": { "status": "flag", "flag": "-DWAMR_BUILD_MEMORY64=1" },
+    "exceptions": { "status": "flag", "flag": "-DWAMR_BUILD_EXCE_HANDLING=1" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "flag", "flag": "-DWAMR_BUILD_SHARED_MEMORY=1 -DWAMR_BUILD_LIB_WASI_THREADS=1" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "flag", "flag": "-DWAMR_BUILD_EXCE_HANDLING=1" },
+    "wasi-p1": { "status": "default" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

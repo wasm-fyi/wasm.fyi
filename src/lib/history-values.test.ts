@@ -191,7 +191,7 @@ it('identifies Wasmer partial WASI coverage and compares release/main on identic
  }
 });
 it('uses current reference cohorts for every engine and every aggregate metric',()=>{
- for(const machine of ['m1','m2'] as const)for(const [key,metric,group,col] of [['exec','steady','lat',3],['compile','compile','lat',0],['inst','inst','lat',1],['mem','rss','mem',2],['code','code','code',3]] as const){
+ for(const machine of ['m1','m2'] as const)for(const [key,metric,group,col] of [['exec','steady','lat',3],['compile','compile','lat',0],['inst','inst','lat',1],['mem','rss','mem',2]] as const){
   const selected:Scope={...scope,machine};
   for(const cid of viewData.applicationConfigurations){
    const reference=aggregateCohort(selected,group,cid,col).cohort;if(!reference.length)continue;

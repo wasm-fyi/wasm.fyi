@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "v8",
+  "name": "V8",
+  "language": "C++",
+  "license": "BSD-3-Clause",
+  "repository": "https://chromium.googlesource.com/v8/v8",
+  "website": "https://v8.dev",
+  "color": "oklch(0.77 0.11 190)",
+  "platforms": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "default",
+      "name": "Liftoff → Turboshaft",
+      "kind": "tiered-jit",
+      "default": true,
+      "node_flags": ["--wasm-inlining", "--wasm-loop-unrolling", "--wasm-num-compilation-tasks=1", "--no-wasm-async-compilation"],
+      "args": [],
+      "description": "Production V8 tiered compilation (Liftoff → Turboshaft with trap-handler guard pages, inlining, and loop unrolling)"
+    },
+    {
+      "id": "turbofan",
+      "name": "Turboshaft",
+      "kind": "jit",
+      "node_flags": ["--no-liftoff", "--no-wasm-tier-up", "--no-wasm-lazy-compilation", "--wasm-inlining", "--wasm-loop-unrolling", "--wasm-num-compilation-tasks=1", "--no-wasm-async-compilation"],
+      "args": ["--backend=turbofan"],
+      "description": "Highest safe V8 optimizing Turboshaft tier eagerly with trap-handler guard pages, inlining, and loop unrolling"
+    },
+    {
+      "id": "liftoff",
+      "name": "Liftoff",
+      "kind": "baseline-jit",
+      "node_flags": ["--liftoff-only", "--no-wasm-lazy-compilation", "--wasm-num-compilation-tasks=1", "--no-wasm-async-compilation"],
+      "args": ["--backend=liftoff"],
+      "description": "Baseline single-pass Liftoff compiler only"
+    }
+  ],
+  "run": ["node", "adapter.mjs"],
+  "notes": [
+    "Embedded via Node.js V8 WebAssembly API with process.hrtime.bigint() monotonic timing.",
+    "Serial function codegen enforced via --wasm-num-compilation-tasks=1 --no-wasm-async-compilation.",
+    "Use --backend=turbofan (--no-liftoff) or --backend=liftoff (--liftoff-only) to isolate tiers."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "default" },
+    "relaxed-simd": { "status": "default" },
+    "gc": { "status": "default" },
+    "typed-function-references": { "status": "default" },
+    "memory64": { "status": "default" },
+    "exceptions": { "status": "default" },
+    "branch-hinting": { "status": "default" },
+    "js-string-builtins": { "status": "default" },
+    "threads": { "status": "default" },
+    "wide-arithmetic": { "status": "flag", "flag": "--experimental-wasm-wide-arithmetic" },
+    "custom-page-sizes": { "status": "flag", "flag": "--experimental-wasm-custom-descriptors" },
+    "stack-switching": { "status": "flag", "flag": "--experimental-wasm-stack-switching" },
+    "jspi": { "status": "default", "note": "Enabled by default in V8 13.7+ (previously --experimental-wasm-jspi)" },
+    "legacy-exceptions": { "status": "default" },
+    "wasi-p1": { "status": "partial", "note": "Provided by Node.js node:wasi host module, not V8 core" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

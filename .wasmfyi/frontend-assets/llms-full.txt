@@ -1,0 +1,3 @@
+# wasm.fyi
+
+GET /api/v1/index.json discovers machines, adapters, corpora, and endpoints. GET /api/v1/summary/{machine}.json returns category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts. GET /api/v1/raw/{machine}/{engine}.json downloads raw per-launch timing samples.

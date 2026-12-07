@@ -1,0 +1,156 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target (staging or production)"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-fyi-deploy-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  build:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+
+      - name: Build static SvelteKit frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Cross-compile zero-CGO wasmfyi CLI & server binaries
+        run: |
+          mkdir -p release/frontend/cli/${GITHUB_SHA}
+          cp -a build/. release/frontend/
+          cp static/install.sh release/frontend/install.sh
+          cp -a corpora release/corpora
+          mkdir -p release/adapters
+          cp adapters/features-catalog.json release/adapters/
+          for d in adapters/*/; do
+            id=$(basename "$d")
+            [ -f "$d/adapter.json" ] || continue
+            mkdir -p "release/adapters/$id"
+            cp "$d/adapter.json" "release/adapters/$id/adapter.json"
+          done
+
+          cd cli
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os=${target%/*}
+            arch=${target#*/}
+            mkdir -p "../pkg-$os-$arch/bin"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags="-s -w -X main.cliVersion=${GITHUB_SHA:0:12}" \
+              -o "../pkg-$os-$arch/bin/wasmfyi" ./cmd/wasmfyi
+            tar -czf "../release/frontend/cli/${GITHUB_SHA}/wasmfyi-${os}-${arch}.tar.gz" -C "../pkg-$os-$arch" bin
+            if [ "$os" = "linux" ] && [ "$arch" = "amd64" ]; then
+              cp "../pkg-$os-$arch/bin/wasmfyi" ../release/wasmfyi
+            fi
+          done
+          cd "../release/frontend/cli/${GITHUB_SHA}"
+          sha256sum *.tar.gz > SHA256SUMS
+          printf '%s\n' "${GITHUB_SHA}" > ../latest.txt
+          printf '%s\n' "${GITHUB_SHA}" > ../../../commit
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+          retention-days: 7
+
+  deploy-staging:
+    needs: build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'staging')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: staging
+      url: https://stage.wasm.fyi
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: Upload and activate immutable release on stage.wasm.fyi
+        env:
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+          REMOTE_DEPLOY_KEY: ${{ secrets.REMOTE_DEPLOY_KEY }}
+          REMOTE_KNOWN_HOSTS: ${{ secrets.REMOTE_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$REMOTE_DEPLOY_KEY" > "$RUNNER_TEMP/ssh/key"
+          printf '%s\n' "$REMOTE_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/key" "$RUNNER_TEMP/ssh/known_hosts"
+          trap 'rm -f "$RUNNER_TEMP/ssh/key"' EXIT
+          target="$REMOTE_USER@$REMOTE_HOST"
+          transport="ssh -i $RUNNER_TEMP/ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o ConnectTimeout=15"
+          $transport "$target" "mkdir -p /var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA"
+          rsync -a --delete -e "$transport" release/ "$target:/var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA/"
+          $transport "$target" "sudo -n /usr/local/sbin/wasmfyi-activate-stage $GITHUB_SHA"
+          curl --fail --retry 3 --retry-delay 2 https://stage.wasm.fyi/healthz
+
+  deploy-production:
+    needs: build
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://wasm.fyi
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: Upload and activate immutable release on wasm.fyi (production)
+        env:
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+          REMOTE_DEPLOY_KEY: ${{ secrets.REMOTE_DEPLOY_KEY }}
+          REMOTE_KNOWN_HOSTS: ${{ secrets.REMOTE_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$REMOTE_DEPLOY_KEY" > "$RUNNER_TEMP/ssh/key"
+          printf '%s\n' "$REMOTE_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/key" "$RUNNER_TEMP/ssh/known_hosts"
+          trap 'rm -f "$RUNNER_TEMP/ssh/key"' EXIT
+          target="$REMOTE_USER@$REMOTE_HOST"
+          transport="ssh -i $RUNNER_TEMP/ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o ConnectTimeout=15"
+          $transport "$target" "mkdir -p /var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA"
+          rsync -a --delete -e "$transport" release/ "$target:/var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA/"
+          $transport "$target" "sudo -n /usr/local/sbin/wasmfyi-activate $GITHUB_SHA"
+          curl --fail --retry 3 --retry-delay 2 https://wasm.fyi/healthz
