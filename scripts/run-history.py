@@ -336,8 +336,15 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         url = f"https://github.com/WasmEdge/WasmEdge/releases/download/{tag}/WasmEdge-{tag}-{plat}.tar.gz"
         we_dir = os.path.join(dst, ".src", "wasmedge")
         os.makedirs(we_dir, exist_ok=True)
-        run(["bash", "-c", f'curl -fsSL "{url}" | tar -xz --strip-components=1 -C "{we_dir}"'], cwd=dst, env=env)
-        env["WASMEDGE_PREFIX"] = we_dir
+        run(["bash", "-c", f'curl -fsSL "{url}" | tar -xz -C "{we_dir}"'], cwd=dst, env=env)
+        prefix = we_dir
+        if not os.path.isdir(os.path.join(prefix, "include")):
+            for sub in os.listdir(we_dir):
+                cand = os.path.join(we_dir, sub)
+                if os.path.isdir(os.path.join(cand, "include")):
+                    prefix = cand
+                    break
+        env["WASMEDGE_PREFIX"] = prefix
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "wasm2c":
         plat = "macos-arm64" if (sys_name == "darwin" and arch == "arm64") else "linux-x64"
@@ -357,7 +364,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         inst_env["GOBIN"] = bin_dir
         if sys_name == "linux":
             inst_env["GOTOOLCHAIN"] = "go1.26.0"
-        run(["go", "install", f"github.com/ncruces/wasm2go/cmd/wasm2go@{tag}"], cwd=dst, env=inst_env)
+        run(["go", "install", f"github.com/ncruces/wasm2go@{tag}"], cwd=dst, env=inst_env)
         env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
         run(["go", "build", "-o", "bin/wasmfyi-wasm2go", "."], cwd=dst, env=env)
     elif base_dir == "zwasm":
