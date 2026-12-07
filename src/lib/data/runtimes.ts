@@ -49,7 +49,7 @@ const applicationCFG: Cfg[] = [
   { id: 'D', rt: 'wasmer', ver: '6.1.0', be: 'singlepass-jit', kind: 'single-pass JIT', col: 'var(--rt-wasmer)', hollow: true },
   { id: 'E', rt: 'wazero', ver: '1.9.0', be: 'compiler', kind: 'Wazevo compiler', col: 'var(--rt-wazero)', hollow: false },
   { id: 'F', rt: 'v8', ver: 'not collected', be: 'turboshaft', kind: 'optimizing JIT', col: 'var(--rt-v8)', hollow: false },
-  { id: 'G', rt: 'wago', ver: '0.4.2', be: 'railshot', kind: 'compiler', col: 'var(--rt-wago)', hollow: false, interp: false },
+  { id: 'G', rt: 'wago', ver: '0.4.2', be: 'go', kind: 'compiler', col: 'var(--rt-wago)', hollow: false, interp: false },
 ];
 
 // The per-workload Benchmarks matrix includes each measured engine configuration.

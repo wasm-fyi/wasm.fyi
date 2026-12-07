@@ -22,6 +22,13 @@ import (
 
 // mapEngineToUI maps our canonical adapter-backend IDs to the exact engine names
 // expected by the untouched wasm.fyi SvelteKit frontend registry.
+func mapBackendToUI(engineID, backend string) string {
+	if engineID == "wago-railshot" || backend == "railshot" {
+		return "go"
+	}
+	return backend
+}
+
 func mapEngineToUI(engineID string) string {
 	switch engineID {
 	case "wasmtime-cranelift":
@@ -394,7 +401,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	obsID := 1
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
-		cI := getCfg(uiEng, rep.Engine.Version, rep.Engine.Backend)
+		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
 		capI := getCap(rep.GeneratedAt)
 
 		srcIdx := len(sources)
@@ -597,7 +604,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 			cards = append(cards, map[string]any{
 				"engine":        uiEng,
 				"version":       rep.Engine.Version,
-				"backend":       rep.Engine.Backend,
+				"backend":       mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
 				"value":         val,
 				"ratio":         ratio,
 				"count":         cnt,
@@ -711,7 +718,7 @@ func (s *Server) handleCompatObservation(w http.ResponseWriter, r *http.Request)
 		"contractSha256": fullHash("contract:" + wl),
 		"engine":         eng,
 		"version":        rep.Engine.Version,
-		"backend":        rep.Engine.Backend,
+		"backend":        mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
 		"phase":          phase,
 		"latencyNs":      lat,
 		"peakRssBytes":   wr.PeakRSS,
@@ -773,7 +780,7 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				"count":         len(vals),
 				"reference":     len(vals),
 				"version":       rep.Engine.Version,
-				"backend":       rep.Engine.Backend,
+				"backend":       mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
 				"latestCreated": rep.GeneratedAt,
 				"fingerprint":   fullHash(uiEng + "|" + rep.Engine.Version + "|" + d),
 				"source": map[string]any{
