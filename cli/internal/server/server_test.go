@@ -15,13 +15,28 @@ import (
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/stats"
 )
 
+func seedFixtureFrontend(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"index.html":      "<!doctype html><title>wasm.fyi</title>",
+		"benchmarks.html": "<!doctype html><title>Benchmarks</title>",
+		"404.html":        "<!doctype html><title>Not Found</title>",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	return dir
+}
+
 func TestServerEmptyDataDir(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	srv, err := New(Config{
 		DataDir:       t.TempDir(),
 		AdaptersDir:   filepath.Join(root, "adapters"),
 		CorporaDir:    filepath.Join(root, "corpora"),
-		FrontendDir:   filepath.Join(root, "build"),
+		FrontendDir:   seedFixtureFrontend(t),
 		SchedulesPath: filepath.Join(root, "schedules.json"),
 	})
 	if err != nil {
@@ -118,7 +133,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		DataDir:       dataDir,
 		AdaptersDir:   filepath.Join(root, "adapters"),
 		CorporaDir:    filepath.Join(root, "corpora"),
-		FrontendDir:   filepath.Join(root, "build"),
+		FrontendDir:   seedFixtureFrontend(t),
 		SchedulesPath: filepath.Join(root, "schedules.json"),
 	})
 	if err != nil {
