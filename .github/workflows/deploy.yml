@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
-      name: staging
+      name: production
       url: https://stage.wasm.fyi
     steps:
       - uses: actions/download-artifact@v4

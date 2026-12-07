@@ -4,7 +4,7 @@ node_modules/
 .svelte-kit/
 build/
 bin/
-data/
+/data/
 .staging_keep/
 adapters/*/bin/
 adapters/*/target/
