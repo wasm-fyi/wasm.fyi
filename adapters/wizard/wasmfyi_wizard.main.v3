@@ -1,0 +1,386 @@
+// Native wasm.fyi NDJSON stdio adapter for Wizard Research Engine.
+
+component WasmfyiWizard {
+	def timespec = Array<long>.new(2);
+	def modules = Vector<Module>.new();
+	def instances = Vector<Instance>.new();
+	def stdinBuf = Array<byte>.new(4096);
+	var stdinPos = 0;
+	var stdinLen = 0;
+
+	def clockNs() -> u64 {
+		Linux.syscall(LinuxConst.SYS_clock_gettime, (1, Pointer.atContents(timespec)));
+		return u64.view(timespec[0]) * 1000000000uL + u64.view(timespec[1]);
+	}
+
+	def hostAdd(args: Range<Value>) -> HostResult {
+		var a = Values.unbox_u(args[0]);
+		var b = Values.unbox_u(args[1]);
+		return HostResult.Value1(Value.I32(a + b));
+	}
+
+	def readLine(sb: StringBuilder) -> bool {
+		sb.reset();
+		while (true) {
+			if (stdinPos >= stdinLen) {
+				var n = System.fileReadK(0, stdinBuf, 0, stdinBuf.length);
+				if (n <= 0) return sb.length > 0;
+				stdinPos = 0;
+				stdinLen = n;
+			}
+			var b = stdinBuf[stdinPos++];
+			if (b == '\n') return true;
+			if (b != '\r') sb.putc(b);
+		}
+		return false;
+	}
+
+	def writeOut(sb: StringBuilder) {
+		System.fileWriteK(1, sb.buf, 0, sb.length);
+	}
+
+	def findKey(line: string, key: string) -> int {
+		// Search for `"key":`
+		var pat = StringBuilder.new().putc('\"').puts(key).puts("\":").toString();
+		var n = line.length, m = pat.length;
+		for (i = 0; i <= n - m; i++) {
+			var ok = true;
+			for (j < m) {
+				if (line[i + j] != pat[j]) { ok = false; break; }
+			}
+			if (ok) return i + m;
+		}
+		return -1;
+	}
+
+	def skipWs(line: string, pos: int) -> int {
+		while (pos < line.length) {
+			var c = line[pos];
+			if (c != ' ' && c != '\t') break;
+			pos++;
+		}
+		return pos;
+	}
+
+	def jsonStr(line: string, key: string) -> string {
+		var pos = findKey(line, key);
+		if (pos < 0) return null;
+		pos = skipWs(line, pos);
+		if (pos >= line.length || line[pos] != '\"') return null;
+		pos++;
+		var sb = StringBuilder.new();
+		while (pos < line.length) {
+			var c = line[pos++];
+			if (c == '\"') return sb.toString();
+			if (c == '\\' && pos < line.length) {
+				var esc = line[pos++];
+				match (esc) {
+					'n' => sb.putc('\n');
+					'r' => sb.putc('\r');
+					't' => sb.putc('\t');
+					_ => sb.putc(esc);
+				}
+			} else {
+				sb.putc(c);
+			}
+		}
+		return sb.toString();
+	}
+
+	def jsonInt(line: string, key: string, defVal: int) -> int {
+		var pos = findKey(line, key);
+		if (pos < 0) return defVal;
+		pos = skipWs(line, pos);
+		var neg = false;
+		if (pos < line.length && line[pos] == '-') { neg = true; pos++; }
+		var v = 0;
+		var any = false;
+		while (pos < line.length) {
+			var c = line[pos];
+			if (c < '0' || c > '9') break;
+			v = v * 10 + (c - '0');
+			any = true;
+			pos++;
+		}
+		if (!any) return defVal;
+		return if(neg, -v, v);
+	}
+
+	def jsonIntArray(line: string, key: string) -> Array<long> {
+		var pos = findKey(line, key);
+		if (pos < 0) return [];
+		pos = skipWs(line, pos);
+		if (pos >= line.length || line[pos] != '[') return [];
+		pos++;
+		var out = Vector<long>.new();
+		while (pos < line.length) {
+			pos = skipWs(line, pos);
+			if (pos >= line.length) break;
+			if (line[pos] == ']') break;
+			if (line[pos] == ',') { pos++; continue; }
+			var neg = false;
+			if (line[pos] == '-') { neg = true; pos++; }
+			var v: long = 0;
+			var any = false;
+			while (pos < line.length) {
+				var c = line[pos];
+				if (c < '0' || c > '9') break;
+				v = v * 10 + (c - '0');
+				any = true;
+				pos++;
+			}
+			if (any) out.put(if(neg, -v, v));
+			else pos++;
+		}
+		return out.extract();
+	}
+
+	def parseIndex(id: string, prefix: byte) -> int {
+		if (id == null || id.length < 2 || id[0] != prefix) return -1;
+		var v = 0;
+		for (i = 1; i < id.length; i++) {
+			var c = id[i];
+			if (c < '0' || c > '9') return -1;
+			v = v * 10 + (c - '0');
+		}
+		return v;
+	}
+
+	def putJsonEscaped(sb: StringBuilder, s: string) {
+		sb.putc('\"');
+		for (c in s) {
+			if (c == '\"') sb.puts("\\\"");
+			else if (c == '\\') sb.puts("\\\\");
+			else if (c == '\n') sb.puts("\\n");
+			else if (c == '\r') sb.puts("\\r");
+			else sb.putc(c);
+		}
+		sb.putc('\"');
+	}
+
+	def writeErr(out: StringBuilder, status: string, msg: string) {
+		out.reset();
+		out.puts("{\"ok\":false,\"status\":");
+		putJsonEscaped(out, status);
+		out.puts(",\"error\":");
+		putJsonEscaped(out, msg);
+		out.puts("}\n");
+		writeOut(out);
+	}
+
+	def findExportFunc(ins: Instance, name: string) -> Function {
+		var exports = ins.module.exports;
+		for (i < exports.length) {
+			if (Strings.equal(exports[i].0, name)) {
+				var ex = ins.exports[i];
+				if (Function.?(ex)) return Function.!(ex);
+			}
+		}
+		return null;
+	}
+
+	def main(args: Array<string>) -> int {
+		var modeName = "jit";
+		var pregenFile: string = null;
+		var err = ErrorGen.new("wasmfyi-wizard");
+
+		for (a in args) {
+			if (Strings.startsWith(a, "--mode=")) {
+				modeName = Arrays.range(a, 7, a.length);
+			} else if (Strings.startsWith(a, "--pregen=")) {
+				pregenFile = Arrays.range(a, 9, a.length);
+			}
+			OptionsRegistry.parse(a, err);
+		}
+
+		if (pregenFile != null) {
+			var error = Target.pregenIntoFile(pregenFile);
+			if (error != null) return error.exit(2);
+			return 0;
+		}
+
+		var engine = Engine.new();
+		engine.extensions = EngineOptions.extensions;
+
+		var backendId = "spc";
+		var kind = "baseline-jit";
+		if (Strings.equal(modeName, "int")) {
+			backendId = "fast-int";
+			kind = "interpreter";
+		} else if (Strings.equal(modeName, "dyn")) {
+			backendId = "dyn";
+			kind = "jit";
+		} else if (Strings.equal(modeName, "spc")) {
+			backendId = "spc";
+			kind = "baseline-jit";
+		}
+
+		var lineSb = StringBuilder.new();
+		var out = StringBuilder.new();
+
+		while (readLine(lineSb)) {
+			var line = lineSb.toString();
+			if (line.length == 0) continue;
+			var op = jsonStr(line, "op");
+			if (op == null) continue;
+
+			if (Strings.equal(op, "info")) {
+				out.reset();
+				out.puts("{\"ok\":true,\"id\":\"wizard\",\"version\":");
+				putJsonEscaped(out, Version.version);
+				out.puts(",\"backend\":");
+				putJsonEscaped(out, backendId);
+				out.puts(",\"kind\":");
+				putJsonEscaped(out, kind);
+				out.puts(",\"capabilities\":[\"compile\",\"instantiate\",\"call\",\"host_call\"]}\n");
+				writeOut(out);
+			} else if (Strings.equal(op, "compile")) {
+				var path = jsonStr(line, "path");
+				if (path == null) { writeErr(out, "failed", "missing path"); continue; }
+				var data = System.fileLoad(path);
+				if (data == null) { writeErr(out, "failed", "cannot open wasm file"); continue; }
+				var cerr = ErrorGen.new(path);
+				var limits = Limits.new().set(engine.extensions);
+				var t0 = clockNs();
+				var bp = BinParser.new(engine.extensions, limits, cerr, path);
+				bp.tiering = Execute.tiering;
+				var module = bp.push(data, 0, data.length).finish();
+				var dt = clockNs() - t0;
+				if (cerr.error() || module == null) {
+					var msg = if(cerr.error_msg != null, cerr.error_msg, "compile failed");
+					writeErr(out, "failed", msg);
+					continue;
+				}
+				var mid = modules.length;
+				modules.put(module);
+				out.reset();
+				out.puts("{\"ok\":true,\"module_id\":\"m").putd(mid).puts("\",\"time_ns\":").putd(dt).puts("}\n");
+				writeOut(out);
+			} else if (Strings.equal(op, "instantiate")) {
+				var midStr = jsonStr(line, "module_id");
+				var mid = parseIndex(midStr, 'm');
+				if (mid < 0 || mid >= modules.length) { writeErr(out, "failed", "invalid module_id"); continue; }
+				var module = modules[mid];
+				var impMode = jsonStr(line, "imports");
+				var ierr = ErrorGen.new(module.filename);
+				var t0 = clockNs();
+				var imports = Array<Exportable>.new(module.imports.length);
+				if (module.imports.length > 0 && Strings.equal(impMode, "host_bench")) {
+					for (i < module.imports.length) {
+						var imp = module.imports[i].imp;
+						if (Strings.equal(imp.module_name, "env") && Strings.equal(imp.field_name, "host_add")) {
+							imports[i] = HostFunction.new("host_add", SigCache.ii_i, hostAdd);
+						}
+					}
+				}
+				var instantiator = Instantiator.new(engine.extensions, module, imports, ierr);
+				instantiator.tiering = Execute.tiering;
+				var ins = instantiator.run();
+				if (!ierr.ok() || ins == null) {
+					var msg = if(ierr.error_msg != null, ierr.error_msg, "instantiate failed");
+					writeErr(out, "failed", msg);
+					continue;
+				}
+				if (module.start_function >= 0) {
+					var startFn = ins.functions[module.start_function];
+					var sr = Execute.call(startFn, Values.NONE);
+					if (Result.Throw.?(sr)) { writeErr(out, "failed", "start function trapped"); continue; }
+				}
+				var dt = clockNs() - t0;
+				var iid = instances.length;
+				instances.put(ins);
+				out.reset();
+				out.puts("{\"ok\":true,\"instance_id\":\"i").putd(iid).puts("\",\"time_ns\":").putd(dt).puts("}\n");
+				writeOut(out);
+			} else if (Strings.equal(op, "call")) {
+				var iidStr = jsonStr(line, "instance_id");
+				var iid = parseIndex(iidStr, 'i');
+				if (iid < 0 || iid >= instances.length) { writeErr(out, "failed", "invalid instance_id"); continue; }
+				var ins = instances[iid];
+				var expName = jsonStr(line, "export");
+				var func = findExportFunc(ins, expName);
+				if (func == null) { writeErr(out, "failed", "export not found"); continue; }
+				var rawArgs = jsonIntArray(line, "args");
+				var params = func.sig.params;
+				var callArgs = Array<Value>.new(params.length);
+				for (i < params.length) {
+					var v: long = if(i < rawArgs.length, rawArgs[i], 0);
+					match (params[i]) {
+						I32 => callArgs[i] = Value.I32(u32.view(v));
+						I64 => callArgs[i] = Value.I64(u64.view(v));
+						F32 => callArgs[i] = Value.F32(u32.view(v));
+						F64 => callArgs[i] = Value.F64(u64.view(v));
+						_ => callArgs[i] = Value.I32(u32.view(v));
+					}
+				}
+				var samples = jsonInt(line, "samples", 1);
+				if (samples < 1) samples = 1;
+				var warmup = jsonInt(line, "warmup", 0);
+				var repeat = jsonInt(line, "repeat", 1);
+				if (repeat < 1) repeat = 1;
+
+				var trapped = false;
+				var trapMsg = "trapped";
+				for (w < warmup) {
+					var wr = Execute.call(func, callArgs);
+					if (Result.Throw.?(wr)) { trapped = true; break; }
+				}
+				if (trapped) { writeErr(out, "failed", trapMsg); continue; }
+
+				var times = Array<u64>.new(samples);
+				var lastRes: Result;
+				for (s < samples) {
+					var t0 = clockNs();
+					for (r < repeat) {
+						lastRes = Execute.call(func, callArgs);
+						if (Result.Throw.?(lastRes)) { trapped = true; break; }
+					}
+					times[s] = clockNs() - t0;
+					if (trapped) break;
+				}
+				if (trapped) { writeErr(out, "failed", trapMsg); continue; }
+
+				out.reset();
+				out.puts("{\"ok\":true,\"first_ns\":").putd(times[0]).puts(",\"samples_ns\":[");
+				for (s < samples) {
+					if (s > 0) out.putc(',');
+					out.putd(times[s]);
+				}
+				out.puts("],\"results\":[");
+				match (lastRes) {
+					Value(vals) => {
+						for (k < vals.length) {
+							if (k > 0) out.putc(',');
+							out.putc('\"');
+							match (vals[k]) {
+								I32(v) => out.putd(v);
+								I64(v) => out.putd(v);
+								F32(b) => out.putd(b);
+								F64(b) => out.putd(b);
+								_ => out.putc('0');
+							}
+							out.putc('\"');
+						}
+					}
+					_ => ;
+				}
+				out.puts("]}\n");
+				writeOut(out);
+			} else if (Strings.equal(op, "drop")) {
+				out.reset();
+				out.puts("{\"ok\":true}\n");
+				writeOut(out);
+			} else if (Strings.equal(op, "quit")) {
+				out.reset();
+				out.puts("{\"ok\":true}\n");
+				writeOut(out);
+				return 0;
+			}
+		}
+		return 0;
+	}
+}
+
+def main(args: Array<string>) -> int {
+	return WasmfyiWizard.main(args);
+}

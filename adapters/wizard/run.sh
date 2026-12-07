@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec node "$(dirname "$0")/adapter.mjs" "$@"
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec "$DIR/bin/wasmfyi-wizard" "$@"

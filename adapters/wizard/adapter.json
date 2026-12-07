@@ -7,7 +7,7 @@
   "repository": "https://github.com/titzer/wizard-engine",
   "website": "https://github.com/titzer/wizard-engine",
   "color": "oklch(0.73 0.14 325)",
-  "platforms": ["darwin/arm64", "linux/amd64", "linux/arm64"],
+  "platforms": ["linux/amd64"],
   "backends": [
     {
       "id": "spc",
@@ -23,16 +23,10 @@
       "kind": "interpreter",
       "args": ["--mode=int"],
       "description": "Hand-written assembly in-place interpreter"
-    },
-    {
-      "id": "v3-int",
-      "name": "Virgil Interpreter",
-      "kind": "interpreter",
-      "args": ["--mode=v3-int"],
-      "description": "Portable Virgil interpreter"
     }
   ],
-  "run": ["bash", "run.sh"],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-wizard"],
   "notes": [
     "Research WebAssembly engine written in Virgil; set WASMFYI_WIZENG to the `wizeng` binary.",
     "Supports rich instrumentation, WasmGC, stack switching, and multi-memory."
