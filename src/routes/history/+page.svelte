@@ -18,7 +18,7 @@
 	import { benchVal, otSeries } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
 import { viewData } from '$lib/view-data';
-import { historyCell, historyChange, historySegments, historyCurve, commitPinned, historicalCallWorkloads, historyPointInfo, historyVersionChanges, historyCoverage, historyComparison, historyCohort, historyEndpoints, historyVerdict, type HistoryVerdict } from '$lib/history-values';
+import { historyCell, historyChange, historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historicalCallWorkloads, historyPointInfo, historyVersionChanges, historyCoverage, historyComparison, historyCohort, historyEndpoints, historyVerdict, type HistoryVerdict } from '$lib/history-values';
 import HistoryMarker from '$lib/components/HistoryMarker.svelte';
 import MarkerKey from '$lib/components/MarkerKey.svelte';
 import Select from '$lib/components/Select.svelte';
@@ -122,12 +122,17 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 			const sel = c.id === ui.histCfg;
 			const Y = scale.Y;
 			const versions=new Set(historyVersionChanges(viewData.history[ui.machine].versions[c.id] || [],SNAPS.map(p=>val(c.id,p.i)),new Set(viewData.history[ui.machine].points.flatMap((p,i)=>p.releases?.[c.id]?[i]:[]))));
+			const rawVals = SNAPS.map(p => val(c.id, p.i));
+			const prevVerAt = (idx: number) => {
+				const pi = rawVals.findLastIndex((v, k) => k < idx && Number.isFinite(v));
+				return pi >= 0 ? verAt(c.id, pi, ui.machine) : '';
+			};
 			return {
 				c,
 				sel,
 				width: sel ? 2.2 : 1.2,
 				op: sel ? 1 : 0.7,
-                points: SNAPS.filter(p=>Number.isFinite(val(c.id,p.i))).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
+                points: SNAPS.filter(p=>Number.isFinite(val(c.id,p.i))).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
                 segs:historySegments(SNAPS.map(p=>val(c.id,p.i)),X,Y,true),
 				bumps: SNAPS.filter((p) => versions.has(p.i)).map((p) => {
 					const x = X(p.i);
@@ -163,28 +168,39 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		const hi = hover;
 		if (hi == null || !plotC.length) return null;
 		const fmtH = (id: CfgId, i: number) => (ui.histMode === 'ratio' ? fmtV(val(id, i)) : isCov ? pct(val(id, i)) : relative(1+val(id,i),ui.deltaFormat));
-		const rows = plotC.filter(c=>Number.isFinite(SER[c.id]![hi]) && Number.isFinite(val(c.id,hi)))
+		const rows = plotC.filter(c => {
+			const s = SER[c.id]!;
+			return (Number.isFinite(s[hi]) && Number.isFinite(val(c.id, hi))) || hasLineAt(s, hi);
+		})
 			.map((c) => {
 				const s = SER[c.id]!;
-				const v = s[hi];
-				const previous=s.findLastIndex((v,i)=>i<hi&&Number.isFinite(v));
-				const comparison=historyComparison(ui.scope,c.id,M.key,previous,hi);
+				const hasVal = Number.isFinite(s[hi]) && Number.isFinite(val(c.id, hi));
+				const effIdx = hasVal ? hi : s.findLastIndex((v, i) => i < hi && Number.isFinite(v) && Number.isFinite(val(c.id, i)));
+				const v = s[effIdx];
+				const previous = effIdx >= 0 ? s.findLastIndex((v, i) => i < effIdx && Number.isFinite(v)) : -1;
+				const comparison = hasVal ? historyComparison(ui.scope, c.id, M.key, previous, hi) : null;
 				const d = !comparison ? null : isCov ? comparison.after-comparison.before : comparison.ratio-1;
 				const good = d == null ? null : isCov ? d > 0 : d < 0;
 				const flat = d == null || (isCov ? d === 0 : Math.abs(d) < 0.02);
+				const verChanges = historyVersionChanges(viewData.history[ui.machine].versions[c.id]||[],s);
+				const prevIdxForVer = s.findLastIndex((v, i) => i < effIdx && Number.isFinite(v));
+				const isRel = hasVal && verChanges.includes(hi);
 				return {
 					c,
-					raw: ui.histMode === 'ratio' ? (isCov ? -v : v) : val(c.id, hi),
-					mag: val(c.id, hi),
-					value: fmtH(c.id, hi),
-					info: historyPointInfo(ui.scope,c.id,M.key,hi),
-					ver: verAt(c.id, hi,ui.machine),
-					release: historyVersionChanges(viewData.history[ui.machine].versions[c.id]||[],s).includes(hi),
+					idx: effIdx,
+					carried: !hasVal,
+					raw: ui.histMode === 'ratio' ? (isCov ? -v : v) : val(c.id, effIdx),
+					mag: val(c.id, effIdx),
+					value: fmtH(c.id, effIdx),
+					info: historyPointInfo(ui.scope,c.id,M.key,effIdx),
+					ver: verAt(c.id, effIdx, ui.machine),
+					release: isRel,
+					kind: isRel ? releaseKind(verAt(c.id, effIdx, ui.machine), prevIdxForVer >= 0 ? verAt(c.id, prevIdxForVer, ui.machine) : '') : 'commit' as const,
 					d: flat ? 0 : d,
-					delta: d == null ? '—' : isCov ? (d >= 0 ? '+' : '−') + Math.abs(d) : relative(1+d,ui.deltaFormat),
-					dColor: flat ? 'var(--fg3)' : good ? 'var(--good)' : 'var(--bad)',
+					delta: !hasVal ? 'no capture' : d == null ? '—' : isCov ? (d >= 0 ? '+' : '−') + Math.abs(d) : relative(1+d,ui.deltaFormat),
+					dColor: !hasVal || flat ? 'var(--fg3)' : good ? 'var(--good)' : 'var(--bad)',
 					sel: c.id === ui.histCfg,
-					y: scale.Y(val(c.id, hi)).toFixed(1),
+					y: scale.Y(val(c.id, effIdx)).toFixed(1),
 					r: c.id === ui.histCfg ? 4.5 : 3.5
 				};
 			})
@@ -389,7 +405,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 			{/each}
 		</svg>
 		{#each lines as l (l.c.id)}
-			{#each l.points as p (p.i)}<HistoryMarker x={pc(p.x,W)} y={pc(p.y,HC)} color={l.c.col} version={p.version} commit={p.commit} selected={l.sel} partial={p.partial} hot={p.i === hover} />{/each}
+			{#each l.points as p (p.i)}<HistoryMarker x={pc(p.x,W)} y={pc(p.y,HC)} color={l.c.col} version={p.version} kind={p.kind} commit={p.commit} selected={l.sel} partial={p.partial} hot={p.i === hover} />{/each}
 		{/each}
 		{#if tip}
 			<div class="htip float" role="tooltip" style:left={tip.l} style:transform={tip.tf} use:onscreen={tip}>
@@ -400,7 +416,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 				{#each tip.rows as r, k (r.c.id)}
 					<div class="htip-row" class:cur={r.sel}>
 						<Swatch marker={r.c} />
-						<span class="htip-name">{r.c.rt} <span class="fg3">{r.c.be}</span> <span class="mono fg3" class:rel={r.release}>{r.release ? '◆ ' : ''}<VersionLink id={r.c.id} version={viewData.history[ui.machine].versions[r.c.id]?.[hover!]} source={viewData.history[ui.machine].sources?.[r.c.id]?.[hover!]} /></span></span>
+						<span class="htip-name">{r.c.rt} <span class="fg3">{r.c.be}</span> <span class="mono fg3" class:rel={r.release}>{r.release ? (r.kind === 'major' ? '■ ' : r.kind === 'minor' ? '◆ ' : '● ') : ''}<VersionLink id={r.c.id} version={viewData.history[ui.machine].versions[r.c.id]?.[r.idx]} source={viewData.history[ui.machine].sources?.[r.c.id]?.[r.idx]} /></span></span>
 						<span class="htip-bar" class:div={tip.diverging}><span style:left={tip.bars[k].left} style:width={tip.bars[k].width} style:background={r.c.col}></span></span>
 						<span class="mono r">{r.value}</span>
 						<TipDelta text={r.delta} color={r.dColor} dir={r.d} />

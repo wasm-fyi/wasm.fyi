@@ -4,9 +4,10 @@
 </script>
 
 <span class="marker-key">
-	<span class="k"><i class="m diamond"></i>release</span>
+	<span class="k"><i class="m square"></i>major release</span>
+	<span class="k"><i class="m diamond"></i>minor release/tag</span>
 	<span class="k"><i class="m circle"></i>commit</span>
-	<span class="k"><i class="m diamond hollow"></i><i class="m circle hollow"></i>didn’t pass</span>
+	<span class="k"><i class="m square hollow"></i><i class="m diamond hollow"></i><i class="m circle hollow"></i>didn’t pass</span>
 	{#if note}<span class="note">{note}</span>{/if}
 </span>
 
@@ -31,6 +32,11 @@
 		height: 8px;
 		box-sizing: border-box;
 		background: var(--fg2);
+	}
+	.square {
+		width: 7px;
+		height: 7px;
+		border-radius: 0;
 	}
 	.diamond {
 		width: 7px;

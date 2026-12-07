@@ -10,6 +10,27 @@ import type { Scope, PerfGroup } from './model';
 
 export const historyCell=(machine:MachineId,workload:string,cid:CfgId,metric:MetricKey,i:number):ViewCell=>viewData.history[machine].cells[`${workload}|${cid}|${metric}`]?.[i] || {st:'nm',report:''};
 /** Release labels receive markers; source revisions and unmeasured points do not. */
+export function releaseKind(version: string, previous = ''): 'major' | 'minor' | 'commit' {
+	if (!version || commitPinned(version)) return 'commit';
+	const parse = (v: string) => {
+		const m = v.match(/^(?:v|WAMR-)?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/i);
+		return m ? { maj: +m[1], min: +m[2], pat: +m[3], pre: m[4] || '' } : null;
+	};
+	const cur = parse(version);
+	if (!cur) return 'minor';
+	if (cur.maj >= 1 && cur.min === 0 && cur.pat === 0 && !cur.pre) return 'major';
+	const prev = parse(previous);
+	if (prev && cur.maj > prev.maj && cur.maj >= 1) return 'major';
+	return 'minor';
+}
+export function hasLineAt(values: number[], i: number): boolean {
+	if (i < 0 || i >= values.length) return false;
+	if (Number.isFinite(values[i])) return true;
+	let hasBefore = false, hasAfter = false;
+	for (let k = i - 1; k >= 0; k--) if (Number.isFinite(values[k])) { hasBefore = true; break; }
+	for (let k = i + 1; k < values.length; k++) if (Number.isFinite(values[k])) { hasAfter = true; break; }
+	return hasBefore && hasAfter;
+}
 export function historyVersionChanges(versions:string[],values:number[],releasePoints?:ReadonlySet<number>):number[] {
  let previous='';const changes:number[]=[];
  for(const [i,value] of values.entries()){

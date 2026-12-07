@@ -15,7 +15,7 @@
 	import { href } from '$lib/links';
 	import { compileExcluded, isOff, isVisible, otSeries, seriesFmt } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
-import { historySegments, historyCurve, commitPinned, historyReusesEvidence, historyPointInfo, historyEndpoints, historyVersionChanges, historyCoverage, historyComparison } from '$lib/history-values';
+import { historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historyReusesEvidence, historyPointInfo, historyEndpoints, historyVersionChanges, historyCoverage, historyComparison } from '$lib/history-values';
 import { viewData } from '$lib/view-data';
 import { onscreen } from '$lib/onscreen';
 import { RangeSelect } from '$lib/range-select.svelte';
@@ -92,47 +92,57 @@ import MarkerKey from '../MarkerKey.svelte';
 			const segments=historySegments(vals,WX,WY,true);
 			const versions=new Set(historyVersionChanges(viewData.history[s.machine].versions[c.id] || [],vals,new Set(viewData.history[s.machine].points.flatMap((p,i)=>p.releases?.[c.id]?[i]:[]))));
 			const hi_ = hover?.i;
-			const hv = hi_ != null && Number.isFinite(vals[hi_]);
-			const previousIndex=hv?vals.findLastIndex((v,i)=>i<hi_!&&Number.isFinite(v)):-1;
-			const previous=hv?historyComparison(s,c.id,ui.otMetric,previousIndex,hi_):null;
+			const hasVal = hi_ != null && Number.isFinite(vals[hi_]);
+			const hv = hi_ != null && (hasVal || hasLineAt(vals, hi_));
+			const effIdx = hv ? (hasVal ? hi_! : vals.findLastIndex((v,i)=>i<hi_!&&Number.isFinite(v))) : -1;
+			const previousIndex = hv && effIdx >= 0 ? vals.findLastIndex((v,i)=>i<effIdx&&Number.isFinite(v)) : -1;
+			const previous = hv && hasVal ? historyComparison(s,c.id,ui.otMetric,previousIndex,hi_) : null;
 			const hd = previous ? chg(previous.after,previous.before) : null;
 			// Δ spans the selected range, snapped inward to measured points.
 			const ends=historyEndpoints(vals,ui.histFrom,ui.histTo);
 			const lastInRange=vals.findLastIndex((v,i)=>i<=ui.histTo&&i>=ui.histFrom&&Number.isFinite(v));
 			const last=vals[lastInRange];
-            const reused=historyReusesEvidence(ui.machine,c.id,ui.otMetric,hv?previousIndex:ends?.[0]??-1,hv?hi_:ends?.[1]??-1);
+            const reused=historyReusesEvidence(ui.machine,c.id,ui.otMetric,hv?previousIndex:ends?.[0]??-1,hv?effIdx:ends?.[1]??-1);
             const comparison=ends?historyComparison(s,c.id,ui.otMetric,ends[0],ends[1]):null;
             const d8 = comparison?chg(comparison.after,comparison.before):null;
 			const tipOn = hv && hover!.row === c.id;
+			const prevVerAt = (idx: number) => {
+				const pi = vals.findLastIndex((v, k) => k < idx && Number.isFinite(v));
+				return pi >= 0 ? verAt(c.id, pi, s.machine) : '';
+			};
+			const hoverYVal = hv ? (hasVal ? vals[hi_!] : vals[effIdx]) : 0;
 			return {
 				c,
 				na: false as const,
 				segments,
-				points: vals.flatMap((v,i)=>Number.isFinite(v)?[{i,x:WX(i),y:WY(v),version:versions.has(i)?verAt(c.id,i,s.machine):'',commit:commitPinned(viewData.history[s.machine].versions[c.id]?.[i]),partial:!coverage[i].complete}]:[]),
+				points: vals.flatMap((v,i)=>Number.isFinite(v)?[{i,x:WX(i),y:WY(v),version:versions.has(i)?verAt(c.id,i,s.machine):'',kind:versions.has(i)?releaseKind(verAt(c.id,i,s.machine),prevVerAt(i)):'commit' as const,commit:commitPinned(viewData.history[s.machine].versions[c.id]?.[i]),partial:!coverage[i].complete}]:[]),
 				hv,
-				hx: hv ? WX(hi_).toFixed(1) : '0',
-				dl: hv ? pc(WX(hi_), 600) : '0%',
-				dt: hv ? pc(WY(vals[hi_]), 34) : '0%',
+				hx: hv ? WX(hi_!).toFixed(1) : '0',
+				dl: hv ? pc(WX(hi_!), 600) : '0%',
+				dt: hv ? pc(WY(hoverYVal), 34) : '0%',
 				tipOn,
 				tip: tipOn
 					? {
-							index:hi_ ?? 0,
-							date: SNAPS[hi_]?.date,
-							info: historyPointInfo(ui.scope,c.id,ui.otMetric,hi_),
-							ver: `${c.rt} ${verAt(c.id, hi_,ui.machine)}`,
-							release: versions.has(hi_),
-							val: fv(vals[hi_]),
-							delta: reused ? '~' : hd ? hd.t : 'no prior',
-							dDir: reused || !hd || !previous ? null : Math.sign(previous.after - previous.before),
-							matched: !reused && hd && previous?.count ? previous.count : 0,
-							dColor: reused ? 'var(--fg3)' : hd ? col(hd) : 'var(--fg3)',
-							tf: hi_ > 9 ? 'translate(calc(-100% - 10px), -50%)' : 'translate(10px, -50%)'
+							index: hasVal ? hi_! : effIdx,
+							carried: !hasVal,
+							carriedFrom: !hasVal && effIdx >= 0 ? SNAPS[effIdx]?.date : '',
+							date: SNAPS[hi_!]?.date,
+							info: historyPointInfo(ui.scope,c.id,ui.otMetric,hasVal ? hi_! : effIdx),
+							ver: `${c.rt} ${verAt(c.id, hasVal ? hi_! : effIdx, ui.machine)}`,
+							release: hasVal && versions.has(hi_!),
+							kind: hasVal && versions.has(hi_!) ? releaseKind(verAt(c.id, hi_!, s.machine), prevVerAt(hi_!)) : 'commit' as const,
+							val: fv(hoverYVal),
+							delta: !hasVal ? 'no capture' : reused ? '~' : hd ? hd.t : 'no prior',
+							dDir: !hasVal || reused || !hd || !previous ? null : Math.sign(previous.after - previous.before),
+							matched: hasVal && !reused && hd && previous?.count ? previous.count : 0,
+							dColor: !hasVal || reused ? 'var(--fg3)' : hd ? col(hd) : 'var(--fg3)',
+							tf: hi_! > 9 ? 'translate(calc(-100% - 10px), -50%)' : 'translate(10px, -50%)'
 						}
 					: null,
-				now: hv ? fv(vals[hi_]) : Number.isFinite(last)?fv(last):'—',
+				now: hv ? fv(hoverYVal) : Number.isFinite(last)?fv(last):'—',
 				reused,
-				delta: reused ? '~' : hv ? (hd ? hd.t : '—') : d8?.t || '—',
-				dColor: reused ? 'var(--fg3)' : hv ? (hd ? col(hd) : 'var(--fg3)') : d8?col(d8):'var(--fg3)'
+				delta: !hasVal && hv ? '—' : reused ? '~' : hv ? (hd ? hd.t : '—') : d8?.t || '—',
+				dColor: !hasVal && hv ? 'var(--fg3)' : reused ? 'var(--fg3)' : hv ? (hd ? col(hd) : 'var(--fg3)') : d8?col(d8):'var(--fg3)'
 			};
 		});
 	});
@@ -227,14 +237,15 @@ import MarkerKey from '../MarkerKey.svelte';
 											/>
 										{/each}
 									</svg>
-									{#each h.points as p (p.i)}<HistoryMarker x={pc(p.x,600)} y={pc(p.y,34)} color={h.c.col} version={p.version} commit={p.commit} partial={p.partial} hot={h.hv && p.i === hover?.i} />{/each}
+									{#each h.points as p (p.i)}<HistoryMarker x={pc(p.x,600)} y={pc(p.y,34)} color={h.c.col} version={p.version} kind={p.kind} commit={p.commit} partial={p.partial} hot={h.hv && p.i === hover?.i} />{/each}
 									{#if h.tip}
 										<div class="tip float" role="tooltip" style:left={h.dl} style:transform={h.tip.tf} use:onscreen={h.tip}>
-											<span class="tip-top"><span class="mono">{h.tip.date}</span><span class:rel={h.tip.release}>{h.tip.release ? '◆ ' : ''}{h.c.rt} <VersionLink id={h.c.id} version={viewData.history[ui.machine].versions[h.c.id]?.[h.tip.index]} source={viewData.history[ui.machine].sources?.[h.c.id]?.[h.tip.index]} /></span></span>
+											<span class="tip-top"><span class="mono">{h.tip.date}</span><span class:rel={h.tip.release}>{h.tip.release ? (h.tip.kind === 'major' ? '■ ' : h.tip.kind === 'minor' ? '◆ ' : '● ') : ''}{h.c.rt} <VersionLink id={h.c.id} version={viewData.history[ui.machine].versions[h.c.id]?.[h.tip.index]} source={viewData.history[ui.machine].sources?.[h.c.id]?.[h.tip.index]} /></span></span>
 											<span class="tip-main">
 												<span class="mono tip-val">{h.tip.val}</span>
 												<TipDelta text={h.tip.delta} color={h.tip.dColor} dir={h.tip.dDir} />
 											</span>
+											{#if h.tip.carried && h.tip.carriedFrom}<span class="tip-note">carried from {h.tip.carriedFrom}</span>{/if}
 											{#if h.tip.matched}<span class="tip-note">vs previous · {h.tip.matched} matched workloads</span>{/if}
 											{#if !h.tip.info.coverage.complete}<TipCoverage measured={h.tip.info.coverage.measured} reference={h.tip.info.coverage.reference} />{/if}
 											{#if h.tip.info.calls}<TipCalls {...h.tip.info.calls} color={h.c.col} />{/if}
