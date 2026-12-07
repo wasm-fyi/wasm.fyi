@@ -3,6 +3,7 @@ import java.nio.file.*;
 import java.util.*;
 import org.graalvm.polyglot.*;
 import org.graalvm.polyglot.io.ByteSequence;
+import org.graalvm.polyglot.proxy.*;
 
 public class GraalWasmAdapter {
     static String jsonStr(String line, String key) {
@@ -56,9 +57,18 @@ public class GraalWasmAdapter {
                     System.out.println("{\"ok\":true,\"module_id\":\"" + id + "\",\"time_ns\":" + dt + "}");
                 } else if ("instantiate".equals(op)) {
                     Source src = mods.get(jsonStr(line, "module_id"));
+                    String imp = jsonStr(line, "imports");
                     long t0 = System.nanoTime();
                     Value mod = ctx.eval(src);
-                    Value inst = mod.newInstance();
+                    Value inst;
+                    if ("host_bench".equals(imp)) {
+                        ProxyExecutable hostAdd = (Value... a) -> a[0].asInt() + a[1].asInt();
+                        ProxyObject envMod = ProxyObject.fromMap(Map.of("host_add", hostAdd));
+                        ProxyObject importObj = ProxyObject.fromMap(Map.of("env", envMod));
+                        inst = mod.newInstance(importObj);
+                    } else {
+                        inst = mod.newInstance();
+                    }
                     long dt = System.nanoTime() - t0;
                     String id = "i" + (nextI++);
                     insts.put(id, inst);

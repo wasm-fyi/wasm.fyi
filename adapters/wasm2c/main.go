@@ -254,7 +254,7 @@ func main() {
 func mangleExport(name string) string {
 	var b strings.Builder
 	for _, ch := range name {
-		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') {
+		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' {
 			b.WriteRune(ch)
 		} else {
 			b.WriteString(fmt.Sprintf("_%02X", ch))

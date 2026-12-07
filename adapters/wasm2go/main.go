@@ -71,7 +71,11 @@ func parseExportSig(goSrc, export string) (fnName string, paramTypes []string, r
 
 func main() {
 	modules := map[string]string{}
-	instances := map[string]string{}
+	type instEntry struct {
+		mid     string
+		imports string
+	}
+	instances := map[string]instEntry{}
 	scanner := bufio.NewScanner(os.Stdin)
 	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	enc := json.NewEncoder(os.Stdout)
@@ -119,15 +123,15 @@ func main() {
 			}
 			id := fmt.Sprintf("i%d", nextInst)
 			nextInst++
-			instances[id] = req.ModuleID
+			instances[id] = instEntry{mid: req.ModuleID, imports: req.Imports}
 			_ = enc.Encode(map[string]any{"ok": true, "instance_id": id, "time_ns": 0})
 		case "call":
-			mid, ok := instances[req.InstanceID]
+			ie, ok := instances[req.InstanceID]
 			if !ok {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": "unknown instance"})
 				continue
 			}
-			tmpDir := modules[mid]
+			tmpDir := modules[ie.mid]
 			srcBytes, err := os.ReadFile(filepath.Join(tmpDir, "mod.go"))
 			if err != nil {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})
@@ -179,6 +183,12 @@ func main() {
 			if repeat < 1 {
 				repeat = 1
 			}
+			hostCode := ""
+			newExpr := "New()"
+			if ie.imports == "host_bench" {
+				hostCode = "type hostEnv struct{}\nfunc (hostEnv) Xhost_add(a, b int32) int32 { return a + b }\n"
+				newExpr = "New(hostEnv{})"
+			}
 			harness := fmt.Sprintf(`package main
 
 import (
@@ -188,10 +198,10 @@ import (
 )
 
 var _ = math.Float32bits
-
+%s
 func main() {
 	ti0 := time.Now()
-	m := New()
+	m := %s
 	instNs := time.Since(ti0).Nanoseconds()
 	var last uint64
 	for w := 0; w < %d; w++ {
@@ -219,7 +229,7 @@ func main() {
 	}
 	fmt.Printf("],\"results\":[\"%%d\"]}\n", last)
 }
-`, req.Warmup, convExpr, samples, samples, repeat, convExpr)
+`, hostCode, newExpr, req.Warmup, convExpr, samples, samples, repeat, convExpr)
 			harnessFile := filepath.Join(tmpDir, "harness.go")
 			harnessBin := filepath.Join(tmpDir, "harness")
 			_ = os.WriteFile(harnessFile, []byte(harness), 0o600)

@@ -58,7 +58,10 @@ func findIncludeDir() string {
 	}
 	candidates := []string{"/opt/homebrew/include/w2c2", "/usr/local/include/w2c2", "/usr/include/w2c2"}
 	if home, err := os.UserHomeDir(); err == nil {
-		candidates = append(candidates, filepath.Join(home, ".cache", "wasm-fyi", "toolchains", "w2c2", "w2c2"))
+		candidates = append(candidates,
+			filepath.Join(home, ".local", "include", "w2c2"),
+			filepath.Join(home, ".cache", "wasm-fyi", "toolchains", "w2c2", "w2c2"),
+		)
 	}
 	if bin, err := exec.LookPath("w2c2"); err == nil {
 		if real, err := filepath.EvalSymlinks(bin); err == nil {
@@ -194,11 +197,12 @@ func main() {
 			}
 			hostDecl := ""
 			if inst.imports == "host_bench" {
-				hostDecl = "U32 env__host_add(void* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\n"
+				hostDecl = "U32 env__host_add(void* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\nU32 i3_env8_hostX5Fadd(wasmModuleInstance* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\n"
 			}
 			// Detect module prefix and exported C symbol from generated mod.h.
 			prefix := "mod"
 			exportSym := "mod_" + req.Export
+			escapedExport := strings.ReplaceAll(req.Export, "_", "X5F")
 			if hdr, err := os.ReadFile(filepath.Join(inst.mod.dir, "mod.h")); err == nil {
 				for _, line := range strings.Split(string(hdr), "\n") {
 					line = strings.TrimSpace(line)
@@ -209,12 +213,15 @@ func main() {
 						}
 					}
 				}
-				cand1 := fmt.Sprintf("%sExport%d_%s", prefix, len(req.Export), req.Export)
-				cand2 := fmt.Sprintf("%s_%s", prefix, req.Export)
+				cand1 := fmt.Sprintf("%sExport%d_%s", prefix, len(req.Export), escapedExport)
+				cand2 := fmt.Sprintf("%sExport%d_%s", prefix, len(req.Export), req.Export)
+				cand3 := fmt.Sprintf("%s_%s", prefix, req.Export)
 				if strings.Contains(string(hdr), cand1+"(") {
 					exportSym = cand1
 				} else if strings.Contains(string(hdr), cand2+"(") {
 					exportSym = cand2
+				} else if strings.Contains(string(hdr), cand3+"(") {
+					exportSym = cand3
 				}
 			}
 			harnessSrc := fmt.Sprintf(`#include <stdio.h>
