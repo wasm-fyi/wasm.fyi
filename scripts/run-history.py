@@ -227,10 +227,70 @@ HISTORY_PLAN = {
         ("v26.13.1", ["2026-11-15", "2026-11-22", "2026-11-29"]),
         ("v26.14.0", ["2026-12-06"]),
     ],
+    "graalwasm": [
+        ("25.0.1",     ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18"]),
+        ("25.0.2",     ["2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19"]),
+        ("25.0.3",     ["2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28"]),
+        ("25.1.3",     ["2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26"]),
+        ("25.2.4",     ["2026-08-02", "2026-08-09", "2026-08-16"]),
+        ("25.3.4.1",   ["2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20"]),
+        ("25.4.4.1.1", ["2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01"]),
+        ("25.5.5.0.3", ["2026-11-08", "2026-11-15", "2026-11-22"]),
+        ("25.6.5.1",   ["2026-11-29", "2026-12-06"]),
+    ],
+    "spidermonkey": [
+        ("145.0", ["2025-12-07"]),
+        ("146.0", ["2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11"]),
+        ("147.0", ["2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22"]),
+        ("148.0", ["2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22"]),
+        ("149.0", ["2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19"]),
+        ("150.0", ["2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17"]),
+        ("151.0", ["2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14"]),
+        ("152.0", ["2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19"]),
+        ("153.0", ["2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16"]),
+        ("154.0", ["2026-08-23", "2026-08-30"]),
+        ("155.0", ["2026-09-06", "2026-09-13"]),
+        ("156.0", ["2026-09-20", "2026-09-27"]),
+        ("157.0", ["2026-10-04", "2026-10-11"]),
+        ("158.0", ["2026-10-18", "2026-10-25"]),
+        ("159.0", ["2026-11-01", "2026-11-08"]),
+        ("160.0", ["2026-11-15", "2026-11-22"]),
+        ("161.0", ["2026-11-29", "2026-12-06"]),
+    ],
+    "w2c2": [
+        ("2a31254683", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26"]),
+        ("5f1ece4e5f", ["2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13"]),
+        ("700f556539", ["2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08"]),
+        ("bc3fd9ac23", ["2026-11-15", "2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
+    "wizard": [
+        ("04dd54a3cb", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25"]),
+        ("958c6ad5dc", ["2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29"]),
+        ("02d2702c71", ["2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31"]),
+        ("719aab44a8", ["2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26"]),
+        ("675cccb5cb", ["2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27"]),
+        ("1d336ce14b", ["2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08"]),
+        ("030f1c23b9", ["2026-11-15"]),
+        ("1fd1e3e6e4", ["2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
+    "wavm": [
+        ("nightly-2026-04-05", ["2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
+    "wago-tinygo": [
+        ("v0.1.0-beta.8",  ["2026-06-07", "2026-06-14", "2026-06-21"]),
+        ("v0.1.0-beta.9",  ["2026-06-28", "2026-07-05", "2026-07-12"]),
+        ("v0.1.0-beta.10", ["2026-07-19", "2026-07-26", "2026-08-02"]),
+        ("v0.1.0-beta.11", ["2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30"]),
+        ("v0.1.0-beta.12", ["2026-09-06", "2026-09-13", "2026-09-20"]),
+        ("v0.1.0-beta.13", ["2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18"]),
+        ("v0.1.0-beta.14", ["2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15"]),
+        ("v0.1.0-beta.15", ["2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
 }
 
 CANONICAL_IDS = {
     "wago": ["wago-railshot"],
+    "wago-tinygo": ["wago-tinygo"],
     "wazero": ["wazero-compiler"],
     "wazy": ["wazy-compiler"],
     "wasmtime": ["wasmtime-cranelift"],
@@ -247,6 +307,11 @@ CANONICAL_IDS = {
     "wasm2go": ["wasm2go-go"],
     "zwasm": ["zwasm-jit", "zwasm-interpreter"],
     "v8": ["v8-default", "v8-turbofan", "v8-liftoff"],
+    "graalwasm": ["graalwasm-truffle-jit"],
+    "spidermonkey": ["spidermonkey-default", "spidermonkey-ion"],
+    "w2c2": ["w2c2-cc"],
+    "wizard": ["wizard-spc", "wizard-fast-int"],
+    "wavm": ["wavm-llvm-jit"],
 }
 
 
@@ -260,6 +325,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     base_dir = {
         "wasmtime-winch": "wasmtime",
         "wasmer-singlepass": "wasmer",
+        "wago-tinygo": "wago",
     }.get(engine, engine)
     dst = os.path.join(tmp_adapters_dir, base_dir)
     os.makedirs(tmp_adapters_dir, exist_ok=True)
@@ -272,6 +338,16 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         ignore=shutil.ignore_patterns("bin", "target", ".src", ".build", "lib"),
     )
     env = os.environ.copy()
+    extra_paths = []
+    if sys_name == "darwin" and os.path.isdir("/opt/homebrew/opt/openjdk@25/bin"):
+        extra_paths.append("/opt/homebrew/opt/openjdk@25/bin")
+    if sys_name == "linux" and os.path.isdir("/usr/local/go/bin"):
+        extra_paths.append("/usr/local/go/bin")
+    home = os.path.expanduser("~")
+    if os.path.isdir(os.path.join(home, ".cargo", "bin")):
+        extra_paths.append(os.path.join(home, ".cargo", "bin"))
+    if extra_paths:
+        env["PATH"] = os.pathsep.join(extra_paths) + os.pathsep + env.get("PATH", "")
     run_engines = CANONICAL_IDS[engine]
 
     if base_dir == "wago":
@@ -370,6 +446,14 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     elif base_dir == "zwasm":
         z_dir = os.path.join(dst, ".src", "zwasm")
         os.makedirs(os.path.dirname(z_dir), exist_ok=True)
+        tc_root = os.path.join(home, ".cache", "wasm-fyi", "toolchains")
+        if os.path.isdir(tc_root):
+            zig_dirs = sorted(
+                [os.path.join(tc_root, d) for d in os.listdir(tc_root) if d.startswith("zig-") and os.path.isfile(os.path.join(tc_root, d, "zig"))],
+                reverse=True,
+            )
+            if zig_dirs:
+                env["PATH"] = os.pathsep.join(zig_dirs) + os.pathsep + env.get("PATH", "")
         run(["git", "clone", "--depth", "1", "--branch", tag, "https://github.com/zwasm/zwasm.git", z_dir], cwd=dst, env=env)
         run(["zig", "build", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
         env["ZWASM_SRC"] = z_dir
@@ -381,6 +465,74 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         os.makedirs(nd_dir, exist_ok=True)
         run(["bash", "-c", f'curl -fsSL "{url}" | tar -xz --strip-components=1 -C "{nd_dir}"'], cwd=dst, env=env)
         env["PATH"] = os.path.join(nd_dir, "bin") + os.pathsep + env.get("PATH", "")
+    elif base_dir == "graalwasm":
+        bs = open(os.path.join(dst, "build.sh")).read()
+        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        open(os.path.join(dst, "build.sh"), "w").write(bs)
+        jc_path = os.path.join(dst, "GraalWasmAdapter.java")
+        jc = open(jc_path).read()
+        jc = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', jc)
+        open(jc_path, "w").write(jc)
+        run(["bash", "build.sh"], cwd=dst, env=env)
+    elif base_dir == "spidermonkey":
+        plat = "mac" if sys_name == "darwin" else "linux-x86_64"
+        url = f"https://archive.mozilla.org/pub/firefox/releases/{tag}/jsshell/jsshell-{plat}.zip"
+        sm_dir = os.path.join(dst, ".src", "jsshell")
+        os.makedirs(sm_dir, exist_ok=True)
+        zip_path = os.path.join(sm_dir, "jsshell.zip")
+        run(["curl", "-fsSL", url, "-o", zip_path], cwd=dst, env=env)
+        run(["unzip", "-qo", zip_path, "-d", sm_dir], cwd=dst, env=env)
+        os.chmod(os.path.join(sm_dir, "js"), 0o755)
+        js_path = os.path.join(dst, "adapter.js")
+        js_src = open(js_path).read()
+        js_src = re.sub(r"version:\s*'[^']+'", f"version: '{tag}'", js_src)
+        open(js_path, "w").write(js_src)
+        env["PATH"] = sm_dir + os.pathsep + env.get("PATH", "")
+        if sys_name == "linux":
+            env["LD_LIBRARY_PATH"] = sm_dir + (os.pathsep + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+        else:
+            env["DYLD_LIBRARY_PATH"] = sm_dir + (os.pathsep + env["DYLD_LIBRARY_PATH"] if env.get("DYLD_LIBRARY_PATH") else "")
+    elif base_dir == "w2c2":
+        w_dir = os.path.join(dst, ".src", "w2c2")
+        os.makedirs(os.path.dirname(w_dir), exist_ok=True)
+        run(["git", "clone", "https://github.com/turbolent/w2c2.git", w_dir], cwd=dst, env=env)
+        run(["git", "checkout", tag], cwd=w_dir, env=env)
+        b_dir = os.path.join(w_dir, "build")
+        run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release"], cwd=w_dir, env=env)
+        run(["cmake", "--build", b_dir, "-j"], cwd=w_dir, env=env)
+        go_path = os.path.join(dst, "main.go")
+        go_src = open(go_path).read()
+        go_src = re.sub(r'"version":\s*"[^"]+"', f'"version": "{tag}"', go_src)
+        open(go_path, "w").write(go_src)
+        os.makedirs(os.path.join(dst, "bin"), exist_ok=True)
+        if sys_name == "linux":
+            env["GOTOOLCHAIN"] = "go1.26.0"
+        run(["go", "build", "-o", "bin/wasmfyi-w2c2", "."], cwd=dst, env=env)
+        env["PATH"] = os.path.join(b_dir, "w2c2") + os.pathsep + env.get("PATH", "")
+        env["W2C2_INCLUDE_DIR"] = os.path.join(w_dir, "w2c2")
+    elif base_dir == "wizard":
+        if sys_name != "linux" or arch != "amd64":
+            raise RuntimeError("wizard requires linux/amd64")
+        virgil_cache = "/tmp/wasmfyi-virgil-cache"
+        if not os.path.exists(os.path.join(virgil_cache, "bin", "v3c-x86-64-linux")):
+            if not os.path.exists(virgil_cache):
+                run(["git", "clone", "--depth", "1", "https://github.com/titzer/virgil", virgil_cache], env=env)
+            v_env = env.copy()
+            v_env["PATH"] = f"{virgil_cache}/bin:{virgil_cache}/bin/dev:" + v_env.get("PATH", "")
+            run(["make", f"-j{os.cpu_count() or 4}"], cwd=virgil_cache, env=v_env)
+        src_dir = os.path.join(dst, ".src")
+        os.makedirs(src_dir, exist_ok=True)
+        os.symlink(virgil_cache, os.path.join(src_dir, "virgil"))
+        wiz_dir = os.path.join(src_dir, "wizard-engine")
+        run(["git", "clone", "https://github.com/titzer/wizard-engine.git", wiz_dir], cwd=dst, env=env)
+        run(["git", "checkout", tag], cwd=wiz_dir, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env)
+    elif base_dir == "wavm":
+        ac_path = os.path.join(dst, "adapter.c")
+        ac = open(ac_path).read()
+        ac = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', ac)
+        open(ac_path, "w").write(ac)
+        run(["bash", "build.sh"], cwd=dst, env=env)
     else:
         raise ValueError(f"unsupported history engine: {engine}")
     return env, run_engines
