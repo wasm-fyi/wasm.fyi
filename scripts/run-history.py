@@ -411,11 +411,17 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
 
     if base_dir == "wago":
         env["WASMFYI_WAGO_REF"] = tag
-        if sys_name == "linux":
+        if engine == "wago-tinygo":
+            env["GOTOOLCHAIN"] = "go1.26.0"
+        elif sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.27.1"
         if tag in ("v0.1.0-beta.7", "v0.1.0-beta.8"):
             mp = os.path.join(dst, "main.go")
             ms = open(mp).read()
+            ms = ms.replace(
+                'imports := wago.NewImports()\n\t\t\t\timports.HostFunc("env", "host_add", func(a, b int32) int32 { return a + b })\n\t\t\t\topts = append(opts, wago.WithImports(imports), wago.WithSynchronousHostCalls())',
+                'opts = append(opts, wago.WithImport("env", "host_add", func(a, b int32) int32 { return a + b }), wago.WithSynchronousHostCalls())',
+            )
             ms = ms.replace(
                 'fn, err := inst.WasmFunc(req.Export)\n\t\t\tif err != nil {\n\t\t\t\t_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})\n\t\t\t\tcontinue\n\t\t\t}',
                 '',
@@ -468,7 +474,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "chicory":
         bs = open(os.path.join(dst, "build.sh")).read()
-        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        bs = re.sub(r'^VER="[^"]+"', f'VER="{tag}"', bs, flags=re.MULTILINE)
         open(os.path.join(dst, "build.sh"), "w").write(bs)
         jc_path = os.path.join(dst, "ChicoryAdapter.java")
         jc = open(jc_path).read()
@@ -477,7 +483,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "endive":
         bs = open(os.path.join(dst, "build.sh")).read()
-        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        bs = re.sub(r'^VER="[^"]+"', f'VER="{tag}"', bs, flags=re.MULTILINE)
         open(os.path.join(dst, "build.sh"), "w").write(bs)
         jc_path = os.path.join(dst, "EndiveAdapter.java")
         jc = open(jc_path).read()
@@ -486,7 +492,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "chasm":
         bs = open(os.path.join(dst, "build.sh")).read()
-        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        bs = re.sub(r'^VER="[^"]+"', f'VER="{tag}"', bs, flags=re.MULTILINE)
         open(os.path.join(dst, "build.sh"), "w").write(bs)
         jc_path = os.path.join(dst, "ChasmAdapter.java")
         jc = open(jc_path).read()
