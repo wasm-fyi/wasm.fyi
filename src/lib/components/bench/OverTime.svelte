@@ -15,7 +15,7 @@
 	import { href } from '$lib/links';
 	import { compileExcluded, isOff, isVisible, otSeries, seriesFmt } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
-import { historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historyReusesEvidence, historyPointInfo, historyEndpoints, historyVersionChanges, historyCoverage, historyComparison } from '$lib/history-values';
+import { historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historyReusesEvidence, historyPointCaptured, historyPointInfo, historyEndpoints, historyVersionChanges, historyCoverage, historyComparison } from '$lib/history-values';
 import { viewData } from '$lib/view-data';
 import { onscreen } from '$lib/onscreen';
 import { RangeSelect } from '$lib/range-select.svelte';
@@ -92,10 +92,11 @@ import MarkerKey from '../MarkerKey.svelte';
 			const segments=historySegments(vals,WX,WY,true);
 			const versions=new Set(historyVersionChanges(viewData.history[s.machine].versions[c.id] || [],vals,new Set(viewData.history[s.machine].points.flatMap((p,i)=>p.releases?.[c.id]?[i]:[]))));
 			const hi_ = hover?.i;
-			const hasVal = hi_ != null && Number.isFinite(vals[hi_]);
-			const hv = hi_ != null && (hasVal || hasLineAt(vals, hi_));
-			const effIdx = hv ? (hasVal ? hi_! : vals.findLastIndex((v,i)=>i<hi_!&&Number.isFinite(v))) : -1;
-			const previousIndex = hv && effIdx >= 0 ? vals.findLastIndex((v,i)=>i<effIdx&&Number.isFinite(v)) : -1;
+			const isCaptured = (idx: number) => Number.isFinite(vals[idx]) && historyPointCaptured(s, c.id, ui.otMetric, idx);
+			const hasVal = hi_ != null && isCaptured(hi_);
+			const hv = hi_ != null && (hasVal || Number.isFinite(vals[hi_]) || hasLineAt(vals, hi_));
+			const effIdx = hv ? (hasVal ? hi_! : vals.findLastIndex((v,i)=>i<=hi_!&&isCaptured(i))) : -1;
+			const previousIndex = hv && effIdx >= 0 ? vals.findLastIndex((v,i)=>i<effIdx&&isCaptured(i)) : -1;
 			const previous = hv && hasVal ? historyComparison(s,c.id,ui.otMetric,previousIndex,hi_) : null;
 			const hd = previous ? chg(previous.after,previous.before) : null;
 			// Δ spans the selected range, snapped inward to measured points.
@@ -115,7 +116,7 @@ import MarkerKey from '../MarkerKey.svelte';
 				c,
 				na: false as const,
 				segments,
-				points: vals.flatMap((v,i)=>Number.isFinite(v)?[{i,x:WX(i),y:WY(v),version:versions.has(i)?verAt(c.id,i,s.machine):'',kind:versions.has(i)?releaseKind(verAt(c.id,i,s.machine),prevVerAt(i)):'commit' as const,commit:commitPinned(viewData.history[s.machine].versions[c.id]?.[i]),partial:!coverage[i].complete}]:[]),
+				points: vals.flatMap((v,i)=>isCaptured(i)?[{i,x:WX(i),y:WY(v),version:versions.has(i)?verAt(c.id,i,s.machine):'',kind:versions.has(i)?releaseKind(verAt(c.id,i,s.machine),prevVerAt(i)):'commit' as const,commit:commitPinned(viewData.history[s.machine].versions[c.id]?.[i]),partial:!coverage[i].complete}]:[]),
 				hv,
 				hx: hv ? WX(hi_!).toFixed(1) : '0',
 				dl: hv ? pc(WX(hi_!), 600) : '0%',

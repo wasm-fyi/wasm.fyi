@@ -18,7 +18,7 @@
 	import { benchVal, otSeries } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
 import { viewData } from '$lib/view-data';
-import { historyCell, historyChange, historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historicalCallWorkloads, historyPointInfo, historyVersionChanges, historyCoverage, historyComparison, historyCohort, historyEndpoints, historyVerdict, type HistoryVerdict } from '$lib/history-values';
+import { historyCell, historyChange, historySegments, historyCurve, commitPinned, releaseKind, hasLineAt, historicalCallWorkloads, historyPointCaptured, historyPointInfo, historyVersionChanges, historyCoverage, historyComparison, historyCohort, historyEndpoints, historyVerdict, type HistoryVerdict } from '$lib/history-values';
 import HistoryMarker from '$lib/components/HistoryMarker.svelte';
 import MarkerKey from '$lib/components/MarkerKey.svelte';
 import Select from '$lib/components/Select.svelte';
@@ -132,7 +132,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 				sel,
 				width: sel ? 2.2 : 1.2,
 				op: sel ? 1 : 0.7,
-                points: SNAPS.filter(p=>Number.isFinite(val(c.id,p.i))).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
+                points: SNAPS.filter(p=>Number.isFinite(val(c.id,p.i))&&historyPointCaptured(ui.scope,c.id,M.key,p.i)).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
                 segs:historySegments(SNAPS.map(p=>val(c.id,p.i)),X,Y,true),
 				bumps: SNAPS.filter((p) => versions.has(p.i)).map((p) => {
 					const x = X(p.i);
@@ -174,8 +174,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		})
 			.map((c) => {
 				const s = SER[c.id]!;
-				const hasVal = Number.isFinite(s[hi]) && Number.isFinite(val(c.id, hi));
-				const effIdx = hasVal ? hi : s.findLastIndex((v, i) => i < hi && Number.isFinite(v) && Number.isFinite(val(c.id, i)));
+				const hasVal = Number.isFinite(s[hi]) && Number.isFinite(val(c.id, hi)) && historyPointCaptured(ui.scope, c.id, M.key, hi);
+				const effIdx = hasVal ? hi : s.findLastIndex((v, i) => i <= hi && Number.isFinite(v) && Number.isFinite(val(c.id, i)) && historyPointCaptured(ui.scope, c.id, M.key, i));
 				const v = s[effIdx];
 				const previous = effIdx >= 0 ? s.findLastIndex((v, i) => i < effIdx && Number.isFinite(v)) : -1;
 				const comparison = hasVal ? historyComparison(ui.scope, c.id, M.key, previous, hi) : null;
