@@ -343,6 +343,8 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         extra_paths.append("/opt/homebrew/opt/openjdk@25/bin")
     if sys_name == "linux" and os.path.isdir("/usr/local/go/bin"):
         extra_paths.append("/usr/local/go/bin")
+    if sys_name == "linux" and os.path.isdir("/usr/lib/jvm/java-21-openjdk-amd64/bin"):
+        extra_paths.append("/usr/lib/jvm/java-21-openjdk-amd64/bin")
     home = os.path.expanduser("~")
     if os.path.isdir(os.path.join(home, ".cargo", "bin")):
         extra_paths.append(os.path.join(home, ".cargo", "bin"))
@@ -353,7 +355,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     if base_dir == "wago":
         env["WASMFYI_WAGO_REF"] = tag
         if sys_name == "linux":
-            env["GOTOOLCHAIN"] = "go1.26.0"
+            env["GOTOOLCHAIN"] = "go1.27.1"
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "wazero":
         gomod = open(os.path.join(dst, "go.mod")).read()
@@ -436,10 +438,10 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     elif base_dir == "wasm2go":
         bin_dir = os.path.join(dst, ".src", "bin")
         os.makedirs(bin_dir, exist_ok=True)
+        if sys_name == "linux":
+            env["GOTOOLCHAIN"] = "go1.27.1"
         inst_env = env.copy()
         inst_env["GOBIN"] = bin_dir
-        if sys_name == "linux":
-            inst_env["GOTOOLCHAIN"] = "go1.26.0"
         run(["go", "install", f"github.com/ncruces/wasm2go@{tag}"], cwd=dst, env=inst_env)
         env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
         run(["go", "build", "-o", "bin/wasmfyi-wasm2go", "."], cwd=dst, env=env)
@@ -455,7 +457,13 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
             if zig_dirs:
                 env["PATH"] = os.pathsep.join(zig_dirs) + os.pathsep + env.get("PATH", "")
         run(["git", "clone", "--depth", "1", "--branch", tag, "https://github.com/zwasm/zwasm.git", z_dir], cwd=dst, env=env)
-        run(["zig", "build", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
+        bzig = open(os.path.join(z_dir, "build.zig")).read() if os.path.exists(os.path.join(z_dir, "build.zig")) else ""
+        if '"static-lib"' in bzig:
+            run(["zig", "build", "static-lib", "-Doptimize=ReleaseFast", "-Dcompiler-rt=true"], cwd=z_dir, env=env)
+        elif '"lib"' in bzig:
+            run(["zig", "build", "lib", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
+        else:
+            run(["zig", "build", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
         env["ZWASM_SRC"] = z_dir
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "v8":
@@ -498,8 +506,12 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         run(["git", "clone", "https://github.com/turbolent/w2c2.git", w_dir], cwd=dst, env=env)
         run(["git", "checkout", tag], cwd=w_dir, env=env)
         b_dir = os.path.join(w_dir, "build")
-        run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release"], cwd=w_dir, env=env)
-        run(["cmake", "--build", b_dir, "-j"], cwd=w_dir, env=env)
+        for cm in (os.path.join(w_dir, "CMakeLists.txt"), os.path.join(w_dir, "w2c2", "CMakeLists.txt")):
+            if os.path.exists(cm):
+                txt = open(cm).read().replace("-Werror", "")
+                open(cm, "w").write(txt)
+        run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_FLAGS=-Wno-error"], cwd=w_dir, env=env)
+        run(["cmake", "--build", b_dir, "--target", "w2c2", "-j"], cwd=w_dir, env=env)
         go_path = os.path.join(dst, "main.go")
         go_src = open(go_path).read()
         go_src = re.sub(r'"version":\s*"[^"]+"', f'"version": "{tag}"', go_src)
@@ -620,6 +632,8 @@ def main():
                     run(lock_cmd, env=build_env, check=False)
                     if args.low_priority:
                         time.sleep(20)
+                    elif sys_name == "linux":
+                        time.sleep(10)
                 else:
                     run(run_cmd, env=build_env, check=False)
             finally:
