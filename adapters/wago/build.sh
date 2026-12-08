@@ -42,8 +42,12 @@ go build -tags wago_guardpage -trimpath -ldflags="-s -w ${VERSION_LDFLAG}" -o bi
 if command -v tinygo >/dev/null 2>&1 && [ "${GOOS:-}" = "" ]; then
   TG_GOROOT="$(GOTOOLCHAIN=go1.26.0 go env GOROOT 2>/dev/null || true)"
   if [ -n "$TG_GOROOT" ]; then
-    GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" tinygo build -tags wago_guardpage -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . || echo "WARN: tinygo build failed"
+    GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" tinygo build -tags wago_guardpage -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . \
+      || GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" tinygo build -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . \
+      || echo "WARN: tinygo build failed"
   else
-    tinygo build -tags wago_guardpage -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . || echo "WARN: tinygo build failed"
+    tinygo build -tags wago_guardpage -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . \
+      || tinygo build -opt=2 -ldflags="${VERSION_LDFLAG}" -o bin/wasmfyi-wago-tinygo . \
+      || echo "WARN: tinygo build failed"
   fi
 fi

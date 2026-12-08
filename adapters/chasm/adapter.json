@@ -12,7 +12,7 @@
     { "id": "interpreter", "name": "Kotlin JVM Interpreter", "kind": "interpreter", "default": true, "args": [], "description": "Kotlin Multiplatform WebAssembly interpreter running on JVM" }
   ],
   "build": ["bash", "build.sh"],
-  "run": ["java", "-cp", "bin:lib/*", "ChasmAdapterKt"],
+  "run": ["java", "-cp", "bin:lib/*", "ChasmAdapter"],
   "notes": ["Kotlin Multiplatform WebAssembly runtime with broad Wasm 2.0/3.0 proposal support."],
   "features": {
     "mvp": { "status": "default" },

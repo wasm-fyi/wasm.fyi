@@ -1,3 +1,4 @@
+import com.dylibso.chicory.compiler.MachineFactoryCompiler;
 import com.dylibso.chicory.runtime.*;
 import com.dylibso.chicory.wasm.Parser;
 import com.dylibso.chicory.wasm.WasmModule;
@@ -5,6 +6,7 @@ import com.dylibso.chicory.wasm.types.ValueType;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Function;
 
 public class ChicoryAdapter {
     static String jsonStr(String line, String key) {
@@ -40,6 +42,7 @@ public class ChicoryAdapter {
         String backend = "interpreter";
         for (String a : args) if (a.startsWith("--backend=")) backend = a.substring(10);
         Map<String, WasmModule> mods = new HashMap<>();
+        Map<String, Function<Instance, Machine>> factories = new HashMap<>();
         Map<String, Instance> insts = new HashMap<>();
         Map<String, WasmModule> instMods = new HashMap<>();
         int nextM = 1, nextI = 1;
@@ -55,14 +58,21 @@ public class ChicoryAdapter {
                     byte[] bytes = java.nio.file.Files.readAllBytes(p);
                     long t0 = System.nanoTime();
                     WasmModule m = Parser.parse(bytes);
+                    Function<Instance, Machine> mf = "compiler".equals(backend) ? MachineFactoryCompiler.compile(m) : null;
                     long dt = System.nanoTime() - t0;
                     String id = "m" + (nextM++);
                     mods.put(id, m);
+                    if (mf != null) factories.put(id, mf);
                     System.out.println("{\"ok\":true,\"module_id\":\"" + id + "\",\"time_ns\":" + dt + "}");
                 } else if ("instantiate".equals(op)) {
-                    WasmModule m = mods.get(jsonStr(line, "module_id"));
+                    String mid = jsonStr(line, "module_id");
+                    WasmModule m = mods.get(mid);
                     String imp = jsonStr(line, "imports");
                     Instance.Builder b = Instance.builder(m);
+                    if ("compiler".equals(backend)) {
+                        Function<Instance, Machine> mf = factories.get(mid);
+                        if (mf != null) b.withMachineFactory(mf);
+                    }
                     if ("host_bench".equals(imp)) {
                         HostFunction hf = new HostFunction("env", "host_add", List.of(ValueType.I32, ValueType.I32), List.of(ValueType.I32),
                             (Instance inst, long... a) -> new long[] { (a[0] + a[1]) & 0xffffffffL });

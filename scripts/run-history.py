@@ -144,6 +144,13 @@ HISTORY_PLAN = {
         ("1.7.3", ["2026-03-08", "2026-03-15", "2026-03-22"]),
         ("1.7.5", ["2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-06"]),
     ],
+    "chicory-compiler": [
+        ("1.6.0", ["2025-12-07"]),
+        ("1.6.1", ["2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22"]),
+        ("1.7.2", ["2026-03-01"]),
+        ("1.7.3", ["2026-03-08", "2026-03-15", "2026-03-22"]),
+        ("1.7.5", ["2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
     "wasmedge": [
         ("0.15.0", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28"]),
         ("0.16.0", ["2026-01-04"]),
@@ -286,6 +293,41 @@ HISTORY_PLAN = {
         ("v0.1.0-beta.14", ["2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15"]),
         ("v0.1.0-beta.15", ["2026-11-22", "2026-11-29", "2026-12-06"]),
     ],
+    "jsc": [
+        ("304001@main", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04"]),
+        ("305200@main", ["2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01"]),
+        ("306700@main", ["2026-02-08", "2026-02-15", "2026-02-22"]),
+        ("308300@main", ["2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29"]),
+        ("310200@main", ["2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26"]),
+        ("312200@main", ["2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31"]),
+        ("314400@main", ["2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05"]),
+        ("316700@main", ["2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02"]),
+        ("318800@main", ["2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06"]),
+        ("320900@main", ["2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04"]),
+        ("323100@main", ["2026-10-11", "2026-10-18", "2026-10-25"]),
+        ("325395@main", ["2026-11-01"]),
+        ("326071@main", ["2026-11-08"]),
+        ("326810@main", ["2026-11-15"]),
+        ("327553@main", ["2026-11-22"]),
+        ("328035@main", ["2026-11-29"]),
+        ("328913@main", ["2026-12-06"]),
+    ],
+    "chasm": [
+        ("2.0.0", ["2026-09-20", "2026-09-27"]),
+        ("2.1.0", ["2026-10-04", "2026-10-11"]),
+        ("2.2.0", ["2026-10-18"]),
+        ("2.3.0", ["2026-10-25", "2026-11-01", "2026-11-08"]),
+        ("2.4.0", ["2026-11-15"]),
+        ("2.5.0", ["2026-11-22", "2026-11-29", "2026-12-06"]),
+    ],
+    "endive": [
+        ("0.0.1", ["2026-06-14", "2026-06-21"]),
+        ("1.0.0", ["2026-06-28", "2026-07-05"]),
+        ("1.0.1", ["2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30"]),
+        ("1.1.0", ["2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25"]),
+        ("1.2.0", ["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22"]),
+        ("1.3.0", ["2026-11-29", "2026-12-06"]),
+    ],
 }
 
 CANONICAL_IDS = {
@@ -302,6 +344,7 @@ CANONICAL_IDS = {
     "wamr": ["wamr-interpreter"],
     "wasm3": ["wasm3-interpreter"],
     "chicory": ["chicory-interpreter"],
+    "chicory-compiler": ["chicory-compiler"],
     "wasmedge": ["wasmedge-interpreter"],
     "wasm2c": ["wasm2c-cc"],
     "wasm2go": ["wasm2go-go"],
@@ -312,6 +355,9 @@ CANONICAL_IDS = {
     "w2c2": ["w2c2-cc"],
     "wizard": ["wizard-spc", "wizard-fast-int"],
     "wavm": ["wavm-llvm-jit"],
+    "jsc": ["jsc-default", "jsc-omg"],
+    "chasm": ["chasm-interpreter"],
+    "endive": ["endive-interpreter", "endive-jit"],
 }
 
 
@@ -326,6 +372,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         "wasmtime-winch": "wasmtime",
         "wasmer-singlepass": "wasmer",
         "wago-tinygo": "wago",
+        "chicory-compiler": "chicory",
     }.get(engine, engine)
     dst = os.path.join(tmp_adapters_dir, base_dir)
     os.makedirs(tmp_adapters_dir, exist_ok=True)
@@ -356,6 +403,15 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         env["WASMFYI_WAGO_REF"] = tag
         if sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.27.1"
+        if tag in ("v0.1.0-beta.7", "v0.1.0-beta.8"):
+            mp = os.path.join(dst, "main.go")
+            ms = open(mp).read()
+            ms = ms.replace(
+                'fn, err := inst.WasmFunc(req.Export)\n\t\t\tif err != nil {\n\t\t\t\t_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})\n\t\t\t\tcontinue\n\t\t\t}',
+                '',
+            )
+            ms = ms.replace('fn.Invoke(req.Args...)', 'inst.Invoke(req.Export, req.Args...)')
+            open(mp, "w").write(ms)
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "wazero":
         gomod = open(os.path.join(dst, "go.mod")).read()
@@ -409,6 +465,24 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         jc = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', jc)
         open(jc_path, "w").write(jc)
         run(["bash", "build.sh"], cwd=dst, env=env)
+    elif base_dir == "endive":
+        bs = open(os.path.join(dst, "build.sh")).read()
+        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        open(os.path.join(dst, "build.sh"), "w").write(bs)
+        jc_path = os.path.join(dst, "EndiveAdapter.java")
+        jc = open(jc_path).read()
+        jc = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', jc)
+        open(jc_path, "w").write(jc)
+        run(["bash", "build.sh"], cwd=dst, env=env)
+    elif base_dir == "chasm":
+        bs = open(os.path.join(dst, "build.sh")).read()
+        bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)
+        open(os.path.join(dst, "build.sh"), "w").write(bs)
+        jc_path = os.path.join(dst, "ChasmAdapter.java")
+        jc = open(jc_path).read()
+        jc = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', jc)
+        open(jc_path, "w").write(jc)
+        run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "wasmedge":
         plat = "darwin_arm64" if (sys_name == "darwin" and arch == "arm64") else "ubuntu20.04_x86_64"
         url = f"https://github.com/WasmEdge/WasmEdge/releases/download/{tag}/WasmEdge-{tag}-{plat}.tar.gz"
@@ -449,21 +523,35 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         z_dir = os.path.join(dst, ".src", "zwasm")
         os.makedirs(os.path.dirname(z_dir), exist_ok=True)
         tc_root = os.path.join(home, ".cache", "wasm-fyi", "toolchains")
+        zig_dirs = []
         if os.path.isdir(tc_root):
             zig_dirs = sorted(
                 [os.path.join(tc_root, d) for d in os.listdir(tc_root) if d.startswith("zig-") and os.path.isfile(os.path.join(tc_root, d, "zig"))],
                 reverse=True,
             )
-            if zig_dirs:
-                env["PATH"] = os.pathsep.join(zig_dirs) + os.pathsep + env.get("PATH", "")
         run(["git", "clone", "--depth", "1", "--branch", tag, "https://github.com/zwasm/zwasm.git", z_dir], cwd=dst, env=env)
         bzig = open(os.path.join(z_dir, "build.zig")).read() if os.path.exists(os.path.join(z_dir, "build.zig")) else ""
         if '"static-lib"' in bzig:
-            run(["zig", "build", "static-lib", "-Doptimize=ReleaseFast", "-Dcompiler-rt=true"], cwd=z_dir, env=env)
+            zcmd = ["zig", "build", "static-lib", "-Doptimize=ReleaseFast", "-Dcompiler-rt=true"]
         elif '"lib"' in bzig:
-            run(["zig", "build", "lib", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
+            zcmd = ["zig", "build", "lib", "-Doptimize=ReleaseFast"]
         else:
-            run(["zig", "build", "-Doptimize=ReleaseFast"], cwd=z_dir, env=env)
+            zcmd = ["zig", "build", "-Doptimize=ReleaseFast"]
+        built_ok = False
+        candidates = zig_dirs if zig_dirs else [""]
+        last_err = None
+        for zd in candidates:
+            zenv = env.copy()
+            if zd:
+                zenv["PATH"] = zd + os.pathsep + zenv.get("PATH", "")
+            try:
+                run(zcmd, cwd=z_dir, env=zenv)
+                built_ok = True
+                break
+            except Exception as e:
+                last_err = e
+        if not built_ok:
+            raise last_err
         env["ZWASM_SRC"] = z_dir
         run(["bash", "build.sh"], cwd=dst, env=env)
     elif base_dir == "v8":
@@ -508,7 +596,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         b_dir = os.path.join(w_dir, "build")
         for cm in (os.path.join(w_dir, "CMakeLists.txt"), os.path.join(w_dir, "w2c2", "CMakeLists.txt")):
             if os.path.exists(cm):
-                txt = open(cm).read().replace("-Werror", "")
+                txt = re.sub(r"-Werror(?:=[^\s\"')]+)?", "", open(cm).read())
                 open(cm, "w").write(txt)
         run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_FLAGS=-Wno-error"], cwd=w_dir, env=env)
         run(["cmake", "--build", b_dir, "--target", "w2c2", "-j"], cwd=w_dir, env=env)
@@ -545,6 +633,43 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         ac = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', ac)
         open(ac_path, "w").write(ac)
         run(["bash", "build.sh"], cwd=dst, env=env)
+    elif base_dir == "jsc":
+        jsc_dir = os.path.join(dst, ".src", "jsc")
+        os.makedirs(jsc_dir, exist_ok=True)
+        zip_path = os.path.join(jsc_dir, "jsc.zip")
+        if sys_name == "darwin":
+            url = f"https://s3-us-west-2.amazonaws.com/minified-archives.webkit.org/mac-sequoia-x86_64-arm64-release/{tag}.zip"
+            run(["curl", "-fsSL", url, "-o", zip_path], cwd=dst, env=env)
+            run(["unzip", "-qo", zip_path, "Release/jsc", "Release/JavaScriptCore.framework/*", "-d", jsc_dir], cwd=dst, env=env)
+            os.remove(zip_path)
+            rel_dir = os.path.join(jsc_dir, "Release")
+            jsc_bin = os.path.join(rel_dir, "jsc")
+            os.chmod(jsc_bin, 0o755)
+            wrapper = os.path.join(jsc_dir, "jsc-wrap.sh")
+            open(wrapper, "w").write(f'#!/usr/bin/env bash\nDYLD_FRAMEWORK_PATH="{rel_dir}" DYLD_LIBRARY_PATH="{rel_dir}" exec "{jsc_bin}" "$@"\n')
+            os.chmod(wrapper, 0o755)
+            env["WASMFYI_JSC"] = wrapper
+        else:
+            url = f"https://webkitgtk.org/jsc-built-products/x86_64/release/{tag}.zip"
+            run(["curl", "-fsSL", url, "-o", zip_path], cwd=dst, env=env)
+            run(["unzip", "-qo", zip_path, "-d", jsc_dir], cwd=dst, env=env)
+            os.remove(zip_path)
+            jsc_bin = os.path.join(jsc_dir, "bin", "jsc")
+            ld_so = os.path.join(jsc_dir, "lib", "ld-linux-x86-64.so.2")
+            lib_dir = os.path.join(jsc_dir, "lib")
+            os.chmod(jsc_bin, 0o755)
+            wrapper = os.path.join(jsc_dir, "jsc-wrap.sh")
+            if os.path.exists(ld_so):
+                os.chmod(ld_so, 0o755)
+                open(wrapper, "w").write(f'#!/usr/bin/env bash\nLD_LIBRARY_PATH="{lib_dir}" exec "{ld_so}" "{jsc_bin}" "$@"\n')
+            else:
+                open(wrapper, "w").write(f'#!/usr/bin/env bash\nLD_LIBRARY_PATH="{lib_dir}" exec "{jsc_bin}" "$@"\n')
+            os.chmod(wrapper, 0o755)
+            env["WASMFYI_JSC"] = wrapper
+        js_path = os.path.join(dst, "adapter.js")
+        js_src = open(js_path).read()
+        js_src = re.sub(r"version:\s*'[^']+'", f"version: '{tag}'", js_src)
+        open(js_path, "w").write(js_src)
     else:
         raise ValueError(f"unsupported history engine: {engine}")
     return env, run_engines

@@ -61,6 +61,8 @@ func mapEngineToUI(engineID string) string {
 		return "wasmedge"
 	case "chicory-interpreter":
 		return "chicory"
+	case "chicory-compiler":
+		return "chicory-jit"
 	case "graalwasm-truffle-jit":
 		return "graalwasm"
 	case "chasm-interpreter":
