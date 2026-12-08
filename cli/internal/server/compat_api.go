@@ -36,7 +36,7 @@ func mapEngineToUI(engineID string) string {
 	case "wazero-compiler":
 		return "wazero"
 	case "wago-railshot":
-		return "wago"
+		return "wago-go"
 	case "v8-turbofan", "v8-default":
 		return "v8"
 	case "wasmi-interpreter":
@@ -398,7 +398,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Strings(uiEngs)
 
-	obsID := 1
+	fallbackObsID := 1_000_000_000
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
 		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
@@ -509,13 +509,17 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 					rssAny = ps.rss
 				}
 
+				obsID := snap.obsIDFor[obsKey{machine: mid, uiEngine: uiEng, rawWL: wid, phase: ps.name}]
+				if obsID == 0 {
+					obsID = fallbackObsID
+					fallbackObsID++
+				}
 				rows = append(rows, []any{
 					obsID, ctI, cI, srcIdx, capI,
 					latNs, rssAny, nil,
 					latStatus, memStatus, "not-measured", nil,
 					nSamples, sampIdx, statTuple, ps.name,
 				})
-				obsID++
 			}
 		}
 	}
@@ -651,21 +655,33 @@ func (s *Server) handleCompatObservation(w http.ResponseWriter, r *http.Request)
 	mid := s.resolveMachineFromPlatformParam(ds, q.Get("platform"))
 	eng := q.Get("engine")
 	wl := q.Get("workload")
+	rawWL := wl
 	phase := q.Get("phase")
+
+	if idStr := q.Get("id"); idStr != "" {
+		if id, err := strconv.Atoi(idStr); err == nil {
+			if ref, ok := snap.obsByID[id]; ok {
+				mid = ref.machine
+				eng = ref.uiEngine
+				rawWL = ref.rawWL
+				wl = ref.uiWL
+				phase = ref.phase
+			}
+		}
+	}
 	if phase == "" {
 		phase = "steady"
 	}
 
 	reports := s.selectPreferredReports(ds.Latest[mid])
-	rep := reports[eng]
+	rep := lookupReport(reports, eng)
 	if rep == nil {
 		http.Error(w, `{"error":{"code":"not_found","message":"engine not found"}}`, http.StatusNotFound)
 		return
 	}
-	rawWL := wl
-	if wl == "mechanisms/host-to-wasm-call" {
+	if rawWL == "mechanisms/host-to-wasm-call" {
 		rawWL = "calls/host-to-wasm"
-	} else if wl == "mechanisms/wasm-host-wasm-loop" {
+	} else if rawWL == "mechanisms/wasm-host-wasm-loop" {
 		rawWL = "calls/wasm-to-host"
 	}
 	wr, ok := rep.Results[rawWL]
@@ -720,8 +736,10 @@ func (s *Server) handleCompatObservation(w http.ResponseWriter, r *http.Request)
 		"version":        rep.Engine.Version,
 		"backend":        mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
 		"phase":          phase,
-		"latencyNs":      lat,
-		"peakRssBytes":   wr.PeakRSS,
+		"latencyNs":         lat,
+		"peakRssBytes":      wr.PeakRSS,
+		"baselineRssBytes":  wr.BaselineRSS,
+		"execRssDeltaBytes": wr.ExecRSSDelta,
 		"latencyStatus":  "ok",
 		"memoryStatus":   "ok",
 		"capturedAt":     rep.GeneratedAt,
@@ -894,8 +912,8 @@ func (s *Server) handleCompatHistoryReport(w http.ResponseWriter, r *http.Reques
 
 	fromReps := s.selectPreferredReports(ds.History[mid][fromDate])
 	toReps := s.selectPreferredReports(ds.History[mid][toDate])
-	fromRep := fromReps[eng]
-	toRep := toReps[eng]
+	fromRep := lookupReport(fromReps, eng)
+	toRep := lookupReport(toReps, eng)
 
 	items := []map[string]any{}
 	if fromRep != nil && toRep != nil {
@@ -966,6 +984,79 @@ func writeCompatJSON(w http.ResponseWriter, etag string, payload any) {
 	w.Header().Set("ETag", `"`+etag+`"`)
 	w.Header().Set("X-Wasmfyi-Cache", "baked")
 	_ = json.NewEncoder(w).Encode(payload)
+}
+
+type obsKey struct {
+	machine  string
+	uiEngine string
+	rawWL    string
+	phase    string
+}
+
+type obsRef struct {
+	machine  string
+	uiEngine string
+	rawWL    string
+	uiWL     string
+	phase    string
+}
+
+func (s *Server) buildObsIndex(snap *bakedSnapshot) {
+	snap.obsByID = map[int]obsRef{}
+	snap.obsIDFor = map[obsKey]int{}
+	ds := snap.dataset
+	if ds == nil {
+		return
+	}
+	mids := make([]string, 0, len(ds.Latest))
+	for mid := range ds.Latest {
+		mids = append(mids, mid)
+	}
+	sort.Strings(mids)
+
+	phases := []string{"compile", "instantiate", "first-call", "steady"}
+	nextID := 1
+	for _, mid := range mids {
+		reports := s.selectPreferredReports(ds.Latest[mid])
+		uiEngs := make([]string, 0, len(reports))
+		for e := range reports {
+			uiEngs = append(uiEngs, e)
+		}
+		sort.Strings(uiEngs)
+		for _, uiEng := range uiEngs {
+			rep := reports[uiEng]
+			wids := make([]string, 0, len(rep.Results))
+			for wid := range rep.Results {
+				wids = append(wids, wid)
+			}
+			sort.Strings(wids)
+			for _, wid := range wids {
+				uiWID := mapWorkloadToUI(wid)
+				for _, ph := range phases {
+					k := obsKey{machine: mid, uiEngine: uiEng, rawWL: wid, phase: ph}
+					snap.obsIDFor[k] = nextID
+					snap.obsByID[nextID] = obsRef{
+						machine:  mid,
+						uiEngine: uiEng,
+						rawWL:    wid,
+						uiWL:     uiWID,
+						phase:    ph,
+					}
+					nextID++
+				}
+			}
+		}
+	}
+}
+
+func lookupReport(reports map[string]*runner.EngineReport, eng string) *runner.EngineReport {
+	if rep := reports[eng]; rep != nil {
+		return rep
+	}
+	if eng == "wago" {
+		return reports["wago-go"]
+	}
+	return nil
 }
 
 func nonEmptyHash(h, fallback string) string {

@@ -318,6 +318,25 @@ func (s *Session) Send(req map[string]any) (Response, error) {
 	return resp, nil
 }
 
+// probeProcStatusKB reads a KiB field (e.g. "VmSize:" or "VmHWM:") from /proc/<pid>/status on Linux.
+func probeProcStatusKB(pid int, prefix string) int64 {
+	raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return 0
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(line, prefix) {
+			fields := strings.Fields(line)
+			if len(fields) >= 2 {
+				if kb, err := strconv.ParseInt(fields[1], 10, 64); err == nil {
+					return kb * 1024
+				}
+			}
+		}
+	}
+	return 0
+}
+
 // ProbeVMBytes reads the live process's reserved virtual memory (VmSize on Linux, VSZ on macOS).
 func (s *Session) ProbeVMBytes() int64 {
 	if s.cmd == nil || s.cmd.Process == nil {
@@ -325,20 +344,7 @@ func (s *Session) ProbeVMBytes() int64 {
 	}
 	pid := s.cmd.Process.Pid
 	if runtime.GOOS == "linux" {
-		raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
-		if err == nil {
-			for _, line := range strings.Split(string(raw), "\n") {
-				if strings.HasPrefix(line, "VmSize:") {
-					fields := strings.Fields(line)
-					if len(fields) >= 2 {
-						if kb, err := strconv.ParseInt(fields[1], 10, 64); err == nil {
-							return kb * 1024
-						}
-					}
-				}
-			}
-		}
-		return 0
+		return probeProcStatusKB(pid, "VmSize:")
 	}
 	// macOS fallback: ps -o vsz= -p <pid> (KiB)
 	out, err := exec.Command("ps", "-o", "vsz=", "-p", strconv.Itoa(pid)).Output()
@@ -352,10 +358,16 @@ func (s *Session) ProbeVMBytes() int64 {
 	return kb * 1024
 }
 
-// Close gracefully terminates the adapter process and returns its OS kernel peak RSS (wait4 rusage.Maxrss).
+// Close gracefully terminates the adapter process and returns its OS kernel peak RSS.
+// On Linux, /proc/<pid>/status VmHWM is sampled before quit because wait4/getrusage
+// ru_maxrss inherits the parent wasmfyi process's hiwater_rss across fork()+execve().
 func (s *Session) Close() (peakRSSBytes int64, err error) {
 	if s.cmd == nil {
 		return 0, nil
+	}
+	var linuxVmHWM int64
+	if runtime.GOOS == "linux" && s.cmd.Process != nil {
+		linuxVmHWM = probeProcStatusKB(s.cmd.Process.Pid, "VmHWM:")
 	}
 	_, _ = s.Send(map[string]any{"op": "quit"})
 	_ = s.stdin.Close()
@@ -367,6 +379,9 @@ func (s *Session) Close() (peakRSSBytes int64, err error) {
 	case <-time.After(3 * time.Second):
 		_ = s.cmd.Process.Kill()
 		err = <-done
+	}
+	if linuxVmHWM > 0 {
+		return linuxVmHWM, err
 	}
 	if s.cmd.ProcessState != nil {
 		if ru, ok := s.cmd.ProcessState.SysUsage().(*syscall.Rusage); ok && ru != nil {

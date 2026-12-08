@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"runtime"
 	"strings"
 	"time"
 
@@ -200,11 +201,19 @@ func probeEngineInfo(ctx context.Context, t adapter.Target, pinCPU int) (adapter
 		return adapter.Response{}, 0, err
 	}
 	osRSS, _ := sess.Close()
-	base := resp.RSSBytes
-	if osRSS > base {
-		base = osRSS
+	return resp, effectiveRSS(t.Backend.Kind == "aot", osRSS, resp.RSSBytes), nil
+}
+
+// effectiveRSS picks the cleanest peak RSS reading.
+// On Linux, embedded adapters' self-reported getrusage(RUSAGE_SELF) inherits the parent
+// wasmfyi process's hiwater_rss across fork()+execve(), whereas osRSS comes from
+// /proc/<pid>/status VmHWM (which resets on execve). AOT adapters may spawn external
+// compiler subprocesses whose peak RSS is only reflected in reportedRSS.
+func effectiveRSS(isAOT bool, osRSS, reportedRSS int64) int64 {
+	if runtime.GOOS == "linux" && !isAOT && osRSS > 0 {
+		return osRSS
 	}
-	return resp, base, nil
+	return max(osRSS, reportedRSS)
 }
 
 func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, baselineRSS int64, mach machine.Info, opts Options) (WorkloadResult, *RawWorkloadSamples) {
@@ -347,7 +356,7 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 			}
 		}
 		osRSS, _ := sess.Close()
-		execRSS := max(osRSS, callResp.RSSBytes)
+		execRSS := effectiveRSS(t.Backend.Kind == "aot", osRSS, callResp.RSSBytes)
 		if execRSS > peakExecRSS {
 			peakExecRSS = execRSS
 		}
@@ -410,7 +419,7 @@ func isolatedCompileRSS(ctx context.Context, t adapter.Target, w corpus.Workload
 	if err != nil || !resp.OK {
 		return osRSS, err
 	}
-	return max(osRSS, resp.RSSBytes), nil
+	return effectiveRSS(t.Backend.Kind == "aot", osRSS, resp.RSSBytes), nil
 }
 
 func isolatedInstRSS(ctx context.Context, t adapter.Target, w corpus.Workload, pinCPU int) (int64, error) {
@@ -428,7 +437,7 @@ func isolatedInstRSS(ctx context.Context, t adapter.Target, w corpus.Workload, p
 	if err != nil || !iResp.OK {
 		return osRSS, err
 	}
-	return max(osRSS, iResp.RSSBytes), nil
+	return effectiveRSS(t.Backend.Kind == "aot", osRSS, iResp.RSSBytes), nil
 }
 
 func failResult(res WorkloadResult, resp adapter.Response, err error) WorkloadResult {

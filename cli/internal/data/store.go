@@ -410,6 +410,12 @@ func ExtractMetric(r runner.WorkloadResult, metric string) (val float64, cell *s
 		if r.ExecRSSDelta > 0 {
 			return float64(r.ExecRSSDelta), nil
 		}
+		if r.BaselineRSS > 0 && r.PeakRSS > r.BaselineRSS {
+			return float64(r.PeakRSS - r.BaselineRSS), nil
+		}
+		if r.BaselineRSS == 0 && r.PeakRSS > 0 {
+			return float64(r.PeakRSS), nil
+		}
 	default: // "steady"
 		if r.Steady != nil {
 			return r.Steady.Median, r.Steady

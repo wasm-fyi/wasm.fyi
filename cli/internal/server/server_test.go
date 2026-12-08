@@ -148,13 +148,15 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		wantHeader  string
 	}{
 		{"/api/summary", 200, `"platforms"`, "baked"},
-		{"/api/table?phase=*", 200, `"schema":3`, "baked"},
+		{"/api/table?phase=*", 200, `"wago-go"`, "baked"},
+		{"/api/observation?id=1", 200, `"samplesNs"`, "baked"},
 		{"/api/table?corpus=features", 200, `"features/gc/declared"`, "baked"},
 		{"/api/aggregates?metric=steady", 200, `"cards"`, "baked"},
 		{"/api/aggregates?metrics=compile,steady&average=both", 200, `"items"`, "baked"},
 		{"/api/history/summary?metric=exec", 200, `"lanes"`, "baked"},
 		{"/api/history/comparison?metric=exec&fromDate=2026-07-05&toDate=2026-11-29", 200, `"ratio"`, "baked"},
 		{"/api/history/report?metric=exec&engine=wago&fromDate=2026-07-05&toDate=2026-11-29", 200, `"workload"`, "baked"},
+		{"/api/history/report?metric=exec&engine=wago-go&fromDate=2026-07-05&toDate=2026-11-29", 200, `"workload"`, "baked"},
 		{"/healthz", 200, `"ok":true`, ""},
 		{"/api/v1/index.json", 200, `"corpora_count":163`, "baked"},
 		{"/api/v1/engines.json", 200, `"wasmtime"`, "baked"},

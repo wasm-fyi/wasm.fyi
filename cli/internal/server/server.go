@@ -35,12 +35,14 @@ type Config struct {
 
 // bakedSnapshot is an immutable precomputed cache for one data revision.
 type bakedSnapshot struct {
-	revision   string
-	dataset    *data.Dataset
-	jsonCache  map[string][]byte // route path -> pre-encoded JSON bytes
-	llmsTxt    []byte
-	llmsFull   []byte
-	bakedAt    time.Time
+	revision  string
+	dataset   *data.Dataset
+	jsonCache map[string][]byte // route path -> pre-encoded JSON bytes
+	llmsTxt   []byte
+	llmsFull  []byte
+	obsByID   map[int]obsRef
+	obsIDFor  map[obsKey]int
+	bakedAt   time.Time
 }
 
 // Server serves live API calculations immediately while baking and caching static
@@ -123,6 +125,9 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 
 	// 7. Pre-bake /llms.txt and /llms-full.txt
 	snap.llmsTxt, snap.llmsFull = buildLLMsTxt(ds)
+
+	// 8. Build deterministic observation ID index for /api/table <-> /api/observation?id=...
+	s.buildObsIndex(snap)
 
 	s.snap.Store(snap)
 	return nil
