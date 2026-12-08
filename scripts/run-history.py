@@ -411,9 +411,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
 
     if base_dir == "wago":
         env["WASMFYI_WAGO_REF"] = tag
-        if engine == "wago-tinygo":
-            env["GOTOOLCHAIN"] = "go1.26.0"
-        elif sys_name == "linux":
+        if sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.27.1"
         if tag in ("v0.1.0-beta.7", "v0.1.0-beta.8"):
             mp = os.path.join(dst, "main.go")
