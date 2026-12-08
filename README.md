@@ -19,13 +19,10 @@ wasm.fyi compares WebAssembly runtimes across real workloads, feature support,
 and release history. It's built for the entire wasm community :)
 
 > [!NOTE]
-> **Governance & provenance:** wasm.fyi was initiated by the author of
-> [Wago](https://github.com/wago-org/wago) and is governed under the
-> **`wasm-fyi`** GitHub organization as an open, source-built benchmark suite
-> with runtime-maintained adapters ([`CODEOWNERS`](.github/CODEOWNERS)).
-> Missing, unsupported, failed, and unmeasured results stay visible. See
-> [GOVERNANCE.md](GOVERNANCE.md) for our two-track policy (`default` vs.
-> `tuned`) and full execution & safety assumptions.
+> Hey there, just a quick disclaimer:
+> I'm the author of [wago](https://github.com/wago-org/wago) and also run these benchmarks.
+> However, I'm looking for other runtime authors to join this org and help democratize results.
+> Please message me or open an issue if you'd be interested
 
 **If you want to see your own runtime listed here — or want to own your runtime's adapter — please open a PR or issue!**
 
