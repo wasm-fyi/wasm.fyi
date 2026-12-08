@@ -328,6 +328,15 @@ HISTORY_PLAN = {
         ("1.2.0", ["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22"]),
         ("1.3.0", ["2026-11-29", "2026-12-06"]),
     ],
+    "libwasm": [
+        ("cf50a30e35", ["2026-10-25"]),
+        ("302e6629be", ["2026-11-01"]),
+        ("d3a9bd05d5", ["2026-11-08"]),
+        ("f92f6785cc", ["2026-11-15"]),
+        ("2026.47.7",  ["2026-11-22"]),
+        ("2026.48.1",  ["2026-11-29"]),
+        ("2026.49.2",  ["2026-12-06"]),
+    ],
 }
 
 CANONICAL_IDS = {
@@ -358,6 +367,7 @@ CANONICAL_IDS = {
     "jsc": ["jsc-default", "jsc-omg"],
     "chasm": ["chasm-interpreter"],
     "endive": ["endive-interpreter", "endive-jit"],
+    "libwasm": ["libwasm-interpreter", "libwasm-jit"],
 }
 
 
@@ -670,6 +680,10 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         js_src = open(js_path).read()
         js_src = re.sub(r"version:\s*'[^']+'", f"version: '{tag}'", js_src)
         open(js_path, "w").write(js_src)
+    elif base_dir == "libwasm":
+        env["WASMFYI_LIBWASM_REF"] = tag
+        env["WASMFYI_LIBWASM_VERSION"] = tag
+        run(["bash", "build.sh"], cwd=dst, env=env)
     else:
         raise ValueError(f"unsupported history engine: {engine}")
     return env, run_engines
