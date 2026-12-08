@@ -1,7 +1,7 @@
 // Shared runtime selection for the scope bar, its engine tray and the filter panel: why a runtime
 // is in or out, and how to bring one back by lifting only the constraints that exclude it.
 import { ui } from './state.svelte';
-import { CFG, execOf, langOf } from './data/runtimes';
+import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import type { CfgId } from './data/types';
 import { emptyRuntimeFilters, nameMatcher } from './runtime-filters';
 
@@ -36,12 +36,26 @@ export function includeRuntime(id: CfgId) {
 	const c = CFG.find((x) => x.id === id);
 	if (!c) return;
 	const w = exclusions([id]).get(id);
-	if (ui.exec !== 'all' && execOf(c) !== ui.exec) ui.exec = 'all';
+	const nextHide: Partial<Record<CfgId, boolean>> = { ...ui.hide };
+	if (ui.exec !== 'all' && execOf(c) !== ui.exec) {
+		const prevExec = ui.exec;
+		for (const x of CFG) {
+			if (x.id !== id && execOf(x) !== prevExec) nextHide[x.id] = true;
+		}
+		ui.exec = 'all';
+	}
 	if (ui.lang !== 'all' && langOf(c) !== ui.lang) ui.lang = 'all';
 	const pass = passOf(id);
 	if (pass != null && pass < ui.passRate) ui.passRate = Math.floor(pass);
 	if (w?.kind === 'name' || w?.kind === 'rank') ui.runtimeFilters = emptyRuntimeFilters();
-	ui.hide = { ...ui.hide, [id]: false };
+	nextHide[id] = false;
+	ui.hide = nextHide;
+}
+
+/** Switch execution-model filter and reset manual per-runtime hides so the filter is exact. */
+export function selectExec(exec: Exec) {
+	ui.exec = exec;
+	ui.hide = {};
 }
 
 export function toggleRuntime(id: CfgId) {

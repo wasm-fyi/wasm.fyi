@@ -9,7 +9,7 @@
 	import type { CfgId } from '$lib/data/types';
 	import { viewData } from '$lib/view-data';
 	import { type FilterMetric, type RuntimeFilterRule } from '$lib/runtime-filters';
-	import { exclusions, passOf, resetScope, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
+	import { exclusions, passOf, resetScope, selectExec, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
 	import Seg from './Seg.svelte';
 	import { engineDrag } from '$lib/engine-drag';
 	import { flip } from 'svelte/animate';
@@ -110,7 +110,7 @@
 			<Seg
 				options={[['all', `All ${onMachine.length}`], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]}
 				value={ui.exec}
-				onselect={(v) => (ui.exec = v)}
+				onselect={selectExec}
 				disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))}
 				label="Execution model"
 			/>

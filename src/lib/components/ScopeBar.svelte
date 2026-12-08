@@ -15,7 +15,7 @@
 	import { ui } from '$lib/state.svelte';
 	import Swatch from './Swatch.svelte';
 	import Seg from './Seg.svelte';
-	import { exclusions, resetScope, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
+	import { exclusions, resetScope, selectExec, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
 	import { engineDrag } from '$lib/engine-drag';
 	import { engineOrder } from '$lib/engine-order.svelte';
 	import { flip } from 'svelte/animate';
@@ -232,7 +232,7 @@
      scroll it slides up under the row, leaving the slim bar. -->
 <div class="tray" aria-label="Engines">
 	<div class="tray-head">
-		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={(v) => (ui.exec = v)} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
+		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
 		{#if langs.length > 1}
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}
