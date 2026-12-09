@@ -2,9 +2,9 @@
   "schema": 2,
   "wasm_version": "1.0",
   "mvp_validated": true,
-  "generated_at": "2026-12-07T02:38:44.471Z",
+  "generated_at": "2026-12-09T15:11:46.320Z",
   "count": 163,
-  "total_bytes": 167860,
+  "total_bytes": 167853,
   "categories": [
     "3D & rendering",
     "Audio",
@@ -4136,7 +4136,7 @@
       "family": "calls",
       "kind": "call_wasm_to_host",
       "category": "Call latency",
-      "description": "Wasm loop invoking an imported host function 100,000 times (Wasm → Host → Wasm)",
+      "description": "Wasm loop invoking an imported typed identity host function 1,000,000 times (Wasm → Host → Wasm)",
       "wasm_version": "1.0",
       "abi": "core",
       "imports": "host_bench",
@@ -4144,15 +4144,15 @@
       "source": "sources/wat/wasm-to-host.wat",
       "export": "loop_host",
       "args": [
-        100000
+        1000000
       ],
       "expected": [
-        "100000"
+        "1000000"
       ],
-      "iterations": 100000,
+      "iterations": 1000000,
       "license": "MIT",
-      "bytes": 153,
-      "sha256": "79d57234c4eb7888cf8a4c21475c02de316b995abb32f4b8f7a1a5c3dd4360e9"
+      "bytes": 146,
+      "sha256": "ddcb91a67a6dd003d36518eae4f01a7637ced11b0ab4451ae6414a73d3757a57"
     }
   ]
 }

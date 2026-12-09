@@ -27,8 +27,8 @@ static uint64_t max_rss_bytes(void) {
 #endif
 }
 
-static wasm_trap_t *host_add_cb(const wasm_val_t args[], wasm_val_t results[]) {
-  results[0].i32 = args[0].i32 + args[1].i32;
+static wasm_trap_t *host_id_cb(const wasm_val_t args[], wasm_val_t results[]) {
+  results[0].i32 = args[0].i32;
   return NULL;
 }
 
@@ -113,10 +113,10 @@ int main(void) {
       const wasm_extern_t *imp_arr[1] = { NULL };
       wasm_func_t *hfn = NULL;
       if (strcmp(imp, "host_bench") == 0) {
-        wasm_valtype_t *p_arr[2] = { wasm_valtype_new_i32(), wasm_valtype_new_i32() };
+        wasm_valtype_t *p_arr[1] = { wasm_valtype_new_i32() };
         wasm_valtype_t *r_arr[1] = { wasm_valtype_new_i32() };
-        wasm_functype_t *ft = wasm_functype_new(p_arr, 2, r_arr, 1);
-        hfn = wasm_func_new(compartment, ft, host_add_cb, "host_add");
+        wasm_functype_t *ft = wasm_functype_new(p_arr, 1, r_arr, 1);
+        hfn = wasm_func_new(compartment, ft, host_id_cb, "host_id");
         wasm_functype_delete(ft);
         imp_arr[0] = wasm_func_as_extern(hfn);
       }

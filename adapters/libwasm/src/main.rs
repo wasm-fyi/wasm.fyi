@@ -146,7 +146,20 @@ fn main() {
                 let mut import_vals: Vec<ExternValue> = Vec::with_capacity(m.imports.len());
                 if req.imports.as_deref() == Some("host_bench") {
                     for imp in &m.imports {
-                        if imp.module == "env" && imp.name == "host_add" {
+                        if imp.module == "env" && imp.name == "host_id" {
+                            let ty = FuncType {
+                                params: vec![ValType::I32],
+                                results: vec![ValType::I32],
+                            };
+                            let addr = store.allocate_host_function(
+                                ty,
+                                Box::new(|_store, args| {
+                                    let x = match args.first() { Some(Value::I32(v)) => *v, _ => 0 };
+                                    Ok(vec![Value::I32(x)])
+                                }),
+                            );
+                            import_vals.push(ExternValue::Function(addr));
+                        } else if imp.module == "env" && imp.name == "host_add" {
                             let ty = FuncType {
                                 params: vec![ValType::I32, ValType::I32],
                                 results: vec![ValType::I32],

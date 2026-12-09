@@ -134,6 +134,11 @@ func main() {
 				_, err := rt.NewHostModuleBuilder("env").
 					NewFunctionBuilder().
 					WithGoFunction(api.GoFunc(func(ctx context.Context, stack []uint64) {
+						stack[0] = api.EncodeI32(api.DecodeI32(stack[0]))
+					}), []api.ValueType{api.ValueTypeI32}, []api.ValueType{api.ValueTypeI32}).
+					Export("host_id").
+					NewFunctionBuilder().
+					WithGoFunction(api.GoFunc(func(ctx context.Context, stack []uint64) {
 						x, y := api.DecodeI32(stack[0]), api.DecodeI32(stack[1])
 						stack[0] = api.EncodeI32(x + y)
 					}), []api.ValueType{api.ValueTypeI32, api.ValueTypeI32}, []api.ValueType{api.ValueTypeI32}).

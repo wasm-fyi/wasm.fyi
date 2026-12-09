@@ -28,9 +28,9 @@ static uint64_t max_rss_bytes(void) {
 #endif
 }
 
-static wasm_trap_t *host_add_cb(const wasm_val_vec_t *args, wasm_val_vec_t *results) {
+static wasm_trap_t *host_id_cb(const wasm_val_vec_t *args, wasm_val_vec_t *results) {
   results->data[0].kind = WASM_I32;
-  results->data[0].of.i32 = args->data[0].of.i32 + args->data[1].of.i32;
+  results->data[0].of.i32 = args->data[0].of.i32;
   return NULL;
 }
 
@@ -124,12 +124,12 @@ int main(int argc, char **argv) {
       wasm_func_t *hfn = NULL;
       if (strcmp(imp, "host_bench") == 0) {
         wasm_valtype_vec_t ps, rs;
-        wasm_valtype_t *p_arr[2] = { wasm_valtype_new_i32(), wasm_valtype_new_i32() };
+        wasm_valtype_t *p_arr[1] = { wasm_valtype_new_i32() };
         wasm_valtype_t *r_arr[1] = { wasm_valtype_new_i32() };
-        wasm_valtype_vec_new(&ps, 2, p_arr);
+        wasm_valtype_vec_new(&ps, 1, p_arr);
         wasm_valtype_vec_new(&rs, 1, r_arr);
         wasm_functype_t *ft = wasm_functype_new(&ps, &rs);
-        hfn = wasm_func_new(store, ft, host_add_cb);
+        hfn = wasm_func_new(store, ft, host_id_cb);
         wasm_functype_delete(ft);
         wasm_extern_t *e_arr[1] = { wasm_func_as_extern(hfn) };
         wasm_extern_vec_new(&imports, 1, e_arr);

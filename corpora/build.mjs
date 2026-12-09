@@ -163,9 +163,9 @@ const MICRO_SPECS = [
 	},
 	{
 		id: 'calls/wasm-to-host', name: 'wasm-to-host', category: 'Call latency',
-		description: 'Wasm loop invoking an imported host function 100,000 times (Wasm → Host → Wasm)',
+		description: 'Wasm loop invoking an imported typed identity host function 1,000,000 times (Wasm → Host → Wasm)',
 		wat: 'sources/wat/wasm-to-host.wat', wasm: 'wasm/micro/wasm-to-host.wasm',
-		export: 'loop_host', args: [100000], expected: [100000], kind: 'call_wasm_to_host', imports: 'host_bench', iterations: 100000,
+		export: 'loop_host', args: [1000000], expected: [1000000], kind: 'call_wasm_to_host', imports: 'host_bench', iterations: 1000000,
 	},
 ];
 
@@ -232,7 +232,7 @@ async function verifyWasm(wasmAbsPath, spec) {
 	}
 	const bytes = fs.readFileSync(wasmAbsPath);
 	const mod = new WebAssembly.Module(bytes);
-	const imports = spec.imports === 'host_bench' ? { env: { host_add: (a, b) => (a + b) | 0 } } : {};
+	const imports = spec.imports === 'host_bench' ? { env: { host_id: (x) => x | 0, host_add: (a, b) => (a + b) | 0 } } : {};
 	const inst = new WebAssembly.Instance(mod, imports);
 	const fn = inst.exports[spec.export];
 	if (typeof fn !== 'function') throw new Error(`Export "${spec.export}" not found in ${spec.id}`);

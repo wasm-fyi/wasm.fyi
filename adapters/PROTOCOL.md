@@ -115,7 +115,7 @@ Request:
 ```json
 {"op":"instantiate","module_id":"m1","imports":"none"}
 ```
-- `imports` is either `"none"` or `"host_bench"` (registers `env.host_add(i32, i32) -> i32` returning `a + b`).
+- `imports` is either `"none"` or `"host_bench"` (registers `env.host_id(i32) -> i32` returning `x`).
 
 Response:
 ```json

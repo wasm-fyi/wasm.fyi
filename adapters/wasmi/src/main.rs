@@ -123,6 +123,7 @@ fn main() {
                 };
                 let mut linker = <Linker<()>>::new(&engine);
                 if req.imports.as_deref() == Some("host_bench") {
+                    let _ = linker.func_wrap("env", "host_id", |x: i32| x);
                     let _ = linker.func_wrap("env", "host_add", |a: i32, b: i32| a.wrapping_add(b));
                 }
                 let t0 = Instant::now();

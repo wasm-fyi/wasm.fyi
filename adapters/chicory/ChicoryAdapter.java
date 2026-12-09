@@ -74,9 +74,11 @@ public class ChicoryAdapter {
                         if (mf != null) b.withMachineFactory(mf);
                     }
                     if ("host_bench".equals(imp)) {
+                        HostFunction hfId = new HostFunction("env", "host_id", List.of(ValueType.I32), List.of(ValueType.I32),
+                            (Instance inst, long... a) -> new long[] { a[0] & 0xffffffffL });
                         HostFunction hf = new HostFunction("env", "host_add", List.of(ValueType.I32, ValueType.I32), List.of(ValueType.I32),
                             (Instance inst, long... a) -> new long[] { (a[0] + a[1]) & 0xffffffffL });
-                        b.withImportValues(ImportValues.builder().addFunction(hf).build());
+                        b.withImportValues(ImportValues.builder().addFunction(hfId, hf).build());
                     }
                     long t0 = System.nanoTime();
                     Instance inst = b.build();

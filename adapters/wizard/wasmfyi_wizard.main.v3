@@ -13,6 +13,11 @@ component WasmfyiWizard {
 		return u64.view(timespec[0]) * 1000000000uL + u64.view(timespec[1]);
 	}
 
+	def hostId(args: Range<Value>) -> HostResult {
+		var x = Values.unbox_u(args[0]);
+		return HostResult.Value1(Value.I32(x));
+	}
+
 	def hostAdd(args: Range<Value>) -> HostResult {
 		var a = Values.unbox_u(args[0]);
 		var b = Values.unbox_u(args[1]);
@@ -268,7 +273,9 @@ component WasmfyiWizard {
 				if (module.imports.length > 0 && Strings.equal(impMode, "host_bench")) {
 					for (i < module.imports.length) {
 						var imp = module.imports[i].imp;
-						if (Strings.equal(imp.module_name, "env") && Strings.equal(imp.field_name, "host_add")) {
+						if (Strings.equal(imp.module_name, "env") && Strings.equal(imp.field_name, "host_id")) {
+							imports[i] = HostFunction.new("host_id", SigCache.i_i, hostId);
+						} else if (Strings.equal(imp.module_name, "env") && Strings.equal(imp.field_name, "host_add")) {
 							imports[i] = HostFunction.new("host_add", SigCache.ii_i, hostAdd);
 						}
 					}

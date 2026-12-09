@@ -277,6 +277,7 @@ func buildHarnessC(export string, args []uint64, hostBench bool, samples, warmup
 	if hostBench {
 		hostCode = `
 struct w2c_env { int dummy; };
+u32 w2c_env_host_id(struct w2c_env* env, u32 x) { (void)env; return x; }
 u32 w2c_env_host_add(struct w2c_env* env, u32 a, u32 b) { (void)env; return a + b; }
 `
 		initCall = "struct w2c_env env = {0}; wasm2c_mod_instantiate(&inst, &env);"

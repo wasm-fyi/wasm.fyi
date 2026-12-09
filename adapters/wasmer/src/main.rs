@@ -139,6 +139,7 @@ fn main() {
                 let import_obj = if req.imports.as_deref() == Some("host_bench") {
                     imports! {
                         "env" => {
+                            "host_id" => Function::new_typed(&mut store, |x: i32| x),
                             "host_add" => Function::new_typed(&mut store, |a: i32, b: i32| a.wrapping_add(b))
                         }
                     }

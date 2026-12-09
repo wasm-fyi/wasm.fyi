@@ -62,8 +62,9 @@ public class GraalWasmAdapter {
                     Value mod = ctx.eval(src);
                     Value inst;
                     if ("host_bench".equals(imp)) {
+                        ProxyExecutable hostId = (Value... a) -> a[0].asInt();
                         ProxyExecutable hostAdd = (Value... a) -> a[0].asInt() + a[1].asInt();
-                        ProxyObject envMod = ProxyObject.fromMap(Map.of("host_add", hostAdd));
+                        ProxyObject envMod = ProxyObject.fromMap(Map.of("host_id", hostId, "host_add", hostAdd));
                         ProxyObject importObj = ProxyObject.fromMap(Map.of("env", envMod));
                         inst = mod.newInstance(importObj);
                     } else {

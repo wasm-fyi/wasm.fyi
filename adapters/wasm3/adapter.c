@@ -23,6 +23,12 @@ static uint64_t max_rss_bytes(void) {
 #endif
 }
 
+m3ApiRawFunction(host_id_fn) {
+  m3ApiReturnType(uint32_t);
+  m3ApiGetArg(uint32_t, x);
+  m3ApiReturn(x);
+}
+
 m3ApiRawFunction(host_add_fn) {
   m3ApiReturnType(uint32_t);
   m3ApiGetArg(uint32_t, a);
@@ -127,7 +133,10 @@ int main(void) {
       uint64_t t0 = now_ns();
       M3Result r = m3_LoadModule(rt, mod);
       if (!r && strcmp(imports, "host_bench") == 0) {
-        r = m3_LinkRawFunction(mod, "env", "host_add", "i(ii)", &host_add_fn);
+        r = m3_LinkRawFunction(mod, "env", "host_id", "i(i)", &host_id_fn);
+        if (r == m3Err_functionLookupFailed) {
+          r = m3_LinkRawFunction(mod, "env", "host_add", "i(ii)", &host_add_fn);
+        }
       }
       uint64_t dt = now_ns() - t0;
       if (r) {

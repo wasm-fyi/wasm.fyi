@@ -133,6 +133,9 @@ func main() {
 			if req.Imports == "host_bench" && !hostInstalled {
 				_, err := rt.NewHostModuleBuilder("env").
 					NewFunctionBuilder().
+					WithFunc(func(x int32) int32 { return x }).
+					Export("host_id").
+					NewFunctionBuilder().
 					WithFunc(func(a, b int32) int32 { return a + b }).
 					Export("host_add").
 					Instantiate(ctx)

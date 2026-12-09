@@ -23,6 +23,11 @@ static uint64_t max_rss_bytes(void) {
 #endif
 }
 
+static int32_t host_id_native(wasm_exec_env_t exec_env, int32_t x) {
+  (void)exec_env;
+  return x;
+}
+
 static int32_t host_add_native(wasm_exec_env_t exec_env, int32_t a, int32_t b) {
   (void)exec_env;
   return a + b;
@@ -79,9 +84,12 @@ int main(int argc, char **argv) {
   RuntimeInitArgs init_args;
   memset(&init_args, 0, sizeof(init_args));
   init_args.mem_alloc_type = Alloc_With_System_Allocator;
-  static NativeSymbol ns[] = { { "host_add", (void *)host_add_native, "(ii)i", NULL } };
+  static NativeSymbol ns[] = {
+    { "host_id", (void *)host_id_native, "(i)i", NULL },
+    { "host_add", (void *)host_add_native, "(ii)i", NULL }
+  };
   init_args.native_module_name = "env";
-  init_args.n_native_symbols = 1;
+  init_args.n_native_symbols = 2;
   init_args.native_symbols = ns;
 
   if (!wasm_runtime_full_init(&init_args)) {

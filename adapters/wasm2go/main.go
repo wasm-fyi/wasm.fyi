@@ -186,7 +186,7 @@ func main() {
 			hostCode := ""
 			newExpr := "New()"
 			if ie.imports == "host_bench" {
-				hostCode = "type hostEnv struct{}\nfunc (hostEnv) Xhost_add(a, b int32) int32 { return a + b }\n"
+				hostCode = "type hostEnv struct{}\nfunc (hostEnv) Xhost_id(x int32) int32 { return x }\nfunc (hostEnv) Xhost_add(a, b int32) int32 { return a + b }\n"
 				newExpr = "New(hostEnv{})"
 			}
 			harness := fmt.Sprintf(`package main

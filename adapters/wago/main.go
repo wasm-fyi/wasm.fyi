@@ -136,7 +136,7 @@ func main() {
 			var opts []wago.InstantiateOption
 			if req.Imports == "host_bench" {
 				imports := wago.NewImports()
-				imports.HostFunc("env", "host_add", func(a, b int32) int32 { return a + b })
+				imports.HostFunc("env", "host_id", func(x int32) int32 { return x })
 				opts = append(opts, wago.WithImports(imports), wago.WithSynchronousHostCalls())
 			}
 			t0 := time.Now()
@@ -175,10 +175,33 @@ func main() {
 			if repeat < 1 {
 				repeat = 1
 			}
+			sess, sessErr := fn.OpenSession()
+			if sessErr == nil {
+				defer sess.Close()
+			}
+			invoke := func() ([]uint64, error) {
+				if sess != nil {
+					switch len(req.Args) {
+					case 0:
+						return sess.Invoke0()
+					case 1:
+						return sess.Invoke1(req.Args[0])
+					case 2:
+						return sess.Invoke2(req.Args[0], req.Args[1])
+					case 3:
+						return sess.Invoke3(req.Args[0], req.Args[1], req.Args[2])
+					case 4:
+						return sess.Invoke4(req.Args[0], req.Args[1], req.Args[2], req.Args[3])
+					default:
+						return sess.Invoke(req.Args...)
+					}
+				}
+				return fn.Invoke(req.Args...)
+			}
 			var out []uint64
 			var callErr error
 			for w := 0; w < req.Warmup; w++ {
-				out, callErr = fn.Invoke(req.Args...)
+				out, callErr = invoke()
 				if callErr != nil {
 					break
 				}
@@ -192,10 +215,35 @@ func main() {
 			var firstNs int64
 			for s := 0; s < samples; s++ {
 				t0 := time.Now()
-				for r := 0; r < repeat; r++ {
-					out, callErr = fn.Invoke(req.Args...)
-					if callErr != nil {
-						break
+				if sess != nil && len(req.Args) == 1 {
+					a0 := req.Args[0]
+					for r := 0; r < repeat; r++ {
+						out, callErr = sess.Invoke1(a0)
+						if callErr != nil {
+							break
+						}
+					}
+				} else if sess != nil && len(req.Args) == 0 {
+					for r := 0; r < repeat; r++ {
+						out, callErr = sess.Invoke0()
+						if callErr != nil {
+							break
+						}
+					}
+				} else if sess != nil && len(req.Args) == 2 {
+					a0, a1 := req.Args[0], req.Args[1]
+					for r := 0; r < repeat; r++ {
+						out, callErr = sess.Invoke2(a0, a1)
+						if callErr != nil {
+							break
+						}
+					}
+				} else {
+					for r := 0; r < repeat; r++ {
+						out, callErr = invoke()
+						if callErr != nil {
+							break
+						}
 					}
 				}
 				dt := time.Since(t0).Nanoseconds()
@@ -206,6 +254,9 @@ func main() {
 					firstNs = dt
 				}
 				samplesNs[s] = dt
+			}
+			if sess != nil {
+				sess.Close()
 			}
 			if callErr != nil {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": callErr.Error()})

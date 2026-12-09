@@ -56,7 +56,7 @@ function handle(req) {
 			if (!mod) return { ok: false, status: 'failed', error: `unknown module ${req.module_id}` };
 			const imports =
 				req.imports === 'host_bench'
-					? { env: { host_add: (a, b) => (a + b) | 0 } }
+					? { env: { host_id: (x) => x | 0, host_add: (a, b) => (a + b) | 0 } }
 					: {};
 			const t0 = process.hrtime.bigint();
 			const inst = new WebAssembly.Instance(mod, imports);

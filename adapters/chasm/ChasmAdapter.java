@@ -116,14 +116,18 @@ public class ChasmAdapter {
                     List<Import> imports = new ArrayList<>();
                     if ("host_bench".equals(imp)) {
                         ValueType i32Type = (ValueType.Number) BOX_VALTYPE_NUM.invokeExact(NumberType.I32);
+                        FunctionType fnIdType = (FunctionType) FunctionType.class.getConstructor(List.class, List.class, kotlin.jvm.internal.DefaultConstructorMarker.class).newInstance(List.of(i32Type), List.of(i32Type), null);
+                        HostFunction hfId = (long[] stack, HostModuleInstance mi, HostResources hr, int params, int results) -> {
+                            stack[results] = stack[params] & 0xffffffffL;
+                        };
+                        imports.add(new Import("env", "host_id", FunctionKt.function(store, fnIdType, hfId)));
                         FunctionType fnType = (FunctionType) FunctionType.class.getConstructor(List.class, List.class, kotlin.jvm.internal.DefaultConstructorMarker.class).newInstance(List.of(i32Type, i32Type), List.of(i32Type), null);
                         HostFunction hf = (long[] stack, HostModuleInstance mi, HostResources hr, int params, int results) -> {
                             int a = (int) stack[params];
                             int b = (int) stack[params + 1];
                             stack[results] = (a + b) & 0xffffffffL;
                         };
-                        var fn = FunctionKt.function(store, fnType, hf);
-                        imports.add(new Import("env", "host_add", fn));
+                        imports.add(new Import("env", "host_add", FunctionKt.function(store, fnType, hf)));
                     }
                     long t0 = System.nanoTime();
                     ChasmResult<?, ?> res = InstanceKt.instance(store, m, imports, new RuntimeConfig());

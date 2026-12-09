@@ -35,7 +35,7 @@ for (;;) {
 			res = { ok: true, module_id: id, time_ns: dt };
 		} else if (req.op === 'instantiate') {
 			const mod = modules.get(req.module_id);
-			const imports = req.imports === 'host_bench' ? { env: { host_add: (a, b) => (a + b) | 0 } } : {};
+			const imports = req.imports === 'host_bench' ? { env: { host_id: (x) => x | 0, host_add: (a, b) => (a + b) | 0 } } : {};
 			const t0 = nowNs();
 			const inst = new WebAssembly.Instance(mod, imports);
 			const dt = Math.max(0, nowNs() - t0);

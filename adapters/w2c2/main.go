@@ -197,7 +197,7 @@ func main() {
 			}
 			hostDecl := ""
 			if inst.imports == "host_bench" {
-				hostDecl = "U32 env__host_add(void* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\nU32 i3_env8_hostX5Fadd(wasmModuleInstance* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\n"
+				hostDecl = "U32 env__host_id(void* ctx, U32 x) { (void)ctx; return x; }\nU32 i3_env7_hostX5Fid(wasmModuleInstance* ctx, U32 x) { (void)ctx; return x; }\nU32 env__host_add(void* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\nU32 i3_env8_hostX5Fadd(wasmModuleInstance* ctx, U32 a, U32 b) { (void)ctx; return a + b; }\n"
 			}
 			// Detect module prefix and exported C symbol from generated mod.h.
 			prefix := "mod"

@@ -74,10 +74,13 @@ public class EndiveAdapter {
                         if (mf != null) b.withMachineFactory(mf);
                     }
                     if ("host_bench".equals(imp)) {
+                        HostFunction hfId = new HostFunction("env", "host_id",
+                            run.endive.wasm.types.FunctionType.of(List.of(ValType.I32), List.of(ValType.I32)),
+                            (Instance inst, long... a) -> new long[] { a[0] & 0xffffffffL });
                         HostFunction hf = new HostFunction("env", "host_add",
                             run.endive.wasm.types.FunctionType.of(List.of(ValType.I32, ValType.I32), List.of(ValType.I32)),
                             (Instance inst, long... a) -> new long[] { (a[0] + a[1]) & 0xffffffffL });
-                        b.withImportValues(ImportValues.builder().addFunction(hf).build());
+                        b.withImportValues(ImportValues.builder().addFunction(hfId, hf).build());
                     }
                     long t0 = System.nanoTime();
                     Instance inst = b.build();

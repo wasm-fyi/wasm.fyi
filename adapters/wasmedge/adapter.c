@@ -27,6 +27,13 @@ static uint64_t max_rss_bytes(void) {
 #endif
 }
 
+static WasmEdge_Result host_id_cb(void *Data, const WasmEdge_CallingFrameContext *Frame,
+                                  const WasmEdge_Value *In, WasmEdge_Value *Out) {
+  (void)Data; (void)Frame;
+  Out[0] = WasmEdge_ValueGenI32(WasmEdge_ValueGetI32(In[0]));
+  return WasmEdge_Result_Success;
+}
+
 static WasmEdge_Result host_add_cb(void *Data, const WasmEdge_CallingFrameContext *Frame,
                                    const WasmEdge_Value *In, WasmEdge_Value *Out) {
   (void)Data; (void)Frame;
@@ -118,8 +125,15 @@ int main(int argc, char **argv) {
       if (strcmp(imports, "host_bench") == 0) {
         WasmEdge_String mod_name = WasmEdge_StringCreateByCString("env");
         WasmEdge_ModuleInstanceContext *host = WasmEdge_ModuleInstanceCreate(mod_name);
-        WasmEdge_ValType params[2] = { WasmEdge_ValTypeGenI32(), WasmEdge_ValTypeGenI32() };
+        WasmEdge_ValType params1[1] = { WasmEdge_ValTypeGenI32() };
         WasmEdge_ValType returns[1] = { WasmEdge_ValTypeGenI32() };
+        WasmEdge_FunctionTypeContext *fty1 = WasmEdge_FunctionTypeCreate(params1, 1, returns, 1);
+        WasmEdge_FunctionInstanceContext *finst1 = WasmEdge_FunctionInstanceCreate(fty1, host_id_cb, NULL, 0);
+        WasmEdge_String fn_id = WasmEdge_StringCreateByCString("host_id");
+        WasmEdge_ModuleInstanceAddFunction(host, fn_id, finst1);
+        WasmEdge_StringDelete(fn_id);
+        WasmEdge_FunctionTypeDelete(fty1);
+        WasmEdge_ValType params[2] = { WasmEdge_ValTypeGenI32(), WasmEdge_ValTypeGenI32() };
         WasmEdge_FunctionTypeContext *fty = WasmEdge_FunctionTypeCreate(params, 2, returns, 1);
         WasmEdge_FunctionInstanceContext *finst = WasmEdge_FunctionInstanceCreate(fty, host_add_cb, NULL, 0);
         WasmEdge_String fn_name = WasmEdge_StringCreateByCString("host_add");

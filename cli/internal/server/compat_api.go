@@ -909,6 +909,31 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				val = passed
 				count = passed
 				reference = len(rep.Results)
+			} else if metric == "hostWasm" || metric == "wasmHostLoop" || metric == "callTotal" {
+				hWR, hOK := rep.Results["calls/host-to-wasm"]
+				wWR, wOK := rep.Results["calls/wasm-to-host"]
+				hValid := hOK && hWR.Status == "ok" && hWR.ChecksumOK && hWR.CallPerOpNs > 0
+				wValid := wOK && wWR.Status == "ok" && wWR.ChecksumOK && wWR.CallPerOpNs > 0
+				switch metric {
+				case "hostWasm":
+					reference = 1
+					if hValid {
+						val = hWR.CallPerOpNs
+						count = 1
+					}
+				case "wasmHostLoop":
+					reference = 1
+					if wValid {
+						val = wWR.CallPerOpNs
+						count = 1
+					}
+				case "callTotal":
+					reference = 2
+					if hValid && wValid {
+						val = hWR.CallPerOpNs + wWR.CallPerOpNs
+						count = 2
+					}
+				}
 			} else {
 				var vals []float64
 				for _, wr := range rep.Results {
@@ -1005,6 +1030,39 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 				"ratio":     ratio,
 				"count":     afterPassed,
 				"reference": refCount,
+				"reused":    fromDate == toDate,
+			})
+			continue
+		}
+		if metric == "hostWasm" || metric == "wasmHostLoop" || metric == "callTotal" {
+			evalCall := func(rep *runner.EngineReport) (float64, int, bool) {
+				hWR, hOK := rep.Results["calls/host-to-wasm"]
+				wWR, wOK := rep.Results["calls/wasm-to-host"]
+				hValid := hOK && hWR.Status == "ok" && hWR.ChecksumOK && hWR.CallPerOpNs > 0
+				wValid := wOK && wWR.Status == "ok" && wWR.ChecksumOK && wWR.CallPerOpNs > 0
+				switch metric {
+				case "hostWasm":
+					return hWR.CallPerOpNs, 1, hValid
+				case "wasmHostLoop":
+					return wWR.CallPerOpNs, 1, wValid
+				default:
+					return hWR.CallPerOpNs + wWR.CallPerOpNs, 2, hValid && wValid
+				}
+			}
+			bv, cnt, okB := evalCall(fromRep)
+			av, _, okA := evalCall(toRep)
+			if !okB || !okA || bv <= 0 || av <= 0 {
+				continue
+			}
+			items = append(items, map[string]any{
+				"engine":    uiEng,
+				"fromDate":  fromDate,
+				"toDate":    toDate,
+				"before":    bv,
+				"after":     av,
+				"ratio":     av / bv,
+				"count":     cnt,
+				"reference": cnt,
 				"reused":    fromDate == toDate,
 			})
 			continue
