@@ -6,4 +6,4 @@ for arg in "$@"; do
     exec "$DIR/bin/wasmfyi-wago-tinygo" "$@"
   fi
 done
-exec "$DIR/bin/wasmfyi-wago" "$@"
+GOMAXPROCS="${GOMAXPROCS:-1}" exec "$DIR/bin/wasmfyi-wago" "$@"
