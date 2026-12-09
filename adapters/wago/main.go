@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -63,17 +62,14 @@ func main() {
 	backend := flag.String("backend", "railshot", "backend id")
 	flag.Parse()
 
-	ctx := context.Background()
 	cfg := wago.NewRuntimeConfig().
 		WithDeferBoundsChecks(true).
 		WithFunctionWorkers(1)
 	if wago.GuardPageSupported() {
 		cfg = cfg.WithBoundsChecks(wago.BoundsChecksSignalsBased)
 	}
-	rt := wago.NewRuntime(wago.WithRuntimeConfig(cfg))
-	defer rt.Close()
 
-	modules := map[string]*wago.Module{}
+	modules := map[string]*wago.Compiled{}
 	instances := map[string]*wago.Instance{}
 	nextMod, nextInst := 1, 1
 
@@ -111,7 +107,7 @@ func main() {
 				continue
 			}
 			t0 := time.Now()
-			compiled, err := rt.Compile(data)
+			compiled, err := wago.CompileWithConfig(cfg, data)
 			dt := time.Since(t0).Nanoseconds()
 			if err != nil {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})
@@ -133,14 +129,14 @@ func main() {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": "unknown module"})
 				continue
 			}
-			var opts []wago.InstantiateOption
+			var instOpts wago.InstantiateOptions
 			if req.Imports == "host_bench" {
 				imports := wago.NewImports()
 				imports.HostFunc("env", "host_id", func(x int32) int32 { return x })
-				opts = append(opts, wago.WithImports(imports), wago.WithSynchronousHostCalls())
+				instOpts.Imports = imports
 			}
 			t0 := time.Now()
-			inst, err := rt.Instantiate(ctx, compiled, opts...)
+			inst, err := wago.Instantiate(compiled, instOpts)
 			dt := time.Since(t0).Nanoseconds()
 			if err != nil {
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})
