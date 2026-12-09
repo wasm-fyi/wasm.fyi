@@ -22,7 +22,7 @@
 	let expanded = $state(false);
 	// Rows are always full: every card on one row when there is room, otherwise the
 	// largest even split (2 or 3 per row), otherwise one per row. Never a lone straggler.
-	const mid = $derived([3, 2].find((c) => cards.length % c === 0 && cards.length > c) ?? 1);
+	const mid = $derived([3, 2].find((c) => cards.length % c === 0 && cards.length > c) ?? (cards.length > 3 ? 2 : 1));
 	const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 </script>
 
@@ -106,41 +106,66 @@
 		background: var(--bg2);
 		color: var(--fg3);
 	}
-	/* Equal columns, full rows only (see `mid`): all cards side by side once each
-	   gets ~340px, an even split below that. */
+	/* Equal columns: all cards stay on a single row across desktop widths,
+	   falling back to a 2-column grid only on tablet/mobile viewports. */
 	.leaders {
 		display: grid;
 		grid-template-columns: repeat(var(--mid), minmax(0, 1fr));
 	}
-	@container (min-width: 1360px) {
+	@container (max-width: 1023px) {
+		.leader:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
+	@container (min-width: 1024px) {
 		.leaders {
 			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		}
 	}
 	.leader {
-		padding: 12px 14px;
+		padding: 10px 12px;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 5px;
 		min-width: 0;
 		text-align: left;
 	}
 	.value {
-		font-size: 22px;
+		font-size: 20px;
 		font-weight: 500;
 		letter-spacing: -0.02em;
 	}
 	.who {
 		display: flex;
 		align-items: center;
-		gap: 7px;
+		gap: 6px;
 	}
 	.results {
 		max-width: 560px;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-		gap: 16px;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+		gap: 10px;
 		align-items: start;
+	}
+	@container (min-width: 1024px) and (max-width: 1560px) {
+		.leader {
+			padding: 10px 11px;
+		}
+		.results {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 7px;
+		}
+		.value {
+			font-size: 19px;
+		}
+		.places {
+			padding-top: 6px;
+			border-top: 1px solid var(--line);
+		}
+		.place {
+			grid-template-columns: 22px minmax(0, 1fr) auto;
+			gap: 4px;
+		}
 	}
 	.first .who {
 		min-width: 0;
