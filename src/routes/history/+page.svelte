@@ -123,6 +123,9 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 			const Y = scale.Y;
 			const versions=new Set(historyVersionChanges(viewData.history[ui.machine].versions[c.id] || [],SNAPS.map(p=>val(c.id,p.i)),new Set(viewData.history[ui.machine].points.flatMap((p,i)=>p.releases?.[c.id]?[i]:[]))));
 			const rawVals = SNAPS.map(p => val(c.id, p.i));
+			const isCaptured = (idx: number) => Number.isFinite(rawVals[idx]) && historyPointCaptured(ui.scope, c.id, M.key, idx);
+			const lastFinite = rawVals.findLastIndex(Number.isFinite);
+			const curveVals = rawVals.map((v, idx) => (isCaptured(idx) || idx === lastFinite ? v : Number.NaN));
 			const prevVerAt = (idx: number) => {
 				const pi = rawVals.findLastIndex((v, k) => k < idx && Number.isFinite(v));
 				return pi >= 0 ? verAt(c.id, pi, ui.machine) : '';
@@ -132,8 +135,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 				sel,
 				width: sel ? 2.2 : 1.2,
 				op: sel ? 1 : 0.7,
-                points: SNAPS.filter(p=>Number.isFinite(val(c.id,p.i))&&historyPointCaptured(ui.scope,c.id,M.key,p.i)).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
-                segs:historySegments(SNAPS.map(p=>val(c.id,p.i)),X,Y,true),
+                points: SNAPS.filter(p=>isCaptured(p.i)).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
+                segs:historySegments(curveVals,X,Y,true),
 				bumps: SNAPS.filter((p) => versions.has(p.i)).map((p) => {
 					const x = X(p.i);
 					const y = Y(val(c.id, p.i));
