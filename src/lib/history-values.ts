@@ -170,18 +170,29 @@ export function historyCoverage(s:Scope,cid:CfgId,key:OtMetricKey,i:number) {
  return {complete:!reference||measured===reference,measured,reference};
 }
 
-/** True only when index i is a distinct capture (not carried forward or repeating an earlier capture's evidence/timestamp). */
+/** True only for the first capture of a given version (never carried forward or repeating an earlier capture's version/evidence/timestamp). */
 export function historyPointCaptured(s:Scope,cid:CfgId,key:OtMetricKey,i:number):boolean {
- if(!(datasetView.revision||apiHistory.compact))return true;
- const timeline=apiHistory.series[historyKey(s,key)];
- const track=apiHistory.slots[cid];
- if(!timeline||!track)return true;
- const lane=timeline.items[i]?.lanes.find(l=>l.track===track);
- if(!lane||lane.value==null||lane.carried)return false;
+ const normVer=(v:string|undefined)=>(v&&v!=='not collected'?shortVersion(v):'');
+ if(datasetView.revision||apiHistory.compact){
+  const timeline=apiHistory.series[historyKey(s,key)];
+  const track=apiHistory.slots[cid];
+  if(!timeline||!track)return true;
+  const lane=timeline.items[i]?.lanes.find(l=>l.track===track);
+  if(!lane||lane.value==null||lane.carried)return false;
+  const ver=normVer(lane.version||viewData.history[s.machine].versions[cid]?.[i]);
+  for(let k=0;k<i;k++){
+   const prev=timeline.items[k]?.lanes.find(l=>l.track===track);
+   if(!prev||prev.value==null||prev.carried)continue;
+   const prevVer=normVer(prev.version||viewData.history[s.machine].versions[cid]?.[k]);
+   if((ver&&prevVer===ver)||(lane.evidence&&prev.evidence===lane.evidence)||(lane.collectedAt&&prev.collectedAt===lane.collectedAt))return false;
+  }
+  return true;
+ }
+ const versions=viewData.history[s.machine].versions[cid];
+ const ver=normVer(versions?.[i]);
+ if(!ver)return true;
  for(let k=0;k<i;k++){
-  const prev=timeline.items[k]?.lanes.find(l=>l.track===track);
-  if(!prev||prev.value==null||prev.carried)continue;
-  if((lane.evidence&&prev.evidence===lane.evidence)||(lane.collectedAt&&prev.collectedAt===lane.collectedAt))return false;
+  if(normVer(versions?.[k])===ver)return false;
  }
  return true;
 }
