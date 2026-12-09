@@ -46,14 +46,14 @@ jobs:
     runs-on: [self-hosted, "${{ inputs.runner_label }}"]
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout private scorp holdout (if token configured and not present)
-        if: ${{ inputs.include_scorp != 'false' && secrets.SCORP_TOKEN != '' }}
-        uses: actions/checkout@v4
-        with:
-          repository: wasm-fyi/scorp
-          token: ${{ secrets.SCORP_TOKEN }}
-          path: .scorp-private
-          fetch-depth: 1
+      - name: Checkout private scorp holdout (if token configured)
+        if: ${{ inputs.include_scorp != 'false' }}
+        env:
+          SCORP_TOKEN: ${{ secrets.SCORP_TOKEN }}
+        run: |
+          if [ -n "$SCORP_TOKEN" ] && [ ! -d ".scorp-private" ]; then
+            git clone --depth=1 "https://x-access-token:${SCORP_TOKEN}@github.com/wasm-fyi/scorp.git" .scorp-private
+          fi
       - name: Build wasmfyi CLI
         run: cd cli && go build -trimpath -ldflags="-s -w" -o ../bin/wasmfyi ./cmd/wasmfyi
       - name: Run public benchmark capture
