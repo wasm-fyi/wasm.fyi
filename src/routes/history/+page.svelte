@@ -77,10 +77,15 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 	const M = $derived(OTM[ui.otMetric]);
 	const isCov = $derived(M.g === 'cov');
 	const SER = $derived(Object.fromEntries(CFG.map((c) => [c.id, otSeries(ui.scope, c.id, M.key)])) as Record<CfgId, number[] | null>);
+	const firstCompleteIndex = (id: CfgId, s: number[]) => {
+		const fullIdx = s.findIndex((v, idx) => Number.isFinite(v) && historyPointCaptured(ui.scope, id, M.key, idx) && historyCoverage(ui.scope, id, M.key, idx).complete);
+		return fullIdx >= 0 ? fullIdx : s.findIndex(Number.isFinite);
+	};
 	const val = (id: CfgId, i: number) => {
 		const s = SER[id]!;
-		const first=s.find(Number.isFinite)!;
-		return ui.histMode === 'ratio' ? s[i] : isCov ? (s[i] - first) / viewData.history[ui.machine].workloads.length : (historyComparison(ui.scope,id,M.key,s.findIndex(Number.isFinite),i)?.ratio??NaN)-1;
+		const firstIdx = firstCompleteIndex(id, s);
+		const first = firstIdx >= 0 ? s[firstIdx] : NaN;
+		return ui.histMode === 'ratio' ? s[i] : isCov ? (s[i] - first) / viewData.history[ui.machine].workloads.length : (historyComparison(ui.scope,id,M.key,firstIdx,i)?.ratio??NaN)-1;
 	};
 	const plotC = $derived(CFG.filter((c) => !ui.scope.hide[c.id] && SER[c.id]));
 	const fmtV = (v: number) => (isCov ? n0(v) : fmtU(v, M.u));
