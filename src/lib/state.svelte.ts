@@ -6,7 +6,7 @@ import {engineOrder} from './engine-order.svelte';
 // runtimes) persist across pages; page keys reset to their defaults when a
 // URL omits them, so any view can be shared by copying the address bar.
 import { featureSupport, type WasmSpec } from './feature-support.svelte';
-import { CFG, execOf, langOf, type Exec } from './data/runtimes';
+import { CFG, execOf, platformOf, type Exec } from './data/runtimes';
 import { viewData } from './view-data';
 import { comparisonBaseline } from './comparison-baseline';
 const defaultConfig=CFG.find(c=>viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id])?.id||'A';
@@ -109,7 +109,7 @@ const FIELDS = {
 	snap: { codec: str('snap', 's1', ['s1', 's2']), routes: '*' },
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
-	lang: { codec: str('lang', 'all'), routes: '*' },
+	lang: { codec: str('platform', 'all'), routes: '*' },
 	wasmSpec: { codec: str<WasmSpec>('spec', 'all', ['all', '1.0', '2.0', '3.0']), routes: '*' },
 	reqFeatures: {
 		codec: {
@@ -197,7 +197,7 @@ class UiState {
 	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average));
 	baseHide: Partial<Record<CfgId,boolean>> = $derived({
 		...this.hide,
-		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && langOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))
+		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && platformOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))
 	});
 	filterMatches = $derived(filterRuntimes(
 		this.filterRows.filter(c => !this.baseHide[c.id as CfgId] && !!viewData.hosts[this.machine].configurations[c.id as CfgId]),

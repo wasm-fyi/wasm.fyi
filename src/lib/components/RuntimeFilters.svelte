@@ -6,7 +6,7 @@
 	import { onDestroy } from 'svelte';
 	import { ui } from '$lib/state.svelte';
 	import { featureSupport, type WasmSpec } from '$lib/feature-support.svelte';
-	import { CFG, execOf, langOf, type Exec } from '$lib/data/runtimes';
+	import { CFG, PLATFORM_ORDER, execOf, platformOf, type Exec } from '$lib/data/runtimes';
 	import type { CfgId } from '$lib/data/types';
 	import { viewData } from '$lib/view-data';
 	import { type FilterMetric, type RuntimeFilterRule } from '$lib/runtime-filters';
@@ -56,8 +56,8 @@
 	});
 	const langs = $derived.by(() => {
 		const counts = new Map<string, number>();
-		for (const c of onMachine) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
-		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+		for (const c of onMachine) counts.set(platformOf(c), (counts.get(platformOf(c)) ?? 0) + 1);
+		return PLATFORM_ORDER.filter((p) => counts.has(p)).map((p): [string, number] => [p, counts.get(p)!]);
 	});
 
 	const why = $derived(exclusions(onMachine.map((c) => c.id)));
@@ -128,8 +128,8 @@
 
 		{#if langs.length > 1}
 			<section>
-				<h3>Written in</h3>
-				<div class="chips" role="group" aria-label="Implementation language">
+				<h3>Platform</h3>
+				<div class="chips" role="group" aria-label="Runtime platform">
 					<button class="chip" aria-pressed={ui.lang === 'all'} onclick={() => (ui.lang = 'all')}>Any</button>
 					{#each langs as [l, n] (l)}
 						<button class="chip" aria-pressed={ui.lang === l} onclick={() => (ui.lang = ui.lang === l ? 'all' : l)}>{l}<span class="n">{n}</span></button>

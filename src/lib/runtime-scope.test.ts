@@ -27,7 +27,8 @@ vi.mock('./state.svelte', () => ({ ui: state }));
 vi.mock('./data/runtimes', () => ({
 	CFG: cfgs,
 	execOf: (c: { interp?: boolean }) => (c.interp ? 'interpreter' : 'compiler'),
-	langOf: () => 'Rust'
+	langOf: () => 'Rust',
+	platformOf: () => 'Systems'
 }));
 
 import { selectExec, toggleRuntime } from './runtime-scope';

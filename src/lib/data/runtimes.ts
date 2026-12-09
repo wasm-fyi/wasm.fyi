@@ -144,9 +144,22 @@ export type Exec = 'all' | 'compiler' | 'interpreter';
 export const execOf = (c: Cfg): Exclude<Exec, 'all'> =>
 	c.interp || /interp/i.test(c.label ?? c.be) || (!(c.label ?? c.be) && runtimeRegistry.find((r) => r.id === c.rt)?.exec.join() === 'Interpreter') ? 'interpreter' : 'compiler';
 
-/** Implementation language of a runtime, for the scope filter. C and C++ form one group. */
+/** Implementation language of a runtime, for profile cards. C and C++ form one group. */
 const EXTRA_LANG: Record<string, string> = { submilli: 'Rust', endive: 'Java', chasm: 'Kotlin', wazy: 'Go', wizard: 'Virgil', graalwasm: 'Java', zwasm: 'Zig' };
 export const langOf = (c: Pick<Cfg, 'rt'>): string => {
 	const lang = runtimeRegistry.find((r) => r.id === c.rt)?.lang ?? EXTRA_LANG[c.rt] ?? 'Other';
 	return /^C(\+\+)?(\s*\/\s*C(\+\+)?)?$/.test(lang.replace(/\s+/g, '')) ? 'C/C++' : lang;
+};
+
+/** Ecosystem/platform bucket of a runtime, for the scope filter. */
+export const PLATFORM_ORDER = ['Web', 'Systems', 'Go', 'JVM'] as const;
+const WEB_RUNTIMES = new Set(['v8', 'spidermonkey', 'jsc', 'javascriptcore', 'libwasm']);
+const GO_RUNTIMES = new Set(['wago', 'wazero', 'wazy', 'wasm2go']);
+const JVM_RUNTIMES = new Set(['graalwasm', 'chicory', 'endive', 'chasm']);
+export const platformOf = (c: Pick<Cfg, 'rt'>): string => {
+	const k = c.rt.toLowerCase().replace(/\s+/g, '');
+	if (WEB_RUNTIMES.has(k) || WEB_RUNTIMES.has(k.split('-')[0])) return 'Web';
+	if (GO_RUNTIMES.has(k) || GO_RUNTIMES.has(k.split('-')[0])) return 'Go';
+	if (JVM_RUNTIMES.has(k) || JVM_RUNTIMES.has(k.split('-')[0])) return 'JVM';
+	return 'Systems';
 };

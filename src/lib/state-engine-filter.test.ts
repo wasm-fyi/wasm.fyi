@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 vi.mock('./view-data',()=>({viewData:{hosts:{m1:{configurations:{G:{}}},m2:{configurations:{}}},history:{}}}));
-vi.mock('./data/runtimes',()=>({CFG:[{id:'G',rt:'wago'}],execOf:()=> 'compiler',langOf:()=> 'Go'}));
+vi.mock('./data/runtimes',()=>({CFG:[{id:'G',rt:'wago'}],execOf:()=> 'compiler',langOf:()=> 'Go',platformOf:()=> 'Go'}));
 vi.mock('./data/snapshot',()=>({SNAPS:[]}));
 vi.mock('./api/view.svelte',()=>({datasetView:{revision:''}}));
 import {ui} from './state.svelte';
