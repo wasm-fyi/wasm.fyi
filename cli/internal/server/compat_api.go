@@ -181,24 +181,47 @@ func (s *Server) handleCompatSummary(w http.ResponseWriter, r *http.Request) {
 		AllTimingSamples    int    `json:"allTimingSamples"`
 	}
 
+	reportTimingSamples := func(rep *runner.EngineReport) int {
+		n := 0
+		for _, wr := range rep.Results {
+			if wr.Steady != nil {
+				n += wr.Steady.SteadyN
+			}
+			if wr.Compile != nil {
+				n += wr.Compile.Launches
+			}
+		}
+		return n
+	}
+
 	plats := make([]platSummary, 0, len(mids))
 	for _, mid := range mids {
 		mi := ds.Machines[mid]
 		reps := s.selectPreferredReports(ds.Latest[mid])
 		latestCap := ""
-		rows, samples := 0, 0
+		rows, latestSamples, allSamples := 0, 0, 0
+		seen := make(map[string]bool)
 		for _, rep := range reps {
 			if rep.GeneratedAt > latestCap {
 				latestCap = rep.GeneratedAt
 			}
-			for _, wr := range rep.Results {
-				rows += 4
-				if wr.Steady != nil {
-					samples += wr.Steady.SteadyN
+			rows += len(rep.Results) * 4
+			n := reportTimingSamples(rep)
+			latestSamples += n
+			key := rep.Engine.ID + "|" + rep.Engine.Backend + "|" + rep.Engine.Version + "|" + rep.GeneratedAt
+			if !seen[key] {
+				seen[key] = true
+				allSamples += n
+			}
+		}
+		for _, byEng := range ds.History[mid] {
+			for _, rep := range byEng {
+				key := rep.Engine.ID + "|" + rep.Engine.Backend + "|" + rep.Engine.Version + "|" + rep.GeneratedAt
+				if seen[key] {
+					continue
 				}
-				if wr.Compile != nil {
-					samples += wr.Compile.Launches
-				}
+				seen[key] = true
+				allSamples += reportTimingSamples(rep)
 			}
 		}
 		if latestCap == "" {
@@ -217,8 +240,8 @@ func (s *Server) handleCompatSummary(w http.ResponseWriter, r *http.Request) {
 			LatestRevision:      rev,
 			HistoryRevision:     rev,
 			LatestRows:          rows,
-			LatestTimingSamples: samples,
-			AllTimingSamples:    samples,
+			LatestTimingSamples: latestSamples,
+			AllTimingSamples:    allSamples,
 		})
 	}
 
