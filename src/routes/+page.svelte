@@ -21,7 +21,7 @@
 	const machine = $derived(data.home?.machines[ui.machine]);
 	const ranked = $derived(machine?.metrics[sortBy].rows ?? []);
 	const rankedCount = $derived(machine?.metrics[sortBy].total ?? 0);
-	const benchHref = $derived(siteHref(href('/benchmarks', { metric: sortBy === 'e2e' ? 'steady' : sortBy })));
+	const benchHref = $derived(siteHref(sortBy === 'calls' ? href('/benchmarks', { view: 'calls' }) : href('/benchmarks', { metric: sortBy === 'e2e' ? 'steady' : sortBy })));
 	// Times and memory span orders of magnitude, so bars grow with log2(value / best):
 	// the best gets the shortest bar and each doubling adds the same length.
 	const logBar = (values: number[]) => {
