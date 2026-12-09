@@ -98,7 +98,7 @@
 		const applyTheme = (theme: 'light' | 'dark') => {
 			ui.theme = theme;
 			document.documentElement.dataset.theme = theme;
-			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f6f4' : '#0d0e10');
+			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f6f4' : '#000000');
 		};
 		const followDeviceTheme = () => {
 			if (!document.documentElement.dataset.themePreference) applyTheme(deviceTheme.matches ? 'dark' : 'light');

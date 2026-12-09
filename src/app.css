@@ -18,15 +18,15 @@
 }
 /* Design tokens — dark is the default theme. */
 :root {
-	--bg: #0d0e10;
-	--bg2: #131518;
-	--bg3: #1a1d21;
-	--line: #23272c;
-	--line2: #31363c;
+	--bg: #000000;
+	--bg2: #0a0a0b;
+	--bg3: #121315;
+	--line: #1c1e22;
+	--line2: #2a2d33;
 	--fg: #e4e6e9;
 	--fg2: #a6acb4;
 	--fg3: #7d848d;
-	--hover: #1c1f24;
+	--hover: #141518;
 	--rt-wasmtime: oklch(0.72 0.13 255);
 	--rt-wasmer: oklch(0.79 0.13 75);
 	--rt-wazero: oklch(0.72 0.14 305);

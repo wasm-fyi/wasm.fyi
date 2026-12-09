@@ -10,7 +10,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { OG_HEIGHT, OG_WIDTH, ogCard, type OgCard, type OgSlug } from '$lib/og';
 
 // Dark theme tokens from app.css (runtime and status colors converted from oklch).
-const C = { bg: '#0d0e10', bg2: '#131518', line: '#23272c', fg: '#e4e6e9', fg2: '#a6acb4', fg3: '#7d848d' };
+const C = { bg: '#000000', bg2: '#0a0a0b', line: '#1c1e22', fg: '#e4e6e9', fg2: '#a6acb4', fg3: '#7d848d' };
 const RUNTIMES = ['#6aa7f4', '#ebae51', '#b98cea', '#4dcbc4', '#e881b4'];
 const PASS = '#4fc27a';
 const WARN = '#eba24e';

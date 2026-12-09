@@ -49,7 +49,7 @@ export function animateFavicon(): () => void {
 		const key = state.join();
 		if (key === last) return; // only push a new icon when a dot changes
 		last = key;
-		g.fillStyle = '#0d0e10';
+		g.fillStyle = '#000000';
 		g.fillRect(0, 0, SIZE, SIZE);
 		g.fillStyle = '#e4e6e9';
 		for (let c = 0; c < 8; c++)

@@ -85,7 +85,7 @@
 		ui.theme = ui.theme === 'dark' ? 'light' : 'dark';
 		document.documentElement.dataset.theme = ui.theme;
 		document.documentElement.dataset.themePreference = ui.theme;
-		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ui.theme === 'light' ? '#f6f6f4' : '#0d0e10');
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ui.theme === 'light' ? '#f6f6f4' : '#000000');
 		try {
 			localStorage.setItem('theme', ui.theme);
 		} catch {}

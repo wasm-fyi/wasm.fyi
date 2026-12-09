@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#0d0e10" />
+		<meta name="theme-color" content="#000000" />
 		<link rel="icon" href="%sveltekit.assets%/brand/favicon-dots.svg" type="image/svg+xml" />
 		<link rel="icon" href="%sveltekit.assets%/brand/favicon-32.png" type="image/png" sizes="32x32" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/brand/favicon-180.png" sizes="180x180" />
@@ -15,7 +15,7 @@
 			var theme = manualTheme ? savedTheme : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 			document.documentElement.dataset.theme = theme;
 			if (manualTheme) document.documentElement.dataset.themePreference = theme;
-			document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f6f6f4' : '#0d0e10';
+			document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f6f6f4' : '#000000';
 		</script>
 		%sveltekit.head%
 	</head>
