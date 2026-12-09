@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { lazyTipJson, splitAction, type TipCard } from '$lib/tip';
+	import { pageZoom } from '$lib/zoom';
 	import Swatch from './Swatch.svelte';
 
 	// One delegated tooltip for the whole app: any element with `data-tip`
@@ -39,8 +40,10 @@
 			// clamp so the whole box stays inside the viewport either way.
 			if (L + r.width > innerWidth - 8) L = x - r.width - 14;
 			if (T + r.height > innerHeight - 8) T = y - r.height - 12;
-			el.style.left = Math.max(8, Math.min(L, innerWidth - r.width - 8)) + 'px';
-			el.style.top = Math.max(8, Math.min(T, innerHeight - r.height - 8)) + 'px';
+			// Positions above are in screen px; style lengths are scaled by the page zoom.
+			const z = pageZoom();
+			el.style.left = Math.max(8, Math.min(L, innerWidth - r.width - 8)) / z + 'px';
+			el.style.top = Math.max(8, Math.min(T, innerHeight - r.height - 8)) / z + 'px';
 		};
 		const show = (target: Element, x: number, y: number) => {
  clearTimeout(hideTimer);
@@ -218,9 +221,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 5px;
-		min-width: min(160px, calc(100vw - 16px));
-		max-width: min(320px, calc(100vw - 16px));
-		max-height: calc(100vh - 16px);
+		min-width: min(160px, calc(calc(100vw / var(--zoom, 1)) - 16px));
+		max-width: min(320px, calc(calc(100vw / var(--zoom, 1)) - 16px));
+		max-height: calc(calc(100vh / var(--zoom, 1)) - 16px);
 		overflow: hidden;
 		overflow-wrap: anywhere;
 		padding: 8px 10px;

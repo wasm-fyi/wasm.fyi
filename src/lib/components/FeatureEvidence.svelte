@@ -50,7 +50,7 @@
 </dialog>
 
 <style>
-  dialog { box-sizing:border-box;margin:auto;width:min(650px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line2);padding:18px;box-shadow:var(--shadow-float); }
+  dialog { box-sizing:border-box;margin:auto;width:min(650px,calc(calc(100vw / var(--zoom, 1)) - 32px));max-height:calc(85dvh / var(--zoom, 1));overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line2);padding:18px;box-shadow:var(--shadow-float); }
   dialog::backdrop { background:rgb(0 0 0 / .55); }
   header,.backend { display:flex;justify-content:space-between;gap:16px;align-items:baseline; }
   h2 { margin:0;font-size:16px; }

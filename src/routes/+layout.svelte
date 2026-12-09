@@ -214,8 +214,8 @@
   .skip-link { position:fixed;top:8px;left:20px;z-index:10000;padding:8px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--line2);transform:translateY(-200%); }
   .skip-link:focus { transform:translateY(0); }
 	.frame {
-		min-height: 100vh;
-		min-height: 100dvh;
+		min-height: calc(100vh / var(--zoom, 1));
+		min-height: calc(100dvh / var(--zoom, 1));
 		display: flex;
 		flex-direction: column;
 	}

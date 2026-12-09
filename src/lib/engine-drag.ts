@@ -4,6 +4,7 @@
 import { CFG } from './data/runtimes';
 import { ui } from './state.svelte';
 import { moveEngine } from './engine-order.svelte';
+import { pageZoom } from './zoom';
 
 export type EngineDragOptions = { id: string; group: string; axis?: 'x' | 'y' };
 
@@ -65,7 +66,8 @@ export function engineDrag(node: HTMLElement, options: EngineDragOptions) {
 		ghost.removeAttribute('data-engine');
 		ghost.removeAttribute('data-engine-group');
 		ghost.classList.add('engine-ghost');
-		Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px` });
+		const z = pageZoom();
+		Object.assign(ghost.style, { width: `${r.width / z}px`, height: `${r.height / z}px` });
 		document.body.appendChild(ghost);
 		node.classList.add('engine-dragging');
 		document.documentElement.classList.add('engine-drag-active');
@@ -73,7 +75,9 @@ export function engineDrag(node: HTMLElement, options: EngineDragOptions) {
 		place(e);
 	}
 	function place(e: PointerEvent) {
-		if (ghost) ghost.style.transform = `translate(${e.clientX - offX}px, ${e.clientY - offY}px) rotate(-1.5deg)`;
+		if (!ghost) return;
+		const z = pageZoom();
+		ghost.style.transform = `translate(${(e.clientX - offX) / z}px, ${(e.clientY - offY) / z}px) rotate(-1.5deg)`;
 	}
 	function move(e: PointerEvent) {
 		if (!active) {

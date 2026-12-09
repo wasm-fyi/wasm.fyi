@@ -1,3 +1,4 @@
+import { pageZoom } from './zoom';
 /** Keep only nearby rows mounted, preserving measured row heights for scrolling. */
 export function tableRange(heights: readonly number[], offset: number, viewport: number, overscan = 4) {
  const ends=[0];for(const height of heights)ends.push(ends.at(-1)!+height);
@@ -25,8 +26,10 @@ export class TableWindow {
  private update(){
   const rect=this.node?.getBoundingClientRect();
   // Desktop uses the table's scrollport; mobile allows the page to scroll.
-  const offset=this.node?(this.node.scrollTop+Math.max(0,-rect!.top)):0;
-  const viewport=rect?Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(0,rect.top)):600;
+  // Rects are screen px; scrollTop and row heights are CSS px (scaled by the page zoom).
+  const z=pageZoom();
+  const offset=this.node?(this.node.scrollTop+Math.max(0,-rect!.top)/z):0;
+  const viewport=rect?Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(0,rect.top))/z:600;
   const next=tableRange(this.keys.map(key=>this.heights.get(key)??36),offset,viewport);
   const prev=this.range;
   if(next.start!==prev.start||next.end!==prev.end||next.top!==prev.top||next.bottom!==prev.bottom)this.range=next;

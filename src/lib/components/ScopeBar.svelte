@@ -549,7 +549,7 @@
 		top: calc(100% + 6px);
 		z-index: 30;
 		width: 300px;
-		max-height: 70vh;
+		max-height: calc(70vh / var(--zoom, 1));
 		overflow: auto;
 		background: var(--bg2);
 		border: 1px solid var(--line2);
@@ -626,8 +626,8 @@
 		position: fixed;
 		z-index: 40;
 		inset: 0 0 0 auto;
-		width: min(440px, 100vw);
-		height: 100dvh;
+		width: min(440px, calc(100vw / var(--zoom, 1)));
+		height: calc(100dvh / var(--zoom, 1));
 		background: var(--bg2);
 		border-left: 1px solid var(--line);
 		box-shadow: -16px 0 40px rgb(0 0 0 / 0.3);
@@ -751,7 +751,7 @@
 			bottom: 0;
 			top: auto;
 			width: auto;
-			max-height: 80dvh;
+			max-height: calc(80dvh / var(--zoom, 1));
 			padding: 18px max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 			border-width: 1px 0 0;
 			animation: sheet 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;

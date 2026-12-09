@@ -1,3 +1,5 @@
+import { pageZoom } from './zoom';
+
 // Keeps a scroll-box table's sticky header visible while the *page* scrolls past the table.
 // The header is sticky inside its own scroll container, so on its own it only sticks while that
 // box scrolls. This offsets it (via --head-top) by however far the box's top has gone under the
@@ -10,7 +12,9 @@ export function pinHead(node: HTMLElement) {
 		const barBottom = bar && getComputedStyle(bar).position === 'sticky' ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
 		const head = node.querySelector('thead')?.getBoundingClientRect().height ?? 0;
 		const top = node.getBoundingClientRect().top;
-		const offset = Math.max(0, Math.min(barBottom - top, node.clientHeight - head));
+		// Rects are screen px; clientHeight and the written offset are CSS px (scaled by the page zoom).
+		const z = pageZoom();
+		const offset = Math.max(0, Math.min((barBottom - top) / z, node.clientHeight - head / z));
 		node.style.setProperty('--head-top', `${Math.round(offset)}px`);
 	}
 	const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };

@@ -466,7 +466,7 @@
 		display: inline-block;
 	}
 	.scroll {
-		max-height: 68vh;
+		max-height: calc(68vh / var(--zoom, 1));
 	}
 	.wl-table {
 		min-width: 980px;

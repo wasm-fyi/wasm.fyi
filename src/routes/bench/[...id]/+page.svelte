@@ -374,7 +374,7 @@
 		justify-content: space-between;
 	}
 	h1 {
-		font-size: clamp(22px, 3vw, 30px);
+		font-size: clamp(22px, calc(3vw / var(--zoom, 1)), 30px);
 		font-weight: 500;
 		letter-spacing: -0.01em;
 		word-break: break-word;

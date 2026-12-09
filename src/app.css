@@ -80,6 +80,44 @@
 	color-scheme: light;
 }
 
+/* Large displays: every size on the site is in px, so on 1440p/4K screens the
+   column and its 13px text read as a small strip. Scale the whole page in steps.
+   --zoom mirrors the applied zoom so viewport units (vw/vh), which zoom also
+   scales, can be divided back out; JS reads it through pageZoom() in $lib/zoom. */
+:root {
+	--zoom: 1;
+}
+@supports (zoom: 1) {
+	@media (min-width: 1800px) {
+		:root {
+			--zoom: 1.1;
+		}
+	}
+	@media (min-width: 2200px) {
+		:root {
+			--zoom: 1.25;
+		}
+	}
+	@media (min-width: 2500px) {
+		:root {
+			--zoom: 1.4;
+		}
+	}
+	@media (min-width: 3000px) {
+		:root {
+			--zoom: 1.6;
+		}
+	}
+	@media (min-width: 3600px) {
+		:root {
+			--zoom: 1.9;
+		}
+	}
+	html {
+		zoom: var(--zoom);
+	}
+}
+
 /* Base */
 html,
 body {
@@ -480,7 +518,7 @@ td > .cellbtn::after {
 	/* The sticky first column of a matrix may take at most ~40% of the phone. */
 	table.mx .stick {
 		min-width: 0 !important;
-		max-width: 42vw;
+		max-width: calc(42vw / var(--zoom, 1));
 		box-sizing: border-box;
 		white-space: normal;
 		overflow-wrap: break-word;
@@ -623,7 +661,7 @@ li[data-drop='after'] {
 		left: 0;
 		z-index: 1;
 		background: var(--bg2);
-		max-width: 46vw;
+		max-width: calc(46vw / var(--zoom, 1));
 		box-shadow: 1px 0 0 var(--line2), 6px 0 8px -6px rgba(0, 0, 0, 0.3);
 	}
 }

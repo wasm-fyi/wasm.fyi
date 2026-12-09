@@ -110,7 +110,7 @@
 		gap: 10px;
 	}
 	.scene {
-		width: min(360px, 88vw);
+		width: min(360px, calc(88vw / var(--zoom, 1)));
 		height: auto;
 		overflow: visible;
 	}
