@@ -3,6 +3,8 @@
 // The correction is applied through the CSS `translate` property, so it
 // composes with whatever `left`/`transform` the component sets. Pass a value
 // that changes whenever the tooltip moves or its content changes.
+import { pageZoom } from './zoom';
+
 const MARGIN = 8;
 
 function bounds(node: HTMLElement) {
@@ -30,7 +32,9 @@ function fit(node: HTMLElement) {
 	const { l, t, r, b } = bounds(node);
 	const dx = shift(rect.left, rect.right, l, r);
 	const dy = shift(rect.top, rect.bottom, t, b);
-	if (dx || dy) node.style.translate = `${dx}px ${dy}px`;
+	// dx/dy are screen px; the translate is scaled by the page zoom.
+	const z = pageZoom();
+	if (dx || dy) node.style.translate = `${dx / z}px ${dy / z}px`;
 }
 
 export function onscreen(node: HTMLElement, _key?: unknown) {

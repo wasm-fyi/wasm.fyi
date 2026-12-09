@@ -653,8 +653,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		position: absolute;
 		top: 12%;
 		padding: 8px 10px;
-		min-width: min(320px, calc(100vw - 16px));
-		max-width: calc(100vw - 16px);
+		min-width: min(320px, calc(calc(100vw / var(--zoom, 1)) - 16px));
+		max-width: calc(calc(100vw / var(--zoom, 1)) - 16px);
 		/* Click-through, so hovering and range selection keep tracking the chart underneath. */
 		pointer-events: none;
 		overflow-wrap: anywhere;

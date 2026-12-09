@@ -1422,7 +1422,7 @@
 		right: 0;
 		bottom: 0;
 		width: 460px;
-		max-width: 100vw;
+		max-width: calc(100vw / var(--zoom, 1));
 		box-sizing: border-box;
 		background: var(--bg2);
 		border-left: 1px solid var(--line2);
@@ -1444,7 +1444,7 @@
 	}
 	@media (max-width: 720px) {
 		.drawer {
-			width: 100vw;
+			width: calc(100vw / var(--zoom, 1));
 			border-left: 0;
 		}
 		.top {

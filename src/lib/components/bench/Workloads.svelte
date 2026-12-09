@@ -326,7 +326,7 @@
 		padding-left: 10px;
 	}
 	.scroll {
-		max-height: 68vh;
+		max-height: calc(68vh / var(--zoom, 1));
 	}
 	.wl-table {
 		--wl-w: 280px;

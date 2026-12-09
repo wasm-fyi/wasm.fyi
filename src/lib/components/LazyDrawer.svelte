@@ -25,6 +25,6 @@
  </div>
 {/if}
 <style>
- .pending{position:fixed;z-index:90;inset:0 0 0 auto;width:min(600px,100vw);padding:24px;background:var(--bg);border-left:1px solid var(--line)}
+ .pending{position:fixed;z-index:90;inset:0 0 0 auto;width:min(600px,calc(100vw / var(--zoom, 1)));padding:24px;background:var(--bg);border-left:1px solid var(--line)}
  p{margin-top:24px;color:var(--fg3)}
 </style>

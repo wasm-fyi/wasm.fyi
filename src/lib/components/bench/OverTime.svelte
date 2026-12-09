@@ -389,8 +389,8 @@ import MarkerKey from '../MarkerKey.svelte';
 		flex-direction: column;
 		gap: 3px;
 		width: max-content;
-		min-width: min(150px, calc(100vw - 16px));
-		max-width: calc(100vw - 16px);
+		min-width: min(150px, calc(calc(100vw / var(--zoom, 1)) - 16px));
+		max-width: calc(calc(100vw / var(--zoom, 1)) - 16px);
 		overflow-wrap: anywhere;
 	}
 	.tip-top {

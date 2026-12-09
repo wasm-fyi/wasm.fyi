@@ -281,7 +281,7 @@
 
 <style>
 	.scene {
-		width: min(400px, 92vw);
+		width: min(400px, calc(92vw / var(--zoom, 1)));
 		height: auto;
 		overflow: visible;
 	}
