@@ -73,3 +73,21 @@ func TestCategoryWeightedGeomeanAndRankIntervals(t *testing.T) {
 		t.Fatalf("expected slow rank 3-3, got %+v", ranks["slow"])
 	}
 }
+
+func TestFilterOutliersAndRelativeCI(t *testing.T) {
+	// One extreme OS spike (9999) among clean ~100ms samples should be trimmed.
+	samples := []float64{100, 101, 99, 102, 100, 98, 101, 9999}
+	kept, dropped := FilterOutliers(samples)
+	if dropped != 1 || len(kept) != 7 {
+		t.Fatalf("expected 1 outlier dropped (len 7), got dropped=%d len=%d", dropped, len(kept))
+	}
+
+	s := SummarizeScalarsWithOptions(samples, true)
+	if s.OutliersRemoved != 1 {
+		t.Fatalf("expected OutliersRemoved=1, got %d", s.OutliersRemoved)
+	}
+	rel := RelativeCIHalfWidth(s.CI95, s.Median)
+	if rel > 0.05 {
+		t.Fatalf("expected tight relative CI half-width <= 5%% after outlier trim, got %.4f", rel)
+	}
+}

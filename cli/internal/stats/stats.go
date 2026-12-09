@@ -30,10 +30,72 @@ type CellSummary struct {
 	CI95        [2]float64  `json:"ci95"`
 	CV          float64     `json:"cv"`
 	Unstable    bool        `json:"unstable,omitempty"`
-	Launches    int         `json:"launches"`
-	SteadyN     int         `json:"n"`
-	Warmup      WarmupClass `json:"warmup,omitempty"`
-	WarmupIndex int         `json:"warmup_idx,omitempty"`
+	Launches        int         `json:"launches"`
+	SteadyN         int         `json:"n"`
+	OutliersRemoved int         `json:"outliers_removed,omitempty"`
+	Warmup          WarmupClass `json:"warmup,omitempty"`
+	WarmupIndex     int         `json:"warmup_idx,omitempty"`
+}
+
+// FilterOutliers removes extreme jitter spikes outside the Tukey 1.5*IQR fence
+// ([Q1 - 1.5*IQR, Q3 + 1.5*IQR]). Requires at least 5 samples and positive IQR,
+// and caps removal at 25% of samples (always preserving at least 3 samples) so
+// legitimate heavy-tailed or bimodal distributions are never distorted.
+func FilterOutliers(xs []float64) ([]float64, int) {
+	n := len(xs)
+	if n < 5 {
+		cp := make([]float64, n)
+		copy(cp, xs)
+		return cp, 0
+	}
+	sorted := make([]float64, n)
+	copy(sorted, xs)
+	sort.Float64s(sorted)
+
+	q1 := Quantile(sorted, 0.25)
+	q3 := Quantile(sorted, 0.75)
+	iqr := q3 - q1
+	if iqr <= 0 {
+		cp := make([]float64, n)
+		copy(cp, xs)
+		return cp, 0
+	}
+
+	lo := q1 - 1.5*iqr
+	hi := q3 + 1.5*iqr
+	maxDrop := n / 4
+	if n-maxDrop < 3 {
+		maxDrop = n - 3
+	}
+
+	var kept []float64
+	dropped := 0
+	for _, v := range xs {
+		if v < lo || v > hi {
+			dropped++
+		} else {
+			kept = append(kept, v)
+		}
+	}
+	if dropped == 0 || dropped > maxDrop || len(kept) < 3 {
+		cp := make([]float64, n)
+		copy(cp, xs)
+		return cp, 0
+	}
+	return kept, dropped
+}
+
+// RelativeCIHalfWidth returns the ± relative half-width of a 95% confidence interval
+// around the median: ((ci[1] - ci[0]) / 2) / median.
+func RelativeCIHalfWidth(ci [2]float64, med float64) float64 {
+	if med <= 0 {
+		return math.Inf(1)
+	}
+	half := (ci[1] - ci[0]) / 2.0
+	if half < 0 {
+		half = 0
+	}
+	return half / med
 }
 
 // UnstableCVThreshold flags cells whose steady-state CV exceeds 15% so they are
@@ -98,10 +160,17 @@ func MeanStd(xs []float64) (mean, std float64) {
 	return mean, std
 }
 
-// SummarizeLaunches computes the full statistical summary from multi-launch raw samples.
+// SummarizeLaunches computes the full statistical summary from multi-launch raw samples
+// with Tukey IQR outlier trimming enabled.
+func SummarizeLaunches(launches [][]float64, detectWarmup bool) CellSummary {
+	return SummarizeLaunchesWithOptions(launches, detectWarmup, true)
+}
+
+// SummarizeLaunchesWithOptions computes the full statistical summary from multi-launch raw samples.
 // Each element of launches is the ordered slice of timed iterations from one fresh process launch.
 // If detectWarmup is true, steady-state detection (Barrett et al.) trims warmup iterations per launch.
-func SummarizeLaunches(launches [][]float64, detectWarmup bool) CellSummary {
+// If trimOutliers is true, extreme jitter spikes outside the Tukey 1.5*IQR fence are excluded from summary stats.
+func SummarizeLaunchesWithOptions(launches [][]float64, detectWarmup, trimOutliers bool) CellSummary {
 	if len(launches) == 0 {
 		return CellSummary{}
 	}
@@ -110,6 +179,7 @@ func SummarizeLaunches(launches [][]float64, detectWarmup bool) CellSummary {
 	var allSteady []float64
 	classCounts := map[WarmupClass]int{}
 	warmupSum := 0
+	outliersRemoved := 0
 
 	for _, run := range launches {
 		if len(run) == 0 {
@@ -128,12 +198,30 @@ func SummarizeLaunches(launches [][]float64, detectWarmup bool) CellSummary {
 			start = len(run) - 1
 		}
 		steady := run[start:]
+		if trimOutliers && len(steady) >= 5 {
+			filtered, dropped := FilterOutliers(steady)
+			steady = filtered
+			outliersRemoved += dropped
+		}
 		steadyLaunches = append(steadyLaunches, steady)
 		allSteady = append(allSteady, steady...)
 	}
 
 	if len(allSteady) == 0 {
 		return CellSummary{}
+	}
+
+	// For scalar-per-launch series (each launch has 1 sample), filter across launches.
+	if trimOutliers && len(allSteady) == len(steadyLaunches) && len(allSteady) >= 5 {
+		filtered, dropped := FilterOutliers(allSteady)
+		if dropped > 0 {
+			outliersRemoved += dropped
+			allSteady = filtered
+			steadyLaunches = make([][]float64, len(filtered))
+			for i, v := range filtered {
+				steadyLaunches[i] = []float64{v}
+			}
+		}
 	}
 
 	sorted := make([]float64, len(allSteady))
@@ -160,27 +248,33 @@ func SummarizeLaunches(launches [][]float64, detectWarmup bool) CellSummary {
 	}
 
 	return CellSummary{
-		Median:      round2(med),
-		Min:         round2(minVal),
-		IQR:         round2(iqr),
-		P95:         round2(p95),
-		CI95:        [2]float64{round2(ci[0]), round2(ci[1])},
-		CV:          round4(cv),
-		Unstable:    unstable,
-		Launches:    len(steadyLaunches),
-		SteadyN:     len(allSteady),
-		Warmup:      warmupCls,
-		WarmupIndex: avgWarmup,
+		Median:          round2(med),
+		Min:             round2(minVal),
+		IQR:             round2(iqr),
+		P95:             round2(p95),
+		CI95:            [2]float64{round2(ci[0]), round2(ci[1])},
+		CV:              round4(cv),
+		Unstable:        unstable,
+		Launches:        len(steadyLaunches),
+		SteadyN:         len(allSteady),
+		OutliersRemoved: outliersRemoved,
+		Warmup:          warmupCls,
+		WarmupIndex:     avgWarmup,
 	}
 }
 
 // SummarizeScalars summarizes one scalar value per fresh launch (e.g. cold compile, instantiate, first call, e2e).
 func SummarizeScalars(values []float64) CellSummary {
+	return SummarizeScalarsWithOptions(values, true)
+}
+
+// SummarizeScalarsWithOptions summarizes one scalar value per fresh launch with configurable outlier trimming.
+func SummarizeScalarsWithOptions(values []float64, trimOutliers bool) CellSummary {
 	launches := make([][]float64, 0, len(values))
 	for _, v := range values {
 		launches = append(launches, []float64{v})
 	}
-	s := SummarizeLaunches(launches, false)
+	s := SummarizeLaunchesWithOptions(launches, false, trimOutliers)
 	s.Warmup = ""
 	return s
 }

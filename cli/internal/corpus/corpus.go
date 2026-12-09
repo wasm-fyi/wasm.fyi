@@ -55,6 +55,35 @@ type Manifest struct {
 	SHA256       string     `json:"-"`
 }
 
+// EnsureManifest downloads corpora/manifest.json from origin if it does not exist locally.
+func EnsureManifest(corporaRoot, origin string) error {
+	p := filepath.Join(corporaRoot, "manifest.json")
+	if _, err := os.Stat(p); err == nil {
+		return nil
+	}
+	if origin == "" {
+		origin = "https://wasm.fyi"
+	}
+	url := strings.TrimRight(origin, "/") + "/corpora/manifest.json"
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("fetch %s: HTTP %d", url, resp.StatusCode)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(corporaRoot, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(p, body, 0o644)
+}
+
 // Load reads corpora/manifest.json from corporaRoot.
 func Load(corporaRoot string) (*Manifest, error) {
 	p := filepath.Join(corporaRoot, "manifest.json")

@@ -803,25 +803,43 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 		reps := s.selectPreferredReports(byDate[d])
 		lanes := []map[string]any{}
 		for uiEng, rep := range reps {
-			var vals []float64
-			for _, wr := range rep.Results {
-				if wr.Status != "ok" || !wr.ChecksumOK {
-					continue
+			var (
+				val       any
+				count     int
+				reference int
+			)
+			if metric == "cov" {
+				passed := 0
+				for _, wr := range rep.Results {
+					if wr.Status == "ok" && wr.ChecksumOK {
+						passed++
+					}
 				}
-				v, _ := data.ExtractMetric(wr, mapUIMetric(metric))
-				if v > 0 {
-					vals = append(vals, v)
+				val = passed
+				count = passed
+				reference = len(rep.Results)
+			} else {
+				var vals []float64
+				for _, wr := range rep.Results {
+					if wr.Status != "ok" || !wr.ChecksumOK {
+						continue
+					}
+					v, _ := data.ExtractMetric(wr, mapUIMetric(metric))
+					if v > 0 {
+						vals = append(vals, v)
+					}
 				}
-			}
-			var gm any = nil
-			if g, ok := geomeanRaw(vals); ok {
-				gm = g
+				if g, ok := geomeanRaw(vals); ok {
+					val = g
+				}
+				count = len(vals)
+				reference = len(vals)
 			}
 			lanes = append(lanes, map[string]any{
 				"engine":        uiEng,
-				"value":         gm,
-				"count":         len(vals),
-				"reference":     len(vals),
+				"value":         val,
+				"count":         count,
+				"reference":     reference,
 				"version":       rep.Engine.Version,
 				"backend":       mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
 				"latestCreated": rep.GeneratedAt,
@@ -868,6 +886,36 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 	for uiEng, toRep := range toReps {
 		fromRep, ok := fromReps[uiEng]
 		if !ok {
+			continue
+		}
+		if metric == "cov" {
+			beforePassed, afterPassed := 0, 0
+			for _, wr := range fromRep.Results {
+				if wr.Status == "ok" && wr.ChecksumOK {
+					beforePassed++
+				}
+			}
+			for _, wr := range toRep.Results {
+				if wr.Status == "ok" && wr.ChecksumOK {
+					afterPassed++
+				}
+			}
+			refCount := max(len(fromRep.Results), len(toRep.Results))
+			ratio := 1.0
+			if beforePassed > 0 {
+				ratio = float64(afterPassed) / float64(beforePassed)
+			}
+			items = append(items, map[string]any{
+				"engine":    uiEng,
+				"fromDate":  fromDate,
+				"toDate":    toDate,
+				"before":    beforePassed,
+				"after":     afterPassed,
+				"ratio":     ratio,
+				"count":     afterPassed,
+				"reference": refCount,
+				"reused":    fromDate == toDate,
+			})
 			continue
 		}
 		var beforeVals, afterVals []float64

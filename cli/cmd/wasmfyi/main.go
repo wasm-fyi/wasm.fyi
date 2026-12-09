@@ -171,15 +171,19 @@ func cmdRun(args []string) {
 		exportName  string
 		argsStr     string
 		expectedStr string
-		launches    int
-		iters       int
-		pinCPU      int
-		timeoutStr  string
-		dataDir     string
-		adaptersDir string
-		corporaDir  string
-		origin      string
-		usePerf     bool
+		launches     int
+		maxLaunches  int
+		targetErr    float64
+		trimOutliers bool
+		autoBuild    bool
+		iters        int
+		pinCPU       int
+		timeoutStr   string
+		dataDir      string
+		adaptersDir  string
+		corporaDir   string
+		origin       string
+		usePerf      bool
 		noSave       bool
 		jsonOut      bool
 		historyDates string
@@ -192,7 +196,11 @@ func cmdRun(args []string) {
 	fs.StringVar(&exportName, "export", "benchmark", "exported function name for --wasm")
 	fs.StringVar(&argsStr, "args", "", "comma-separated integer arguments for --wasm")
 	fs.StringVar(&expectedStr, "expected", "", "expected output checksum for --wasm")
-	fs.IntVar(&launches, "launches", 10, "fresh process launches per workload (min 1, default 10)")
+	fs.IntVar(&launches, "launches", 5, "minimum fresh process launches per workload (min 1, default 5)")
+	fs.IntVar(&maxLaunches, "max-launches", 50, "maximum fresh launches when adaptive stopping is active (default 50)")
+	fs.Float64Var(&targetErr, "target-err", 0.05, "stop early once steady 95% CI half-width <= target-err (default 0.05 = ±5%; 0 disables)")
+	fs.BoolVar(&trimOutliers, "trim-outliers", true, "trim extreme jitter outliers via Tukey 1.5*IQR fence in final summary (raw samples preserved)")
+	fs.BoolVar(&autoBuild, "auto-build", true, "automatically build selected runtime adapters if not built yet")
 	fs.IntVar(&iters, "iters", 10, "timed iterations per launch for warmup detection (default 10)")
 	fs.IntVar(&pinCPU, "pin-cpu", 0, "Linux CPU core to pin (-1 to disable)")
 	fs.StringVar(&timeoutStr, "timeout", "3m", "max duration per workload")
@@ -276,10 +284,25 @@ func cmdRun(args []string) {
 		ui.UsageHint(hint, "%v", err)
 	}
 
-	// Verify selected adapters are built/ready.
+	// Verify selected adapters are built/ready (auto-building missing ones when --auto-build is enabled).
+	builtAdapters := map[string]bool{}
 	for _, t := range targets {
 		if !t.Manifest.IsReady() {
-			ui.FatalHint(fmt.Sprintf("Run `wasmfyi adapters build %s` first.", t.Manifest.ID), "adapter %s is not built yet", t.CanonicalID)
+			if !autoBuild {
+				ui.FatalHint(fmt.Sprintf("Run `wasmfyi adapters build %s` first (or omit --auto-build=false).", t.Manifest.ID), "adapter %s is not built yet", t.CanonicalID)
+			}
+			if !builtAdapters[t.Manifest.ID] {
+				if !jsonOut {
+					fmt.Printf("  %s building adapter %s...\n", ui.Cyan("→"), ui.Bold(t.Manifest.ID))
+				}
+				if err := adapter.BuildAdapter(context.Background(), t.Manifest, os.Stderr, os.Stderr); err != nil {
+					ui.Fatal("auto-build adapter %s failed: %v", t.Manifest.ID, err)
+				}
+				builtAdapters[t.Manifest.ID] = true
+			}
+			if !t.Manifest.IsReady() {
+				ui.Fatal("adapter %s is still not ready after build", t.CanonicalID)
+			}
 		}
 	}
 
@@ -325,6 +348,9 @@ func cmdRun(args []string) {
 			AbsPath:     abs,
 		}}
 	} else {
+		if err := corpus.EnsureManifest(corporaDir, origin); err != nil {
+			ui.FatalHint("Run `node corpora/build.mjs` or pass --corpora-dir <path>.", "cannot fetch corpora manifest: %v", err)
+		}
 		cm, err := corpus.Load(corporaDir)
 		if err != nil {
 			ui.FatalHint("Run `node corpora/build.mjs` or pass --corpora-dir <path>.", "cannot load corpora manifest: %v", err)
@@ -358,7 +384,11 @@ func cmdRun(args []string) {
 		}
 		ui.Detail(os.Stdout, "Adapters", strings.Join(names, ", "))
 		ui.Detail(os.Stdout, "Workloads", fmt.Sprintf("%d pure Wasm 1.0 module(s)", len(workloads)))
-		ui.Detail(os.Stdout, "Sampling", fmt.Sprintf("%d fresh launches × %d iters · Barrett warmup · Kalibera 95%% CI", launches, iters))
+		if targetErr > 0 {
+			ui.Detail(os.Stdout, "Sampling", fmt.Sprintf("%d..%d adaptive launches (stop ≤ ±%.1f%% 95%% CI) × %d iters · Barrett warmup · Tukey IQR trim=%v", launches, maxLaunches, targetErr*100, iters, trimOutliers))
+		} else {
+			ui.Detail(os.Stdout, "Sampling", fmt.Sprintf("%d fresh launches × %d iters · Barrett warmup · Kalibera 95%% CI · Tukey IQR trim=%v", launches, iters, trimOutliers))
+		}
 		if mach.PerfAvailable && usePerf {
 			ui.Detail(os.Stdout, "Perf PMU", "enabled (instructions, cycles, IPC, branch/L1i/iTLB misses)")
 		}
@@ -369,12 +399,15 @@ func cmdRun(args []string) {
 	var allReports []*runner.EngineReport
 	for _, t := range targets {
 		rep, rawRep, err := runner.RunEngine(ctx, t, workloads, corpusSHA, mach, runner.Options{
-			Launches:    launches,
-			Iterations:  iters,
-			Timeout:     timeout,
-			PinCPU:      pinCPU,
-			CollectPerf: usePerf,
-			Origin:      origin,
+			Launches:     launches,
+			MaxLaunches:  maxLaunches,
+			TargetErr:    targetErr,
+			TrimOutliers: trimOutliers,
+			Iterations:   iters,
+			Timeout:      timeout,
+			PinCPU:       pinCPU,
+			CollectPerf:  usePerf,
+			Origin:       origin,
 			OnProgress: func(done, total int, eng, wl, status string) {
 				if !jsonOut {
 					mark := ui.Cyan("✓")

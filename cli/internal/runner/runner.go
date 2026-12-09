@@ -19,13 +19,16 @@ import (
 
 // Options controls benchmark precision and resource measurement.
 type Options struct {
-	Launches    int           // Fresh process launches per workload (default 10)
-	Iterations  int           // Timed iterations inside each launch (default 10)
-	Timeout     time.Duration // Max duration per workload (default 3m)
-	PinCPU      int           // Linux CPU core to pin (-1 = unpinned)
-	CollectPerf bool          // Collect Linux `perf stat` hardware counters when available
-	Origin      string        // Origin for downloading missing .wasm artifacts
-	OnProgress  func(done, total int, engine, workload, status string)
+	Launches     int           // Minimum fresh process launches per workload (default 5 when adaptive, else 10)
+	MaxLaunches  int           // Maximum fresh launches when adaptive stopping is active (default 50)
+	TargetErr    float64       // Stop early once steady 95% CI half-width <= TargetErr (e.g. 0.05 = ±5%; 0 disables adaptive)
+	TrimOutliers bool          // Apply Tukey 1.5*IQR outlier trimming on summary stats (raw samples kept intact)
+	Iterations   int           // Timed iterations inside each launch (default 10)
+	Timeout      time.Duration // Max duration per workload (default 3m)
+	PinCPU       int           // Linux CPU core to pin (-1 = unpinned)
+	CollectPerf  bool          // Collect Linux `perf stat` hardware counters when available
+	Origin       string        // Origin for downloading missing .wasm artifacts
+	OnProgress   func(done, total int, engine, workload, status string)
 }
 
 // WorkloadResult is the compact per-workload measurement stored in results JSON.
@@ -98,16 +101,26 @@ type EngineMetadata struct {
 
 // RunPolicy documents the exact statistical sampling policy used for this report.
 type RunPolicy struct {
-	Launches   int    `json:"launches"`
-	Iterations int    `json:"iterations"`
-	WarmupMode string `json:"warmup_mode"`
-	Bootstrap  string `json:"bootstrap"`
+	Launches      int     `json:"launches"`
+	MaxLaunches   int     `json:"max_launches,omitempty"`
+	TargetErr     float64 `json:"target_err,omitempty"`
+	OutlierFilter string  `json:"outlier_filter,omitempty"`
+	Iterations    int     `json:"iterations"`
+	WarmupMode    string  `json:"warmup_mode"`
+	Bootstrap     string  `json:"bootstrap"`
 }
 
 // RunEngine benchmarks all selected workloads on one Target across fresh process launches.
 func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workload, corpusSHA string, mach machine.Info, opts Options) (*EngineReport, *RawReport, error) {
 	if opts.Launches < 1 {
-		opts.Launches = 10
+		opts.Launches = 5
+	}
+	if opts.MaxLaunches < opts.Launches {
+		if opts.TargetErr > 0 {
+			opts.MaxLaunches = max(50, opts.Launches)
+		} else {
+			opts.MaxLaunches = opts.Launches
+		}
 	}
 	if opts.Iterations < 1 {
 		opts.Iterations = 10
@@ -148,7 +161,15 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 			Invocation: invMode,
 		},
 		Policy: RunPolicy{
-			Launches:   opts.Launches,
+			Launches:    opts.Launches,
+			MaxLaunches: opts.MaxLaunches,
+			TargetErr:   opts.TargetErr,
+			OutlierFilter: func() string {
+				if opts.TrimOutliers {
+					return "tukey-iqr-1.5"
+				}
+				return "none"
+			}(),
 			Iterations: opts.Iterations,
 			WarmupMode: "detected-barrett",
 			Bootstrap:  "hierarchical-1000-ci95",
@@ -258,8 +279,13 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		peakInstRSS = iRSS
 	}
 
-	// Run L fresh process launches for full end-to-end + multi-iteration steady sampling!
-	for launch := 0; launch < opts.Launches; launch++ {
+	// Run up to MaxLaunches fresh process launches; stop early once min Launches are
+	// reached and steady-state 95% CI relative half-width <= opts.TargetErr (e.g. ±5%).
+	maxLaunches := opts.MaxLaunches
+	if maxLaunches < opts.Launches {
+		maxLaunches = opts.Launches
+	}
+	for launch := 0; launch < maxLaunches; launch++ {
 		if ctx.Err() != nil {
 			res.Status = "timeout"
 			res.Error = "workload exceeded timeout"
@@ -360,6 +386,14 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		if execRSS > peakExecRSS {
 			peakExecRSS = execRSS
 		}
+
+		// Adaptive early stopping once we have at least opts.Launches and steady 95% CI is within ±TargetErr.
+		if opts.TargetErr > 0 && launch+1 >= opts.Launches && launch+1 < maxLaunches {
+			probe := stats.SummarizeLaunchesWithOptions(steadyLaunches, true, opts.TrimOutliers)
+			if probe.Median > 0 && stats.RelativeCIHalfWidth(probe.CI95, probe.Median) <= opts.TargetErr {
+				break
+			}
+		}
 	}
 
 	// Optional Linux hardware counters via `perf stat` on a single clean pass.
@@ -374,25 +408,25 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		}
 	}
 
-	// Summarize every phase with full statistical rigor.
+	// Summarize every phase with full statistical rigor (and optional Tukey IQR outlier trimming).
 	res.ChecksumOK = true
 	if len(validateSamples) > 0 {
-		s := stats.SummarizeScalars(validateSamples)
+		s := stats.SummarizeScalarsWithOptions(validateSamples, opts.TrimOutliers)
 		res.Validate = &s
 	}
-	compSum := stats.SummarizeScalars(compileSamples)
+	compSum := stats.SummarizeScalarsWithOptions(compileSamples, opts.TrimOutliers)
 	res.Compile = &compSum
 	if w.Bytes > 0 {
 		kb := float64(w.Bytes) / 1024.0
 		res.CompileUsPerKB = math.Round(((compSum.Median/1000.0)/kb)*100) / 100
 	}
-	instSum := stats.SummarizeScalars(instSamples)
+	instSum := stats.SummarizeScalarsWithOptions(instSamples, opts.TrimOutliers)
 	res.Instantiate = &instSum
-	firstSum := stats.SummarizeScalars(firstSamples)
+	firstSum := stats.SummarizeScalarsWithOptions(firstSamples, opts.TrimOutliers)
 	res.FirstCall = &firstSum
-	steadySum := stats.SummarizeLaunches(steadyLaunches, true)
+	steadySum := stats.SummarizeLaunchesWithOptions(steadyLaunches, true, opts.TrimOutliers)
 	res.Steady = &steadySum
-	e2eSum := stats.SummarizeScalars(e2eSamples)
+	e2eSum := stats.SummarizeScalarsWithOptions(e2eSamples, opts.TrimOutliers)
 	res.EndToEnd = &e2eSum
 
 	if w.Kind == "call_host_to_wasm" && repeat > 1 {

@@ -22,6 +22,19 @@ on:
         description: "Iterations per launch"
         required: false
         default: "10"
+      include_scorp:
+        description: "Also run private wasm-fyi/scorp holdout suite if available (auto, true, false)"
+        required: false
+        type: choice
+        default: "auto"
+        options:
+          - "auto"
+          - "true"
+          - "false"
+      scorp_dir:
+        description: "Path to local scorp checkout on runner (defaults to ../scorp)"
+        required: false
+        default: "../scorp"
 
 permissions:
   contents: read
@@ -33,14 +46,54 @@ jobs:
     runs-on: [self-hosted, "${{ inputs.runner_label }}"]
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private scorp holdout (if token configured and not present)
+        if: ${{ inputs.include_scorp != 'false' && secrets.SCORP_TOKEN != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: wasm-fyi/scorp
+          token: ${{ secrets.SCORP_TOKEN }}
+          path: .scorp-private
+          fetch-depth: 1
       - name: Build wasmfyi CLI
         run: cd cli && go build -trimpath -ldflags="-s -w" -o ../bin/wasmfyi ./cmd/wasmfyi
-      - name: Run benchmark capture
+      - name: Run public benchmark capture
         run: |
           if [ "${{ inputs.adapter }}" = "all" ]; then
             ./bin/wasmfyi run --launches "${{ inputs.launches }}" --iters "${{ inputs.iters }}" --data data
           else
             ./bin/wasmfyi run -e "${{ inputs.adapter }}" --launches "${{ inputs.launches }}" --iters "${{ inputs.iters }}" --data data
+          fi
+      - name: Run private scorp holdout capture (if selected/available)
+        if: ${{ inputs.include_scorp != 'false' }}
+        env:
+          SCORP_KEY: ${{ secrets.SCORP_KEY }}
+        run: |
+          SCORP_PATH=""
+          if [ -f ".scorp-private/vault/scorp.tar.gz.enc" ] || [ -f ".scorp-private/manifest.json" ]; then
+            SCORP_PATH=".scorp-private"
+          elif [ -f "${{ inputs.scorp_dir }}/vault/scorp.tar.gz.enc" ] || [ -f "${{ inputs.scorp_dir }}/manifest.json" ]; then
+            SCORP_PATH="${{ inputs.scorp_dir }}"
+          fi
+
+          if [ -z "$SCORP_PATH" ]; then
+            if [ "${{ inputs.include_scorp }}" = "true" ]; then
+              echo "error: include_scorp=true but scorp vault/manifest not found at .scorp-private or ${{ inputs.scorp_dir }}" >&2
+              exit 1
+            fi
+            echo "Skipping scorp holdout (not available on runner)."
+            exit 0
+          fi
+
+          mkdir -p scorp-results
+          ENG_ARGS=()
+          if [ "${{ inputs.adapter }}" != "all" ]; then
+            ENG_ARGS=(-e "${{ inputs.adapter }}")
+          fi
+
+          if [ -f "$SCORP_PATH/vault/scorp.tar.gz.enc" ]; then
+            node "$SCORP_PATH/scripts/vault.mjs" run -- ./bin/wasmfyi run "${ENG_ARGS[@]}" --corpora-dir '{SCORP_DIR}' --launches 3 --iters 5 --data scorp-results
+          else
+            ./bin/wasmfyi run "${ENG_ARGS[@]}" --corpora-dir "$SCORP_PATH" --launches 3 --iters 5 --data scorp-results
           fi
       - name: Attest captured result artifacts (OIDC / Sigstore)
         uses: actions/attest-build-provenance@v2
