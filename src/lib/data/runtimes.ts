@@ -152,13 +152,13 @@ export const langOf = (c: Pick<Cfg, 'rt'>): string => {
 };
 
 /** Ecosystem/platform bucket of a runtime, for the scope filter. */
-export const PLATFORM_ORDER = ['Web', 'Systems', 'Go', 'JVM'] as const;
-const WEB_RUNTIMES = new Set(['v8', 'spidermonkey', 'jsc', 'javascriptcore', 'libwasm']);
+export const PLATFORM_ORDER = ['JS', 'Systems', 'Go', 'JVM'] as const;
+const JS_RUNTIMES = new Set(['v8', 'spidermonkey', 'jsc', 'javascriptcore']);
 const GO_RUNTIMES = new Set(['wago', 'wazero', 'wazy', 'wasm2go']);
 const JVM_RUNTIMES = new Set(['graalwasm', 'chicory', 'endive', 'chasm']);
 export const platformOf = (c: Pick<Cfg, 'rt'>): string => {
 	const k = c.rt.toLowerCase().replace(/\s+/g, '');
-	if (WEB_RUNTIMES.has(k) || WEB_RUNTIMES.has(k.split('-')[0])) return 'Web';
+	if (JS_RUNTIMES.has(k) || JS_RUNTIMES.has(k.split('-')[0])) return 'JS';
 	if (GO_RUNTIMES.has(k) || GO_RUNTIMES.has(k.split('-')[0])) return 'Go';
 	if (JVM_RUNTIMES.has(k) || JVM_RUNTIMES.has(k.split('-')[0])) return 'JVM';
 	return 'Systems';
