@@ -9,11 +9,10 @@ import {HOME_METRICS,type HomeMetric,type Homepage,type HomeMachine} from '$lib/
 export async function bakeHomepage(origin:string):Promise<Homepage>{
  const out:Homepage={schema:1,revision:'',samples:{all:0,latest:0},machines:{}};
  for(const machine of ['m1','m2','m3'] as const){
-  // Only runtimes that run every main-corpus workload correctly are ranked. The
-  // homepage seed carries overviews only, so read pass rates from the benchmarks seed.
-  const benchSeed=await bakePageSeed(origin,'/benchmarks/',machine);
-  const complete=new Set(benchSeed.machine===machine?runtimeFilterRows(viewData,machine,CFG,false,'mean').filter(r=>r.values.pass===100).map(r=>r.id):[]);
-  const seed=await bakePageSeed(origin,'/',machine);if(seed.machine!==machine)continue;
+  // Use the benchmarks seed directly so the homepage ranks engines using the
+  // exact same 100%-passing compiler cohort and geometric-mean aggregates as /benchmarks.
+  const seed=await bakePageSeed(origin,'/benchmarks/',machine);if(seed.machine!==machine)continue;
+  const complete=new Set(runtimeFilterRows(viewData,machine,CFG,false,'geo').filter(r=>r.values.pass===100).map(r=>r.id));
   const scope=ui.scope;
   const metrics={} as HomeMachine['metrics'];
   for(const metric of Object.keys(HOME_METRICS) as HomeMetric[]){
