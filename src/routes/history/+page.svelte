@@ -77,25 +77,80 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 	const M = $derived(OTM[ui.otMetric]);
 	const isCov = $derived(M.g === 'cov');
 	const SER = $derived(Object.fromEntries(CFG.map((c) => [c.id, otSeries(ui.scope, c.id, M.key)])) as Record<CfgId, number[] | null>);
+	const plotC = $derived(CFG.filter((c) => !ui.scope.hide[c.id] && SER[c.id]));
+	const fmtV = (v: number) => (isCov ? n0(v) : fmtU(v, M.u));
+	let hoverCfg = $state<CfgId | null>(null);
+
+	// Effective rank (1 = best) of each plotted engine at every snapshot date.
+	const RANKS = $derived.by(() => {
+		const out = Object.fromEntries(plotC.map((c) => [c.id, new Array<number>(SNAPS.length).fill(NaN)])) as Record<CfgId, number[]>;
+		for (let i = 0; i < SNAPS.length; i++) {
+			const entries: { id: CfgId; v: number }[] = [];
+			for (const c of plotC) {
+				const v = SER[c.id]?.[i];
+				if (v != null && Number.isFinite(v)) entries.push({ id: c.id, v });
+			}
+			entries.sort((a, b) => (isCov ? b.v - a.v : a.v - b.v));
+			entries.forEach((e, idx) => {
+				out[e.id][i] = idx + 1;
+			});
+		}
+		return out;
+	});
+
 	const firstCompleteIndex = (id: CfgId, s: number[]) => {
 		const fullIdx = s.findIndex((v, idx) => Number.isFinite(v) && historyPointCaptured(ui.scope, id, M.key, idx) && historyCoverage(ui.scope, id, M.key, idx).complete);
 		return fullIdx >= 0 ? fullIdx : s.findIndex(Number.isFinite);
 	};
 	const val = (id: CfgId, i: number) => {
+		if (ui.histMode === 'rank') return RANKS[id]?.[i] ?? NaN;
 		const s = SER[id]!;
 		const firstIdx = firstCompleteIndex(id, s);
 		const first = firstIdx >= 0 ? s[firstIdx] : NaN;
 		return ui.histMode === 'ratio' ? s[i] : isCov ? (s[i] - first) / viewData.history[ui.machine].workloads.length : (historyComparison(ui.scope,id,M.key,firstIdx,i)?.ratio??NaN)-1;
 	};
-	const plotC = $derived(CFG.filter((c) => !ui.scope.hide[c.id] && SER[c.id]));
-	const fmtV = (v: number) => (isCov ? n0(v) : fmtU(v, M.u));
+
+	const movers = $derived.by(() => {
+		return plotC.map((c) => {
+			const s = SER[c.id]!;
+			const r = RANKS[c.id] || [];
+			const startIdx = s.findIndex((v, i) => i >= ui.histFrom && i <= ui.histTo && Number.isFinite(v) && historyPointCaptured(ui.scope, c.id, M.key, i) && historyCoverage(ui.scope, c.id, M.key, i).complete);
+			const fallbackStart = s.findIndex((v, i) => i >= ui.histFrom && i <= ui.histTo && Number.isFinite(v));
+			const sIdx = startIdx >= 0 ? startIdx : fallbackStart;
+			const eIdx = s.findLastIndex((v, i) => i >= ui.histFrom && i <= ui.histTo && Number.isFinite(v));
+			const startRank = sIdx >= 0 ? r[sIdx] : NaN;
+			const endRank = eIdx >= 0 ? r[eIdx] : NaN;
+			const delta = Number.isFinite(startRank) && Number.isFinite(endRank) ? startRank - endRank : 0;
+			const nowVal = eIdx >= 0 && Number.isFinite(s[eIdx]) ? fmtV(s[eIdx]) : '—';
+			return { c, startRank, endRank, delta, nowVal };
+		}).filter((m) => Number.isFinite(m.endRank)).sort((a, b) => a.endRank - b.endRank);
+	});
+
+	const frontier = $derived.by(() => {
+		const leaders: CfgId[] = [];
+		for (let i = ui.histFrom; i <= ui.histTo; i++) {
+			const w = plotC.find((c) => RANKS[c.id]?.[i] === 1);
+			if (w && leaders[leaders.length - 1] !== w.id) leaders.push(w.id);
+		}
+		const current = movers[0] ?? null;
+		return { current, changes: Math.max(0, leaders.length - 1), leaders };
+	});
 
 	const scale = $derived.by(() => {
 		const allV = plotC.flatMap((c) => SNAPS.map((p) => val(c.id, p.i))).filter(Number.isFinite);
 		if (!allV.length) allV.push(1);
 		const ticks: { y: string; t: string; label: string }[] = [];
 		let Y: (v: number) => number;
-		if (ui.histMode === 'ratio') {
+		if (ui.histMode === 'rank') {
+			const maxR = Math.max(2, Math.max(...allV));
+			Y = (v) => pt + ((v - 1) / Math.max(1, maxR - 1)) * (HC - pt - pb);
+			const stepR = maxR <= 10 ? 1 : maxR <= 20 ? 2 : 5;
+			for (let r = 1; r <= maxR; r++) {
+				if (r === 1 || r === maxR || r % stepR === 0) {
+					ticks.push({ y: Y(r).toFixed(1), t: pc(Y(r), HC), label: `#${r}` });
+				}
+			}
+		} else if (ui.histMode === 'ratio') {
 			const hi = Math.log(Math.max(...allV) * 1.15);
 			// Extend the floor to the next 1-2-5 tick below the lowest value when
 			// that costs little height, so the crowded fast end gets a labelled gridline.
@@ -125,12 +180,17 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 	const lines = $derived(
 		plotC.map((c) => {
 			const sel = c.id === ui.histCfg;
+			const focused = hoverCfg ? c.id === hoverCfg : sel;
 			const Y = scale.Y;
 			const versions=new Set(historyVersionChanges(viewData.history[ui.machine].versions[c.id] || [],SNAPS.map(p=>val(c.id,p.i)),new Set(viewData.history[ui.machine].points.flatMap((p,i)=>p.releases?.[c.id]?[i]:[]))));
 			const rawVals = SNAPS.map(p => val(c.id, p.i));
 			const isCaptured = (idx: number) => Number.isFinite(rawVals[idx]) && historyPointCaptured(ui.scope, c.id, M.key, idx);
 			const lastFinite = rawVals.findLastIndex(Number.isFinite);
-			const curveVals = rawVals.map((v, idx) => (isCaptured(idx) || idx === lastFinite ? v : Number.NaN));
+			const curveVals = rawVals.map((v, idx) => {
+				if (isCaptured(idx) || idx === lastFinite) return v;
+				if (ui.histMode === 'rank' && Number.isFinite(v) && idx > 0 && rawVals[idx - 1] !== v) return v;
+				return Number.NaN;
+			});
 			const prevVerAt = (idx: number) => {
 				const pi = rawVals.findLastIndex((v, k) => k < idx && Number.isFinite(v));
 				return pi >= 0 ? verAt(c.id, pi, ui.machine) : '';
@@ -138,8 +198,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 			return {
 				c,
 				sel,
-				width: sel ? 2.2 : 1.2,
-				op: sel ? 1 : 0.7,
+				width: focused ? 2.8 : 1.2,
+				op: hoverCfg ? (focused ? 1 : 0.16) : sel ? 1 : 0.65,
                 points: SNAPS.filter(p=>isCaptured(p.i)).map(p=>({i:p.i,x:X(p.i),y:Y(val(c.id,p.i)),version:versions.has(p.i)?verAt(c.id,p.i,ui.machine):'',kind:versions.has(p.i)?releaseKind(verAt(c.id,p.i,ui.machine),prevVerAt(p.i)):'commit' as const,commit:commitPinned(viewData.history[ui.machine].versions[c.id]?.[p.i]),partial:!historyCoverage(ui.scope,c.id,M.key,p.i).complete})),
                 segs:historySegments(curveVals,X,Y,true),
 				bumps: SNAPS.filter((p) => versions.has(p.i)).map((p) => {
@@ -175,7 +235,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 	const tip = $derived.by(() => {
 		const hi = hover;
 		if (hi == null || !plotC.length) return null;
-		const fmtH = (id: CfgId, i: number) => (ui.histMode === 'ratio' ? fmtV(val(id, i)) : isCov ? pct(val(id, i)) : relative(1+val(id,i),ui.deltaFormat));
+		const fmtH = (id: CfgId, i: number) => (ui.histMode === 'rank' ? `#${val(id, i)} · ${fmtV(SER[id]![i])}` : ui.histMode === 'ratio' ? fmtV(val(id, i)) : isCov ? pct(val(id, i)) : relative(1+val(id,i),ui.deltaFormat));
 		const rows = plotC.filter(c => {
 			const s = SER[c.id]!;
 			return (Number.isFinite(s[hi]) && Number.isFinite(val(c.id, hi))) || hasLineAt(s, hi);
@@ -197,8 +257,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 					c,
 					idx: effIdx,
 					carried: !hasVal,
-					raw: ui.histMode === 'ratio' ? (isCov ? -v : v) : val(c.id, effIdx),
-					mag: val(c.id, effIdx),
+					raw: ui.histMode === 'rank' ? val(c.id, effIdx) : ui.histMode === 'ratio' ? (isCov ? -v : v) : val(c.id, effIdx),
+					mag: ui.histMode === 'rank' ? v : val(c.id, effIdx),
 					value: fmtH(c.id, effIdx),
 					info: historyPointInfo(ui.scope,c.id,M.key,effIdx),
 					ver: verAt(c.id, effIdx, ui.machine),
@@ -213,8 +273,8 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 				};
 			})
 			.sort((a, b) => a.raw - b.raw);
-		// Magnitude bars: proportional in value mode, diverging around zero in change mode.
-		const diverging = ui.histMode !== 'ratio';
+		// Magnitude bars: proportional in value/rank mode, diverging around zero in change mode.
+		const diverging = ui.histMode === 'change';
 		const top = Math.max(...rows.map((r) => Math.abs(r.mag)), 1e-12);
 		const bars = rows.map((r) => {
 			const w = (Math.abs(r.mag) / top) * (diverging ? 50 : 100);
@@ -349,17 +409,27 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 <div class="row">
 	<Seg
 		options={[
+			['rank', 'Rank'],
 			['ratio', 'Absolute'],
 			['change', 'Change from first measured']
 		]}
 		value={ui.histMode}
-		onselect={(v) => (ui.histMode = v as 'ratio' | 'change')}
+		onselect={(v) => (ui.histMode = v as 'rank' | 'ratio' | 'change')}
 	/>
 	<span class="sel">From <Select mono label="From" options={SNAPS.map((p): [number, string] => [p.i, p.date])} value={f} onselect={(v) => (ui.histFrom = Math.min(v, ui.histTo - 1))} /></span>
 	<span class="sel">To <Select mono label="To" options={SNAPS.map((p): [number, string] => [p.i, p.date])} value={t} onselect={(v) => (ui.histTo = Math.max(v, ui.histFrom + 1))} /></span>
 </div>
 
+<div class="history-grid">
 <div class="panel chart-panel">
+	{#if frontier.current}
+		<div class="frontier-bar">
+			<span class="kicker">Frontier #1</span>
+			<span class="frontier-who"><Swatch marker={frontier.current.c} size={9} /><b>{frontier.current.c.rt}</b> <span class="fg3">{frontier.current.c.be}</span></span>
+			<span class="mono">{frontier.current.nowVal}</span>
+			{#if frontier.changes > 0}<span class="fg3 small">· {frontier.changes} lead {frontier.changes === 1 ? 'change' : 'changes'} in range</span>{/if}
+		</div>
+	{/if}
 	{#if booting}
 	<div class="chart chart-skel" aria-busy="true" aria-label="Loading history">
 		<svg viewBox="0 0 {W} {HC}" aria-hidden="true">
@@ -479,6 +549,31 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		<span class="report-pick"><Select label="Report for" options={plotC.map((c): [CfgId, string] => [c.id, `${c.rt} ${c.be}`])} value={ui.histCfg} onselect={(v) => (ui.histCfg = v)} /></span>
 	</div>
 	<div class="note">Revision markers identify retrospectively measured engine source. The corpus is frozen; current source rebuilds do not change these measurements.</div>
+</div>
+<aside class="panel movers-panel" aria-label="Rank movers">
+	<div class="movers-head">
+		<span class="kicker">Rank Movers</span>
+		<span class="mono fg3 small">{(SNAPS[f]?.date.slice(5) || '—')} → {(SNAPS[t]?.date.slice(5) || '—')}</span>
+	</div>
+	<div class="movers-list">
+		{#each movers as m (m.c.id)}
+			<button
+				class="mover-row hoverbg"
+				class:active={m.c.id === ui.histCfg}
+				onpointerenter={() => (hoverCfg = m.c.id)}
+				onpointerleave={() => (hoverCfg = null)}
+				onclick={() => (ui.histCfg = m.c.id)}
+			>
+				<span class="mono fg3 mover-rank">#{m.endRank}</span>
+				<span class="mover-who"><Swatch marker={m.c} size={7} /><span class="mover-name">{m.c.rt}</span> <span class="mono fg3 mover-be">{m.c.be}</span></span>
+				<span class="mono small mover-val">{m.nowVal}</span>
+				<span class="mono small mover-delta" class:good={m.delta > 0} class:bad={m.delta < 0} class:fg3={m.delta === 0}>
+					{#if m.delta > 0}+{m.delta}{:else if m.delta < 0}{m.delta}{:else}—{/if}
+				</span>
+			</button>
+		{/each}
+	</div>
+</aside>
 </div>
 
 <HistoryWindow />
@@ -605,6 +700,102 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		align-items: center;
 		font-size: 12px;
 		color: var(--fg3);
+	}
+	.history-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 300px;
+		gap: 14px;
+		align-items: start;
+	}
+	@media (max-width: 1080px) {
+		.history-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.frontier-bar {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		padding: 4px 2px 6px;
+		border-bottom: 1px solid var(--line);
+		font-size: 12px;
+	}
+	.frontier-who {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.movers-panel {
+		padding: 0;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
+	.movers-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding: 9px 12px;
+		border-bottom: 1px solid var(--line);
+		background: var(--bg3);
+	}
+	.movers-list {
+		max-height: 360px;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+	}
+	.mover-row {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr) auto 30px;
+		gap: 6px;
+		align-items: center;
+		padding: 6px 10px;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: transparent;
+		color: var(--fg);
+		text-align: left;
+		cursor: pointer;
+		font-size: 12px;
+	}
+	.mover-row:last-child {
+		border-bottom: 0;
+	}
+	.mover-row.active {
+		background: var(--bg3);
+	}
+	.mover-who {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		min-width: 0;
+		overflow: hidden;
+	}
+	.mover-name {
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.mover-be {
+		font-size: 10px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mover-val {
+		white-space: nowrap;
+		color: var(--fg2);
+	}
+	.mover-delta {
+		text-align: right;
+		font-weight: 500;
+	}
+	.mover-delta.good {
+		color: var(--good);
+	}
+	.mover-delta.bad {
+		color: var(--bad);
 	}
 	.chart-panel {
 		padding: 10px 12px;

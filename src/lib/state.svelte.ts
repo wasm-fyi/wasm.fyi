@@ -115,7 +115,7 @@ const FIELDS = {
 	q: { codec: str('q', ''), routes: ['/benchmarks'] },
 	sortBy: { codec: sortCodec, routes: ['/benchmarks'] },
 	otMetric: { codec: str<OtMetricKey>('ot', 'exec', OT_KEYS), routes: ['/benchmarks', '/history'] },
-	histMode: { codec: str('mode', 'ratio', ['ratio', 'change'] as const), routes: ['/history'] },
+	histMode: { codec: str('mode', 'rank', ['rank', 'ratio', 'change'] as const), routes: ['/history'] },
 	histFrom: { codec: int('from', 0, 0, 10000), routes: ['/history', '/benchmarks', '/bench/[...id]'] },
 	histTo: { codec: int('to', Math.max(0,SNAPS.length-1), 0, 10000), routes: ['/history', '/benchmarks', '/bench/[...id]'] },
 	histCfg: { codec: str<CfgId>('cfg', defaultConfig, configIds()), routes: ['/history'] },
@@ -220,7 +220,7 @@ class UiState {
 	otMetric = $state<OtMetricKey>('exec');
 
 	// history
-	histMode = $state<'ratio' | 'change'>('ratio');
+	histMode = $state<'rank' | 'ratio' | 'change'>('rank');
 	histFrom = $state(0);
 	histTo = $state(SNAPS.length-1);
 	histCfg = $state<CfgId>(defaultConfig);
