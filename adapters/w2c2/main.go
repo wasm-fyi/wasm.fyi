@@ -146,7 +146,7 @@ func main() {
 			}
 			rss1 := childMaxRSS(cmd1.ProcessState)
 
-			ccArgs := []string{"-O3", "-march=native", "-fomit-frame-pointer", "-c", cFile, "-o", objFile}
+			ccArgs := []string{"-O3", "-march=native", "-fno-fast-math", "-ffp-contract=off", "-fomit-frame-pointer", "-c", cFile, "-o", objFile}
 			if incDir != "" {
 				ccArgs = append([]string{"-I", incDir}, ccArgs...)
 			}
@@ -265,7 +265,7 @@ int main(void) {
 			harnessC := filepath.Join(inst.mod.dir, "harness.c")
 			harnessBin := filepath.Join(inst.mod.dir, "harness")
 			_ = os.WriteFile(harnessC, []byte(harnessSrc), 0o600)
-			ccArgs := []string{"-O3", "-march=native", "-flto", "-fomit-frame-pointer", "-I", inst.mod.dir, harnessC, inst.mod.objFile, "-lm", "-o", harnessBin}
+			ccArgs := []string{"-O3", "-march=native", "-fno-fast-math", "-ffp-contract=off", "-flto", "-fomit-frame-pointer", "-I", inst.mod.dir, harnessC, inst.mod.objFile, "-lm", "-o", harnessBin}
 			if incDir != "" {
 				ccArgs = append([]string{"-I", incDir}, ccArgs...)
 			}

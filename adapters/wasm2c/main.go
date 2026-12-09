@@ -138,7 +138,7 @@ func main() {
 			rss1 := childMaxRSS(cmd1.ProcessState)
 
 			incDir := filepath.Clean(filepath.Join(rtDir, "..", "..", "..", "include"))
-			cmd2 := exec.Command(*ccFlag, "-O3", "-march=native", "-fomit-frame-pointer", "-I", rtDir, "-I", incDir, "-c", cFile, "-o", objFile)
+			cmd2 := exec.Command(*ccFlag, "-O3", "-march=native", "-fno-fast-math", "-ffp-contract=off", "-fomit-frame-pointer", "-I", rtDir, "-I", incDir, "-c", cFile, "-o", objFile)
 			if out, err := cmd2.CombinedOutput(); err != nil {
 				_ = os.RemoveAll(tmpDir)
 				_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": fmt.Sprintf("%s: %v: %s", *ccFlag, err, strings.TrimSpace(string(out)))})
@@ -200,7 +200,7 @@ func main() {
 			}
 			incDir := filepath.Clean(filepath.Join(rtDir, "..", "..", "..", "include"))
 			ccArgs := []string{
-				"-O3", "-march=native", "-flto", "-fomit-frame-pointer", "-I", rtDir, "-I", incDir, "-I", inst.mod.dir,
+				"-O3", "-march=native", "-fno-fast-math", "-ffp-contract=off", "-flto", "-fomit-frame-pointer", "-I", rtDir, "-I", incDir, "-I", inst.mod.dir,
 				harnessC, inst.mod.objFile,
 				filepath.Join(rtDir, "wasm-rt-impl.c"),
 			}
