@@ -204,7 +204,16 @@ export function historyComparison(s:Scope,cid:CfgId,key:OtMetricKey,before:numbe
   const measuredOn=(i:number,date:string|undefined)=>timeline?.items[i]?.lanes.find(l=>l.track===apiHistory.slots[cid])?.carried??date;
   const from=measuredOn(before,a),to=measuredOn(after,b);
   if(from&&from===to){const lane=timeline?.items[after]?.lanes.find(l=>l.track===apiHistory.slots[cid]);if(lane?.value!=null){const factor=key==='mem'?1024**2:key==='cov'?1:1e6;return {before:lane.value/factor,after:lane.value/factor,ratio:1,count:lane.measured}}}
-  return from&&to?apiHistory.changes[JSON.stringify([historyKey(s,key),cid,from,to])]||null:null}
+  const cached=from&&to?apiHistory.changes[JSON.stringify([historyKey(s,key),cid,from,to])]||null:null;
+  if(cached)return cached;
+  const laneA=timeline?.items[before]?.lanes.find(l=>l.track===apiHistory.slots[cid]);
+  const laneB=timeline?.items[after]?.lanes.find(l=>l.track===apiHistory.slots[cid]);
+  if(laneA?.value!=null&&laneB?.value!=null&&laneA.value>0){
+   const factor=key==='mem'?1024**2:key==='cov'?1:1e6;
+   const va=laneA.value/factor,vb=laneB.value/factor;
+   return {before:va,after:vb,ratio:vb/va,count:Math.min(laneA.measured,laneB.measured)};
+  }
+  return null}
  if(!aggregateOf[key]){
   const values=historySeries(s,cid,key),a=values?.[before],b=values?.[after];
   return a!=null&&b!=null&&Number.isFinite(a)&&Number.isFinite(b)?{before:a,after:b,ratio:b/a,count:0}:null;
@@ -256,11 +265,16 @@ export function historyVerdict(change:NonNullable<ReturnType<typeof historyChang
  return {verdict,estimate:false};
 }
 
-/** First and last measured points of `values` inside [from, to], or null when fewer than two exist. */
-export function historyEndpoints(values:number[]|null|undefined,from:number,to:number):[number,number]|null {
+/** First and last measured points of `values` inside [from, to], or null when fewer than two exist.
+ *  When `firstEligible` is provided, the first endpoint must satisfy it (e.g. first capture passing all workloads). */
+export function historyEndpoints(values:number[]|null|undefined,from:number,to:number,firstEligible?:(i:number)=>boolean):[number,number]|null {
  if(!values)return null;
  let a=-1,b=-1;
- for(let i=from;i<=to;i++)if(Number.isFinite(values[i])){if(a<0)a=i;b=i;}
+ for(let i=from;i<=to;i++){
+  if(!Number.isFinite(values[i]))continue;
+  if(a<0&&(!firstEligible||firstEligible(i)))a=i;
+  b=i;
+ }
  return a>=0&&b>a?[a,b]:null;
 }
 

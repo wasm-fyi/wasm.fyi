@@ -100,8 +100,8 @@ import MarkerKey from '../MarkerKey.svelte';
 			const previousIndex = hv && effIdx >= 0 ? vals.findLastIndex((v,i)=>i<effIdx&&isCaptured(i)) : -1;
 			const previous = hv && hasVal ? historyComparison(s,c.id,ui.otMetric,previousIndex,hi_) : null;
 			const hd = previous ? chg(previous.after,previous.before) : null;
-			// Δ spans the selected range, snapped inward to measured points.
-			const ends=historyEndpoints(vals,ui.histFrom,ui.histTo);
+			// Δ spans from the first recorded capture passing all workloads to the latest in range.
+			const ends=historyEndpoints(vals,ui.histFrom,ui.histTo,(i)=>isCaptured(i)&&coverage[i].complete);
 			const lastInRange=vals.findLastIndex((v,i)=>i<=ui.histTo&&i>=ui.histFrom&&Number.isFinite(v));
 			const last=vals[lastInRange];
             const reused=historyReusesEvidence(ui.machine,c.id,ui.otMetric,hv?previousIndex:ends?.[0]??-1,hv?effIdx:ends?.[1]??-1);

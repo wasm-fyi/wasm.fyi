@@ -244,7 +244,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
 		const RM = ({ exec: 'steady', callTotal: 'steady', hostWasm: 'steady', wasmHostLoop: 'steady', compile: 'compile', inst: 'inst', mem: 'rss', cov: 'steady' } as const)[M.key] as MetricKey;
 		const key = isCov ? 'exec' : M.key;
 		const EX = SER[cid] && !isCov ? SER[cid] : otSeries(s, cid, 'exec');
-		const ends = historyEndpoints(EX, ui.histFrom, ui.histTo);
+		const ends = historyEndpoints(EX, ui.histFrom, ui.histTo, (i) => historyPointCaptured(s, cid, key, i) && historyCoverage(s, cid, key, i).complete);
 		const [f, t] = ends ?? [ui.histFrom, ui.histTo];
 		const snapped = !!ends && (f !== ui.histFrom || t !== ui.histTo);
 		const matched = ends ? historyComparison(s, cid, key, f, t) : null;
@@ -314,7 +314,7 @@ import TipCalls from '$lib/components/TipCalls.svelte';
  $effect(()=>{
   if(!datasetView.revision&&!apiHistory.compact)return;
   const metric=ui.otMetric==='cov'?'exec':ui.otMetric;
-  const series=otSeries(ui.scope,ui.histCfg,metric),ends=historyEndpoints(series,ui.histFrom,ui.histTo);if(!ends)return;
+  const series=otSeries(ui.scope,ui.histCfg,metric),ends=historyEndpoints(series,ui.histFrom,ui.histTo,(i)=>historyPointCaptured(ui.scope,ui.histCfg,metric,i)&&historyCoverage(ui.scope,ui.histCfg,metric,i).complete);if(!ends)return;
   const before=SNAPS[ends[0]]?.date,after=SNAPS[ends[1]]?.date;if(!before||!after)return;
   const scope={...ui.scope,snapshot:ui.snap,metric:ui.metric},cid=ui.histCfg;
   const from=SNAPS[ui.histFrom]?.date,to=SNAPS[ui.histTo]?.date;
