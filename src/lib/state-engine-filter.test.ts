@@ -1,5 +1,9 @@
 import {describe,it,expect,vi} from 'vitest';
-vi.mock('./view-data',()=>({viewData:{hosts:{m1:{configurations:{G:{}}},m2:{configurations:{}}},history:{}}}));
+const mockViewData = vi.hoisted(() => ({
+ hosts:{m1:{configurations:{G:{}}},m2:{configurations:{}},m3:{configurations:{}}},
+ history:{m1:{points:[{date:'2026-01-01'},{date:'2026-01-08'},{date:'2026-01-15'}]},m2:{points:[]},m3:{points:[]}}
+}));
+vi.mock('./view-data',()=>({viewData:mockViewData}));
 vi.mock('./data/runtimes',()=>({CFG:[{id:'G',rt:'wago'}],execOf:()=> 'compiler',langOf:()=> 'Go',platformOf:()=> 'Go'}));
 vi.mock('./data/snapshot',()=>({SNAPS:[]}));
 vi.mock('./api/view.svelte',()=>({datasetView:{revision:''}}));
@@ -44,5 +48,33 @@ describe('pass-rate floor per comparison',()=>{
   ui.passRate=90;expect(ui.featurePassRate).toBe(90);expect(ui.mainPassRate).toBe(100);
   ui.loadFromUrl(new URL('http://localhost/benchmarks/'),'/benchmarks');expect(ui.passRate).toBe(100);
   ui.loadFromUrl(new URL('http://localhost/features/?fpass=95'),'/features');expect(ui.passRate).toBe(95);
+ });
+});
+describe('machine identifier and default history end URL params',()=>{
+ it('serializes machine as a human-readable identifier and accepts legacy aliases',()=>{
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=apple-m4-max'),'/benchmarks');
+  expect(ui.machine).toBe('m2');
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('apple-m4-max');
+
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-9-5950x'),'/benchmarks');
+  expect(ui.machine).toBe('m3');
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('ryzen-9-5950x');
+
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=m1'),'/benchmarks');
+  expect(ui.machine).toBe('m1');
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('ryzen-7-7800x3d');
+ });
+ it('omits `to` when pointing at the latest week and keeps it only when narrowed',()=>{
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-7-7800x3d'),'/benchmarks');
+  expect(ui.histTo).toBe(2);
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).has('to')).toBe(false);
+  expect(new URLSearchParams(ui.toSearch('/history')).has('to')).toBe(false);
+
+  ui.histTo = 1;
+  expect(new URLSearchParams(ui.toSearch('/history')).get('to')).toBe('1');
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('to')).toBe('1');
+
+  ui.histTo = 2;
+  expect(new URLSearchParams(ui.toSearch('/history')).has('to')).toBe(false);
  });
 });

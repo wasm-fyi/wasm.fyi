@@ -6,6 +6,7 @@ import {engineOrder} from './engine-order.svelte';
 // runtimes) persist across pages; page keys reset to their defaults when a
 // URL omits them, so any view can be shared by copying the address bar.
 import { featureSupport, type WasmSpec } from './feature-support.svelte';
+import { formatMachineParam, parseMachineParam } from './api/machine-label';
 import { CFG, execOf, platformOf, type Exec } from './data/runtimes';
 import { viewData } from './view-data';
 import { comparisonBaseline } from './comparison-baseline';
@@ -105,7 +106,7 @@ const FIELDS = {
 	average: { codec: str('avg', 'mean', ['geo', 'mean'] as const), routes: '*' },
 	order: { codec: { param: 'order', def: [] as string[], parse: (s: string) => { const ids = [...new Set(s.split(',').filter(isCfg))]; return ids.length ? ids : undefined; }, ser: (v: string[]) => v.join(',') } as Codec<string[]>, routes: '*' },
 	deltaFormat: { codec: str('delta', 'percent', ['factor', 'percent'] as const), routes: '*' },
-	machine: { codec: str<MachineId>('m', 'm1', ['m1', 'm2', 'm3']), routes: '*' },
+	machine: { codec: { param: 'm', def: 'm1' as MachineId, parse: (s: string) => parseMachineParam(s), ser: (v: MachineId) => formatMachineParam(v) } as Codec<MachineId>, routes: '*' },
 	snap: { codec: str('snap', 's1', ['s1', 's2']), routes: '*' },
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
@@ -286,12 +287,14 @@ class UiState {
 	toSearch(routeId: string | null): string {
 		const sp = new URLSearchParams();
         if(datasetView.revision)sp.set('revision',datasetView.revision);
+		const latestHistTo = Math.max(0, (viewData.history[this.machine]?.points.length ?? 0) - 1);
 		for (const [key, f] of Object.entries(FIELDS) as [FieldKey, Fields[FieldKey]][]) {
 			if (f.routes !== '*' && !(routeId && (f.routes as string[]).includes(routeId))) continue;
 			const v = (this as any)[key];
 			const s = (f.codec.ser as (v: unknown) => string)(v);
 			const d = (f.codec.ser as (v: unknown) => string)(f.codec.def);
 			if(key==='machine'){sp.set(f.codec.param,s);continue;}
+			if(key==='histTo'){if(typeof v==='number'&&v<latestHistTo)sp.set(f.codec.param,s);continue;}
 			if (s !== d && s !== '') sp.set(f.codec.param, s);
 		}
 		const out = sp.toString();
