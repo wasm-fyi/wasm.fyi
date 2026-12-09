@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	export type LeaderEntrant = { id: string; col: string; hollow: boolean; rt: string; be: string };
+	import type { MarkerPattern } from '$lib/data/types';
+	export type LeaderEntrant = { id: string; col: string; hollow: boolean; pattern?: MarkerPattern; rt: string; be: string };
 	export type LeaderPlace = { place: number; who: LeaderEntrant; value: string; tip?: string };
 	export type LeaderCard = {
 		label: string;
