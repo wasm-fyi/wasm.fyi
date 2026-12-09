@@ -7,6 +7,7 @@ interface RuntimeMarkers {
 
 const families: Record<string, RuntimeMarkers> = {
 	wago: {color: 'var(--rt-wago)', modes: {solid: 'wago-go', hollow: 'wago-tinygo'}},
+	v8: {color: 'var(--rt-v8)', modes: {solid: 'v8', hollow: 'v8-liftoff'}},
 	wasmtime: {color: 'var(--rt-wasmtime)', modes: {solid: 'wasmtime', hollow: 'wasmtime-winch'}},
 	wasmer: {color: 'var(--rt-wasmer)', modes: {solid: 'wasmer-cranelift', hollow: 'wasmer-singlepass', diagonal: 'wasmer-llvm'}},
 	wazero: {color: 'var(--rt-wazero)', modes: {solid: 'wazero', hollow: 'wazero-interpreter'}},
