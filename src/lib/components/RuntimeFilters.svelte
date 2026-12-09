@@ -5,6 +5,7 @@
 	 */
 	import { onDestroy } from 'svelte';
 	import { ui } from '$lib/state.svelte';
+	import { featureSupport, type WasmSpec } from '$lib/feature-support.svelte';
 	import { CFG, execOf, langOf, type Exec } from '$lib/data/runtimes';
 	import type { CfgId } from '$lib/data/types';
 	import { viewData } from '$lib/view-data';
@@ -45,6 +46,14 @@
 	const shownCount = $derived(onMachine.filter((c) => !ui.scope.hide[c.id]).length);
 
 	const execCount = (k: 'compiler' | 'interpreter') => onMachine.filter((c) => execOf(c) === k).length;
+	const specCount = (s: WasmSpec) => onMachine.filter((c) => featureSupport.supportsSpec(c, s)).length;
+	const featCount = (fid: string) => onMachine.filter((c) => featureSupport.supportsFeature(c, fid, false)).length;
+	function toggleFeature(fid: string) {
+		ui.reqFeatures = ui.reqFeatures.includes(fid) ? ui.reqFeatures.filter((x) => x !== fid) : [...ui.reqFeatures, fid];
+	}
+	$effect(() => {
+		featureSupport.ensureLoaded();
+	});
 	const langs = $derived.by(() => {
 		const counts = new Map<string, number>();
 		for (const c of onMachine) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
@@ -124,6 +133,51 @@
 					<button class="chip" aria-pressed={ui.lang === 'all'} onclick={() => (ui.lang = 'all')}>Any</button>
 					{#each langs as [l, n] (l)}
 						<button class="chip" aria-pressed={ui.lang === l} onclick={() => (ui.lang = ui.lang === l ? 'all' : l)}>{l}<span class="n">{n}</span></button>
+					{/each}
+				</div>
+			</section>
+		{/if}
+
+		{#if featureSupport.loaded}
+			<section>
+				<h3>Wasm specification</h3>
+				<Seg
+					options={[
+						['all', 'Any'],
+						['1.0', `1.0 · ${specCount('1.0')}`],
+						['2.0', `2.0 · ${specCount('2.0')}`],
+						['3.0', `3.0 · ${specCount('3.0')}`]
+					] as [WasmSpec, string][]}
+					value={ui.wasmSpec}
+					onselect={(v) => (ui.wasmSpec = v)}
+					label="Wasm specification"
+				/>
+				<p class="hint">Requires every standardized feature up through the chosen spec (default or flag).</p>
+			</section>
+
+			<section>
+				<h3>
+					Feature support
+					{#if ui.reqFeatures.length}
+						<button class="link" onclick={() => (ui.reqFeatures = [])}>Clear ({ui.reqFeatures.length})</button>
+					{/if}
+				</h3>
+				<div class="feat-groups">
+					{#each featureSupport.groups.filter((g) => g.id !== 'core') as g (g.id)}
+						<div class="feat-group">
+							<div class="feat-group-name">{g.name}</div>
+							<div class="chips" role="group" aria-label={g.name}>
+								{#each g.features as f (f.id)}
+									<button
+										class="chip sm"
+										aria-pressed={ui.reqFeatures.includes(f.id)}
+										onclick={() => toggleFeature(f.id)}
+									>
+										{f.name}<span class="n">{featCount(f.id)}</span>
+									</button>
+								{/each}
+							</div>
+						</div>
 					{/each}
 				</div>
 			</section>
@@ -804,6 +858,23 @@
 			padding: 6px 0;
 			font-size: 13px;
 		}
+	}
+	.feat-groups {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.feat-group {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+	}
+	.feat-group-name {
+		font-size: 10px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--fg3);
 	}
 	@media (hover: none) {
 		kbd {

@@ -1,11 +1,12 @@
 // Shared runtime selection for the scope bar, its engine tray and the filter panel: why a runtime
 // is in or out, and how to bring one back by lifting only the constraints that exclude it.
 import { ui } from './state.svelte';
+import { featureSupport } from './feature-support.svelte';
 import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import type { CfgId } from './data/types';
 import { emptyRuntimeFilters, nameMatcher } from './runtime-filters';
 
-export type Why = { kind: 'shown' | 'manual' | 'exec' | 'lang' | 'pass' | 'name' | 'rank'; text: string };
+export type Why = { kind: 'shown' | 'manual' | 'exec' | 'lang' | 'spec' | 'feature' | 'pass' | 'name' | 'rank'; text: string };
 
 export const passOf = (id: string) => ui.filterRows.find((r) => r.id === id)?.values.pass ?? null;
 
@@ -21,6 +22,8 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		let w: Why;
 		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) === 'interpreter' ? 'interpreter' : 'compiler' };
 		else if (ui.lang !== 'all' && langOf(c) !== ui.lang) w = { kind: 'lang', text: langOf(c) };
+		else if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) w = { kind: 'spec', text: `no Wasm ${ui.wasmSpec}` };
+		else if (ui.reqFeatures?.length && featureSupport.missingFeatures(c, ui.reqFeatures).length) w = { kind: 'feature', text: `no ${featureSupport.missingFeatures(c, ui.reqFeatures).slice(0, 2).join(', ')}` };
 		else if (ui.hide[id]) w = { kind: 'manual', text: 'hidden' };
 		else if (!ui.scope.hide[id]) w = { kind: 'shown', text: '' };
 		else if (pass != null && pass < ui.passRate) w = { kind: 'pass', text: `below ${ui.passRate}%` };
@@ -45,6 +48,11 @@ export function includeRuntime(id: CfgId) {
 		ui.exec = 'all';
 	}
 	if (ui.lang !== 'all' && langOf(c) !== ui.lang) ui.lang = 'all';
+	if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) ui.wasmSpec = 'all';
+	if (ui.reqFeatures?.length) {
+		const missing = new Set(featureSupport.missingFeatures(c, ui.reqFeatures));
+		if (missing.size) ui.reqFeatures = ui.reqFeatures.filter((f) => !missing.has(f));
+	}
 	const pass = passOf(id);
 	if (pass != null && pass < ui.passRate) ui.passRate = Math.floor(pass);
 	if (w?.kind === 'name' || w?.kind === 'rank') ui.runtimeFilters = emptyRuntimeFilters();
@@ -72,6 +80,8 @@ export function resetScope() {
 	ui.runtimeFilters = emptyRuntimeFilters();
 	ui.exec = 'all';
 	ui.lang = 'all';
+	ui.wasmSpec = 'all';
+	ui.reqFeatures = [];
 	ui.passRate = 0;
 	ui.hide = {};
 }

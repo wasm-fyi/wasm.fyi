@@ -5,6 +5,7 @@ import {engineOrder} from './engine-order.svelte';
 // Global UI state. Filters are URL-backed: scope keys (machine, snapshot,
 // runtimes) persist across pages; page keys reset to their defaults when a
 // URL omits them, so any view can be shared by copying the address bar.
+import { featureSupport, type WasmSpec } from './feature-support.svelte';
 import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import { viewData } from './view-data';
 import { comparisonBaseline } from './comparison-baseline';
@@ -109,6 +110,19 @@ const FIELDS = {
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
 	lang: { codec: str('lang', 'all'), routes: '*' },
+	wasmSpec: { codec: str<WasmSpec>('spec', 'all', ['all', '1.0', '2.0', '3.0']), routes: '*' },
+	reqFeatures: {
+		codec: {
+			param: 'feat',
+			def: [] as string[],
+			parse: (s: string) => {
+				const ids = [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))];
+				return ids.length ? ids : undefined;
+			},
+			ser: (v: string[]) => v.join(',')
+		} as Codec<string[]>,
+		routes: '*'
+	},
 	group: { codec: str<OvKey>('view', 'lat', ['lat', 'calls', 'mem', 'cov']), routes: ['/benchmarks'] },
 	metric: { codec: str<MetricKey>('metric', 'steady', METRICS), routes: ['/benchmarks'] },
 	tag: { codec: nullable('tag'), routes: ['/benchmarks'] },
@@ -161,6 +175,10 @@ class UiState {
 	exec = $state<Exec>('compiler');
 	/** Implementation-language filter ('all' or a langOf group); combined like `exec`. */
 	lang = $state('all');
+	/** Wasm specification compliance filter ('all' | '1.0' | '2.0' | '3.0'). */
+	wasmSpec = $state<WasmSpec>('all');
+	/** Individual Wasm features required (AND). */
+	reqFeatures = $state<string[]>([]);
 	/** How workload results combine into one number. */
 	average = $state<'geo' | 'mean'>('mean');
 	/** Reader-chosen engine order (empty = alphanumeric); lives in engineOrder so CFG can apply it. */
@@ -179,7 +197,7 @@ class UiState {
 	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average));
 	baseHide: Partial<Record<CfgId,boolean>> = $derived({
 		...this.hide,
-		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && langOf(c) !== this.lang)).map((c) => [c.id, true]))
+		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && langOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))
 	});
 	filterMatches = $derived(filterRuntimes(
 		this.filterRows.filter(c => !this.baseHide[c.id as CfgId] && !!viewData.hosts[this.machine].configurations[c.id as CfgId]),
@@ -194,7 +212,7 @@ class UiState {
 	 */
 	#shownCache: { inputs: unknown[]; value: Partial<Record<CfgId, boolean>> } | undefined;
 	private cachedShownHide(): Partial<Record<CfgId, boolean>> {
-		const inputs: unknown[] = [this.filterRows, this.hide, this.runtimeFilters, this.exec, this.lang, this.passRate, this.machine, datasetView.generation, CFG.length];
+		const inputs: unknown[] = [this.filterRows, this.hide, this.runtimeFilters, this.exec, this.lang, this.wasmSpec, this.reqFeatures, featureSupport.loaded, this.passRate, this.machine, datasetView.generation, CFG.length];
 		const hit = this.#shownCache;
 		if (hit && hit.inputs.length === inputs.length && hit.inputs.every((v, i) => v === inputs[i])) return hit.value;
 		const value = !this.runtimeFilterActive ? this.baseHide : { ...this.baseHide, ...Object.fromEntries(CFG.filter((c) => !this.filterMatches.has(c.id)).map((c) => [c.id, true])) };
