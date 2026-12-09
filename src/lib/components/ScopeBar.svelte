@@ -8,7 +8,7 @@
 	import { emptyRuntimeFilters, type FilterMetric } from '$lib/runtime-filters';
 	import { page } from '$app/state';
 	import { tipCard } from '$lib/tip';
-	import { CFG, MACH, PLATFORM_ORDER, execOf, platformOf, type Exec } from '$lib/data/runtimes';
+	import { CFG, MACH, execOf, langOf, type Exec } from '$lib/data/runtimes';
 	import type { MachineId } from '$lib/data/types';
 	import { untrack } from 'svelte';
 	import { datasetView } from '$lib/api/view.svelte';
@@ -34,16 +34,17 @@
 	const why = $derived(exclusions(onMachine.map((c) => c.id)));
 	const execCount = (k: 'compiler' | 'interpreter') => onMachine.filter((c) => execOf(c) === k).length;
 	const langs = $derived.by(() => {
-		const present = new Set(onMachine.map((c) => platformOf(c)));
-		return PLATFORM_ORDER.filter((p) => present.has(p));
+		const counts = new Map<string, number>();
+		for (const c of onMachine) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
+		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l);
 	});
 
-	// A machine without the selected execution model or platform would show an empty table.
+	// A machine without the selected execution model or language would show an empty table.
 	$effect(() => {
 		if (!onMachine.length) return;
 		untrack(() => {
 			if (ui.exec !== 'all' && !onMachine.some((c) => execOf(c) === ui.exec)) ui.exec = 'all';
-			if (ui.lang !== 'all' && !onMachine.some((c) => platformOf(c) === ui.lang)) ui.lang = 'all';
+			if (ui.lang !== 'all' && !onMachine.some((c) => langOf(c) === ui.lang)) ui.lang = 'all';
 		});
 	});
 
@@ -59,7 +60,7 @@
 	const pills = $derived.by(() => {
 		const out: { key: string; label: string; tip: string; clear: () => void }[] = [];
 		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
-		if (ui.lang !== 'all') out.push({ key: 'lang', label: `${ui.lang} platform`, tip: 'Runtime platform', clear: () => (ui.lang = 'all') });
+		if (ui.lang !== 'all') out.push({ key: 'lang', label: `Written in ${ui.lang}`, tip: 'Implementation language', clear: () => (ui.lang = 'all') });
 		if (ui.wasmSpec !== 'all') out.push({ key: 'spec', label: `Wasm ${ui.wasmSpec}`, tip: `Supports all Wasm ${ui.wasmSpec} features`, clear: () => (ui.wasmSpec = 'all') });
 		for (const fid of ui.reqFeatures) {
 			const featName = featureSupport.groups.flatMap((g) => g.features).find((f) => f.id === fid)?.name ?? fid;
@@ -243,7 +244,7 @@
 	<div class="tray-head">
 		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
 		{#if langs.length > 1}
-			<Seg options={[['all', 'Any platform'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Runtime platform" />
+			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}
 		<span class="tray-acts">
 			{#if ui.order.length}<button class="reset" onclick={() => (ui.order = [])}>Reset order</button>{/if}

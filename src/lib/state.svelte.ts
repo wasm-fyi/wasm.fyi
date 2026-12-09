@@ -7,7 +7,7 @@ import {engineOrder} from './engine-order.svelte';
 // URL omits them, so any view can be shared by copying the address bar.
 import { featureSupport, type WasmSpec } from './feature-support.svelte';
 import { formatMachineParam, parseMachineParam } from './api/machine-label';
-import { CFG, execOf, platformOf, type Exec } from './data/runtimes';
+import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import { viewData } from './view-data';
 import { comparisonBaseline } from './comparison-baseline';
 const defaultConfig=CFG.find(c=>viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id])?.id||'A';
@@ -103,14 +103,14 @@ const FIELDS = {
 	// Feature comparisons start from every runtime: few pass every feature test.
 	featurePassRate: { codec: int('fpass', 0, 0, 100), routes: ['/features'] },
 	cohortMode: { codec: str('cohort', 'shared', ['shared', 'per-engine'] as const), routes: '*' },
-	average: { codec: str('avg', 'mean', ['geo', 'mean'] as const), routes: '*' },
+	average: { codec: str('avg', 'geo', ['geo', 'mean'] as const), routes: '*' },
 	order: { codec: { param: 'order', def: [] as string[], parse: (s: string) => { const ids = [...new Set(s.split(',').filter(isCfg))]; return ids.length ? ids : undefined; }, ser: (v: string[]) => v.join(',') } as Codec<string[]>, routes: '*' },
 	deltaFormat: { codec: str('delta', 'percent', ['factor', 'percent'] as const), routes: '*' },
 	machine: { codec: { param: 'm', def: 'm1' as MachineId, parse: (s: string) => parseMachineParam(s), ser: (v: MachineId) => formatMachineParam(v) } as Codec<MachineId>, routes: '*' },
 	snap: { codec: str('snap', 's1', ['s1', 's2']), routes: '*' },
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
-	lang: { codec: str('platform', 'all'), routes: '*' },
+	lang: { codec: str('lang', 'all'), routes: '*' },
 	wasmSpec: { codec: str<WasmSpec>('spec', 'all', ['all', '1.0', '2.0', '3.0']), routes: '*' },
 	reqFeatures: {
 		codec: {
@@ -181,7 +181,7 @@ class UiState {
 	/** Individual Wasm features required (AND). */
 	reqFeatures = $state<string[]>([]);
 	/** How workload results combine into one number. */
-	average = $state<'geo' | 'mean'>('mean');
+	average = $state<'geo' | 'mean'>('geo');
 	/** Reader-chosen engine order (empty = alphanumeric); lives in engineOrder so CFG can apply it. */
 	get order() { return engineOrder.ids; }
 	set order(ids: string[]) { engineOrder.ids = ids; }
@@ -198,7 +198,7 @@ class UiState {
 	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average));
 	baseHide: Partial<Record<CfgId,boolean>> = $derived({
 		...this.hide,
-		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && platformOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))
+		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && langOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))
 	});
 	filterMatches = $derived(filterRuntimes(
 		this.filterRows.filter(c => !this.baseHide[c.id as CfgId] && !!viewData.hosts[this.machine].configurations[c.id as CfgId]),

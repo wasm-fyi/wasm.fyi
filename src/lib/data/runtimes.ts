@@ -36,7 +36,7 @@ runtimeRegistry.push(
 );
 runtimeRegistry.push(
  {id:'wasm2go',name:'wasm2go',lang:'Go',exec:['AOT'],tiers:'Wasm to Go · native Go compiler',arch:['x86-64','AArch64'],wasi:'not measured',cm:'?',repo:'github.com/ncruces/wasm2go',lic:'MIT',rel:'not collected',size:'not measured',embed:['Go'],notes:['Native compilation is included in compilation latency.']},
- {id:'libwasm',name:'LibWasm',lang:'Rust / C++',exec:['Interpreter'],tiers:'In-place interpreter',arch:['x86-64','AArch64'],wasi:'not measured',cm:'?',repo:'github.com/LadybirdBrowser/ladybird',lic:'BSD-2-Clause',rel:'not collected',size:'not measured',embed:['Rust','C++'],notes:['Ladybird LibWasm with LIBWASM_JIT=off, identified by its exact source revision.']},
+ {id:'libwasm',name:'LibWasm',lang:'Rust',exec:['Interpreter'],tiers:'In-place interpreter',arch:['x86-64','AArch64'],wasi:'not measured',cm:'?',repo:'github.com/LadybirdBrowser/ladybird',lic:'BSD-2-Clause',rel:'not collected',size:'not measured',embed:['Rust','C++'],notes:['Ladybird LibWasm with LIBWASM_JIT=off, identified by its exact source revision.']},
  {id:'libwasm-jit',name:'LibWasm',lang:'Rust',exec:['Interpreter','JIT'],tiers:'Hot-function optimizing JIT',arch:['x86-64','AArch64'],wasi:'not measured',cm:'?',repo:'github.com/LadybirdBrowser/ladybird',lic:'BSD-2-Clause',rel:'not collected',size:'not measured',embed:['Rust'],notes:['Normal LibWasm tiering (LIBWASM_JIT=on,threads=1). Compilation occurs after the default hotness threshold.']}
 );
 const runtimes = runtimeRegistry.filter(r=>['wasmtime','v8','wasmer','wazero','wavm','wago','wasm2c','w2c2'].includes(r.id));
@@ -144,8 +144,8 @@ export type Exec = 'all' | 'compiler' | 'interpreter';
 export const execOf = (c: Cfg): Exclude<Exec, 'all'> =>
 	c.interp || /interp/i.test(c.label ?? c.be) || (!(c.label ?? c.be) && runtimeRegistry.find((r) => r.id === c.rt)?.exec.join() === 'Interpreter') ? 'interpreter' : 'compiler';
 
-/** Implementation language of a runtime, for profile cards. C and C++ form one group. */
-const EXTRA_LANG: Record<string, string> = { submilli: 'Rust', endive: 'Java', chasm: 'Kotlin', wazy: 'Go', wizard: 'Virgil', graalwasm: 'Java', zwasm: 'Zig' };
+/** Implementation language of a runtime, for scope filter and profile cards. C and C++ form one group. */
+const EXTRA_LANG: Record<string, string> = { submilli: 'Rust', stitch: 'Rust', tinywasm: 'Rust', 'wasm-zero': 'Rust', endive: 'Java', chasm: 'Kotlin', wazy: 'Go', wizard: 'Virgil', graalwasm: 'Java', zwasm: 'Zig' };
 export const langOf = (c: Pick<Cfg, 'rt'>): string => {
 	const lang = runtimeRegistry.find((r) => r.id === c.rt)?.lang ?? EXTRA_LANG[c.rt] ?? 'Other';
 	return /^C(\+\+)?(\s*\/\s*C(\+\+)?)?$/.test(lang.replace(/\s+/g, '')) ? 'C/C++' : lang;

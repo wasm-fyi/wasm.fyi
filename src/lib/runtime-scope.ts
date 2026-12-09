@@ -2,7 +2,7 @@
 // is in or out, and how to bring one back by lifting only the constraints that exclude it.
 import { ui } from './state.svelte';
 import { featureSupport } from './feature-support.svelte';
-import { CFG, execOf, platformOf, type Exec } from './data/runtimes';
+import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import type { CfgId } from './data/types';
 import { emptyRuntimeFilters, nameMatcher } from './runtime-filters';
 
@@ -21,7 +21,7 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		const pass = rows.get(id)?.values.pass ?? null;
 		let w: Why;
 		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) === 'interpreter' ? 'interpreter' : 'compiler' };
-		else if (ui.lang !== 'all' && platformOf(c) !== ui.lang) w = { kind: 'lang', text: platformOf(c) };
+		else if (ui.lang !== 'all' && langOf(c) !== ui.lang) w = { kind: 'lang', text: langOf(c) };
 		else if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) w = { kind: 'spec', text: `no Wasm ${ui.wasmSpec}` };
 		else if (ui.reqFeatures?.length && featureSupport.missingFeatures(c, ui.reqFeatures).length) w = { kind: 'feature', text: `no ${featureSupport.missingFeatures(c, ui.reqFeatures).slice(0, 2).join(', ')}` };
 		else if (ui.hide[id]) w = { kind: 'manual', text: 'hidden' };
@@ -47,7 +47,7 @@ export function includeRuntime(id: CfgId) {
 		}
 		ui.exec = 'all';
 	}
-	if (ui.lang !== 'all' && platformOf(c) !== ui.lang) ui.lang = 'all';
+	if (ui.lang !== 'all' && langOf(c) !== ui.lang) ui.lang = 'all';
 	if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) ui.wasmSpec = 'all';
 	if (ui.reqFeatures?.length) {
 		const missing = new Set(featureSupport.missingFeatures(c, ui.reqFeatures));
