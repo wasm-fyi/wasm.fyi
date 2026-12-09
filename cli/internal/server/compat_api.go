@@ -598,36 +598,127 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 	}
 	sort.Strings(uiEngs)
 
-	buildOne := func(metric, avg string) map[string]any {
-		mapped := mapUIMetric(metric)
-		sum := ds.ComputeSummary(mid, mapped, "")
-		byUI := map[string]data.EngineRanking{}
-		for _, rk := range sum.Rankings {
-			uiEng := mapEngineToUI(rk.Engine.ID)
-			if _, exists := byUI[uiEng]; !exists || rk.Engine.ID == "v8-turbofan" {
-				byUI[uiEng] = rk
+	cohortParam := q.Get("cohort")
+	if cohortParam == "" {
+		cohortParam = "shared"
+	}
+	baselineParam := q.Get("baseline")
+	var requestedEngines map[string]bool
+	if ep := q.Get("engines"); ep != "" {
+		requestedEngines = map[string]bool{}
+		for _, e := range strings.Split(ep, ",") {
+			e = strings.TrimSpace(e)
+			if e != "" {
+				requestedEngines[e] = true
 			}
 		}
+	}
+
+	buildOne := func(metric, avg string) map[string]any {
+		mapped := mapUIMetric(metric)
 		var workloads []string
 		if ds.Corpus != nil {
 			for _, cw := range ds.Corpus.Workloads {
 				workloads = append(workloads, mapWorkloadToUI(cw.ID))
 			}
 		}
+
+		// Collect valid per-workload values per engine.
+		perEngineVals := make(map[string]map[string]float64, len(uiEngs))
+		for _, uiEng := range uiEngs {
+			rep := reports[uiEng]
+			m := make(map[string]float64, len(rep.Results))
+			for wid, wr := range rep.Results {
+				if wr.Status != "ok" || !wr.ChecksumOK {
+					continue
+				}
+				v, _ := data.ExtractMetric(wr, mapped)
+				if v > 0 {
+					m[wid] = v
+				}
+			}
+			perEngineVals[uiEng] = m
+		}
+
+		// Determine shared workload cohort when cohort == "shared".
+		var sharedWids []string
+		if cohortParam == "shared" {
+			var participants []string
+			for _, uiEng := range uiEngs {
+				if len(requestedEngines) > 0 && !requestedEngines[uiEng] {
+					continue
+				}
+				if len(perEngineVals[uiEng]) > 0 {
+					participants = append(participants, uiEng)
+				}
+			}
+			if len(participants) > 0 {
+				// Start with the first participant's workloads and intersect with the rest.
+				for wid := range perEngineVals[participants[0]] {
+					allHave := true
+					for _, p := range participants[1:] {
+						if _, ok := perEngineVals[p][wid]; !ok {
+							allHave = false
+							break
+						}
+					}
+					if allHave {
+						sharedWids = append(sharedWids, wid)
+					}
+				}
+				sort.Strings(sharedWids)
+			}
+		}
+
+		// Compute aggregate value per engine using requested average ("geo" or "mean").
+		engVal := make(map[string]float64, len(uiEngs))
+		engCnt := make(map[string]int, len(uiEngs))
+		bestVal := 0.0
+		for _, uiEng := range uiEngs {
+			m := perEngineVals[uiEng]
+			var vals []float64
+			if cohortParam == "shared" && len(sharedWids) > 0 {
+				complete := true
+				for _, wid := range sharedWids {
+					v, ok := m[wid]
+					if !ok {
+						complete = false
+						break
+					}
+					vals = append(vals, v)
+				}
+				if !complete {
+					vals = nil
+				}
+			} else {
+				for _, v := range m {
+					vals = append(vals, v)
+				}
+			}
+			if v, ok := aggregateSlice(vals, avg); ok && v > 0 {
+				engVal[uiEng] = v
+				engCnt[uiEng] = len(vals)
+				if (len(requestedEngines) == 0 || requestedEngines[uiEng]) && (bestVal == 0 || v < bestVal) {
+					bestVal = v
+				}
+			}
+		}
+
+		baseVal := bestVal
+		if baselineParam != "" && engVal[baselineParam] > 0 {
+			baseVal = engVal[baselineParam]
+		}
+
 		cards := make([]map[string]any, 0, len(uiEngs))
 		for _, uiEng := range uiEngs {
 			rep := reports[uiEng]
-			rk, ok := byUI[uiEng]
 			var val any = nil
 			var ratio any = nil
-			cnt := 0
-			if ok && rk.Measured > 0 {
-				cnt = rk.Measured
-				if rk.MedianValue > 0 {
-					val = rk.MedianValue
-				}
-				if rk.CatWeightedRatio > 0 {
-					ratio = rk.CatWeightedRatio
+			cnt := engCnt[uiEng]
+			if v, ok := engVal[uiEng]; ok && v > 0 {
+				val = v
+				if baseVal > 0 {
+					ratio = v / baseVal
 				}
 			}
 			cards = append(cards, map[string]any{
@@ -829,7 +920,7 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 						vals = append(vals, v)
 					}
 				}
-				if g, ok := geomeanRaw(vals); ok {
+				if g, ok := aggregateSlice(vals, q.Get("average")); ok {
 					val = g
 				}
 				count = len(vals)
@@ -934,8 +1025,8 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 		if len(beforeVals) == 0 {
 			continue
 		}
-		bgm, _ := geomeanRaw(beforeVals)
-		agm, _ := geomeanRaw(afterVals)
+		bgm, _ := aggregateSlice(beforeVals, q.Get("average"))
+		agm, _ := aggregateSlice(afterVals, q.Get("average"))
 		ratio := 1.0
 		if bgm > 0 {
 			ratio = agm / bgm
@@ -1032,6 +1123,20 @@ func (s *Server) handleCompatHistoryReport(w http.ResponseWriter, r *http.Reques
 		"toDate":   toDate,
 		"items":    items,
 	})
+}
+
+func aggregateSlice(vals []float64, avg string) (float64, bool) {
+	if len(vals) == 0 {
+		return 0, false
+	}
+	if avg == "mean" {
+		sum := 0.0
+		for _, v := range vals {
+			sum += v
+		}
+		return sum / float64(len(vals)), true
+	}
+	return geomeanRaw(vals)
 }
 
 func mapUIMetric(m string) string {

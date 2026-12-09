@@ -114,7 +114,17 @@
     const eligible=ui.cohortMode==='shared'?items.filter(b=>reference?.has(b.id)):items;
     const averages=cols.map(c=>{
      const values=eligible.map(b=>benchVal(s,b,c.id,m)).flatMap(r=>r.st==='ok'?[r.v]:[]);
-     return {value:values.length&&(ui.cohortMode!=='shared'||values.length===eligible.length)?values.reduce((a,b)=>a+b,0)/values.length:null,count:values.length};
+     const complete=values.length>0&&(ui.cohortMode!=='shared'||values.length===eligible.length);
+     let value:number|null=null;
+     if(complete){
+      if(ui.average==='geo'){
+       const pos=values.filter(v=>v>0);
+       value=pos.length===values.length?Math.exp(pos.reduce((a,b)=>a+Math.log(b),0)/pos.length):null;
+      } else {
+       value=values.reduce((a,b)=>a+b,0)/values.length;
+      }
+     }
+     return {value,count:values.length};
     });
     const formatted=fmtUGroup(averages.map(a=>a.value),MET[m].u);
     return averages.map((a,i)=>({text:formatted[i]||'—',count:a.count}));
