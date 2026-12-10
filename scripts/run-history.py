@@ -820,12 +820,20 @@ def main():
                         for cid in cids
                     )
                 ]
+            slow_interp_skip = {
+                "chicory-interpreter",
+                "endive-interpreter",
+                "wasmedge-interpreter",
+                "chasm-interpreter",
+                "submilli-interpreter",
+            }
             if args.mode in ("scorp", "calls+scorp"):
+                scorp_cids = [cid for cid in cids if cid not in slow_interp_skip]
                 missing_scorp = [
                     d for d in dates
                     if any(
                         not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"))
-                        for cid in cids
+                        for cid in scorp_cids
                     )
                 ]
 
@@ -896,6 +904,9 @@ def main():
                     sm = args.interp_max_launches if is_interp else args.scorp_max_launches
                     st = args.interp_timeout if is_interp else args.scorp_timeout
                     for reid in run_engines:
+                        if reid in slow_interp_skip:
+                            print(f"SKIP historical scorp for pathologically slow interpreter: {reid}@{tag}", flush=True)
+                            continue
                         re_missing = [
                             d for d in missing_scorp
                             if not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"))

@@ -236,6 +236,16 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 		Samples:     make(map[string]RawWorkloadSamples, len(workloads)),
 	}
 
+	isTimeoutResult := func(r WorkloadResult) bool {
+		if r.Status == "timeout" {
+			return true
+		}
+		low := strings.ToLower(r.Error)
+		return strings.Contains(low, "timeout") || strings.Contains(low, "deadline exceeded")
+	}
+
+	consecTimeouts := 0
+	totalTimeouts := 0
 	for i, w := range workloads {
 		if err := corpus.EnsureDownloaded(w, opts.Origin); err != nil {
 			report.Results[w.ID] = WorkloadResult{
@@ -257,6 +267,33 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 		}
 		if opts.OnProgress != nil {
 			opts.OnProgress(i+1, len(workloads), t.CanonicalID, w.ID, res.Status)
+		}
+
+		if isTimeoutResult(res) {
+			consecTimeouts++
+			totalTimeouts++
+		} else {
+			consecTimeouts = 0
+		}
+
+		// Circuit breaker for pathologically slow runtimes: abort early if an engine
+		// hits >=8 consecutive timeouts or >=10 timeouts (>=40% rate) across >=25 workloads.
+		if len(workloads) >= 25 && (consecTimeouts >= 8 || (i+1 >= 25 && totalTimeouts >= 10 && float64(totalTimeouts)/float64(i+1) >= 0.40)) {
+			reason := fmt.Sprintf("pathologically slow (aborted after %d timeouts in %d/%d workloads)", totalTimeouts, i+1, len(workloads))
+			for j := i + 1; j < len(workloads); j++ {
+				rw := workloads[j]
+				report.Results[rw.ID] = WorkloadResult{
+					Status:      "timeout",
+					Error:       reason,
+					WasmSHA256:  rw.SHA256,
+					WasmBytes:   rw.Bytes,
+					BaselineRSS: baselineRSS,
+				}
+			}
+			if opts.OnProgress != nil {
+				opts.OnProgress(len(workloads), len(workloads), t.CanonicalID, reason, "timeout")
+			}
+			break
 		}
 	}
 
