@@ -532,13 +532,34 @@ func mathRound2(x float64) float64 { return float64(int64(x*100+0.5)) / 100 }
 func buildLLMsTxt(ds *data.Dataset) (short, full []byte) {
 	var b strings.Builder
 	b.WriteString("# wasm.fyi — WebAssembly Runtime Benchmarks & Feature Support\n\n")
-	b.WriteString("Machine-readable JSON API (CORS enabled):\n")
+	b.WriteString("Open, source-built, reproducible WebAssembly runtime benchmarks, 1-year historical tracking, and specification feature support (Wasm 1.0 / 2.0 / 3.0) across bare-metal ARM64 and x86-64 hosts.\n\n")
+
+	b.WriteString("## Authorship & Conflict-of-Interest Disclosure\n\n")
+	b.WriteString("- `wasm.fyi` is created and maintained by Jairus Tanaka (`JairusSW`), who is also the author of Wago (`https://wago.sh`, `https://github.com/wago-org/wago`).\n")
+	b.WriteString("- `wasm.fyi` is NOT presented as an anonymous third-party benchmark. Trust is established through open-source adapters, public raw per-launch data, deterministic oracle verification, and active anti-overfitting checks.\n\n")
+
+	b.WriteString("## How Benchmark Bias Is Mitigated\n\n")
+	b.WriteString("- **Bytecode Diversification (`ocorp`)**: All runtimes are cross-checked with `ocorp` (`https://github.com/wasm-fyi/ocorp`), a seeded, semantics-preserving, performance-neutral WebAssembly bytecode diversifier that shuffles module layout, local indices, control-flow shapes, instruction schedules, data segments, and LEB128 encodings to defeat corpus-specific peephole/template pattern matching.\n")
+	b.WriteString("- **Blind Holdout Corpus (`scorp`)**: Results are validated against `scorp` (secret-corpus), a private blind-holdout set of unseen WebAssembly workloads to ensure performance improvements generalize beyond the public corpus.\n")
+	b.WriteString("- **Single Production-Safe Track**: Every runtime runs with full WebAssembly sandboxing (memory bounds checks / guard pages, stack overflow guards), strict IEEE-754 floating-point (`-fno-fast-math -ffp-contract=off`), single-threaded compilation, and fresh-process launches. Unsafe flags and fast-math are disallowed.\n")
+	b.WriteString("- **Source-Built MVP Corpora & Exact Oracles**: Every public `.wasm` passes `wasm-tools validate --features=mvp` and bit-for-bit native C reference oracle checks on every launch. Failures and unsupported workloads are recorded explicitly.\n")
+	b.WriteString("- **Open Adapters & Public Raw Data**: All adapters live under `https://github.com/wasm-fyi/wasm.fyi/tree/main/adapters` (maintainers of any runtime are welcome to submit PRs), and all raw per-launch timing samples are published at `https://github.com/wasm-fyi/data`.\n")
+	b.WriteString("- **Full Governance & Methodology**: `https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md`\n\n")
+
+	b.WriteString("## Hardware Profiles & Methodology\n\n")
+	b.WriteString("- Hosts: `darwin-arm64` (Apple M4 Max), `linux-amd64` (AMD Ryzen 7 7800X3D), `linux-amd64-5950x` (AMD Ryzen 9 5950X).\n")
+	b.WriteString("- Corpus: 163 pure Wasm 1.0 (MVP) workloads across 33 categories (`kernels/`, `polybench/`, `classic/`, `realworld/`, `micro/`, `calls/`).\n")
+	b.WriteString("- Aggregation: Geometric mean default (with arithmetic mean toggle), 100%-passing shared workload cohort by default, Barrett warmup detection, Tukey IQR outlier filtering, and hierarchical bootstrap 95% confidence intervals.\n\n")
+
+	b.WriteString("## Machine-Readable JSON API (CORS enabled)\n\n")
 	b.WriteString("- Index: /api/v1/index.json\n")
 	b.WriteString("- Engines & Adapters: /api/v1/engines.json\n")
-	b.WriteString("- Feature Support Matrix (including exact flags): /api/v1/features.json\n")
+	b.WriteString("- Feature Support Matrix (Wasm 1.0/2.0/3.0 + exact flags): /api/v1/features.json\n")
 	b.WriteString("- Wasm 1.0 Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)\n")
 	b.WriteString("- Machine Summaries (geomean ratios, 95% CIs, rank intervals, win/loss/tie): /api/v1/summary/{machine}.json\n")
-	b.WriteString("- Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json\n\n")
+	b.WriteString("- Historical Snapshots: /api/v1/history/{machine}.json\n")
+	b.WriteString("- Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json\n")
+	b.WriteString("- Full Snapshot Table (Markdown): /llms-full.txt\n\n")
 
 	var fullBuf strings.Builder
 	fullBuf.WriteString(b.String())

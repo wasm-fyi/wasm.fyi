@@ -2,52 +2,48 @@
 
 ## Provenance & Conflict-of-Interest Disclosure
 
-`wasm.fyi` was **initiated by the author of [Wago](https://github.com/wago-org/wago)** and is now governed under the **`wasm-fyi` GitHub organization** as an open, source-built, reproducible WebAssembly benchmark suite.
+`wasm.fyi` is created and maintained by **Jairus Tanaka (`JairusSW`)**, who is also the author of **[Wago](https://wago.sh)** ([`wago-org/wago`](https://github.com/wago-org/wago)), and is governed under the **`wasm-fyi` GitHub organization** as an open, source-built, reproducible WebAssembly benchmark suite.
 
-We do **not** describe `wasm.fyi` as an anonymous "third-party" benchmark. Instead, we rely on **radical transparency and verifiability**:
-
-- **Source-built corpora:** Every benchmark `.wasm` artifact is compiled from deterministic, pinned source in [`corpora/`](corpora/), validated against its declared WebAssembly standard, and checked bit-for-bit against a native reference oracle.
-- **Runtime-owned adapters:** Every runtime lives in a self-contained directory under [`adapters/<id>/`](adapters/) with its own [`CODEOWNERS`](.github/CODEOWNERS) entry. Maintainers of Wasmtime, Wasmer, WasmEdge, WAMR, Wazero, V8, SpiderMonkey, JavaScriptCore, Chicory, GraalWasm, Zwasm, Wizard, and other runtimes are invited to own and maintain their adapter via pull requests.
-- **Visible failures & raw evidence:** Failed or unsupported workloads are recorded explicitly—never silently dropped—and raw per-launch/per-iteration timing data is retained for independent statistical verification.
-- **Local & CI reproducibility:** Anyone can run the exact same suite locally with `./bin/wasmfyi run` or verify signed CI attestations from bare-metal runners.
+We do **not** present `wasm.fyi` as an anonymous "third-party" benchmark. Because the author of `wasm.fyi` also develops a WebAssembly runtime measured on the site, trust must come from **radical transparency, adversarial anti-overfitting checks, and full reproducibility** rather than anonymity.
 
 ---
 
-## Two Strict Benchmark Tracks
+## How We Mitigate Benchmark Bias
 
-To prevent benchmark gaming while still allowing runtimes to showcase alternative tiers and proposals, every adapter configuration belongs to one of two tracks:
+To prevent corpus overfitting, benchmark gaming, or inadvertent favoritism toward any runtime (including Wago), `wasm.fyi` applies five concrete mitigations:
 
-1. **`default` (Production-Safe):**
-   - Out-of-the-box production-safe engine defaults.
-   - Standard WebAssembly sandboxing intact (memory bounds checks, stack overflow guards, deterministic trapping).
-   - No unsafe or non-default flags, no experimental proposals enabled for the MVP baseline corpus.
-   - Serial single-threaded function compilation (see assumptions below).
-2. **`tuned` (Opt-In):**
-   - Explicitly tagged non-default backends, compiler tiers, or opt-in proposal builds (e.g., Wasmer Singlepass vs. Cranelift, Wasmtime Winch vs. Cranelift, forced tier-up, or separate ISA lanes like `simd128`, `relaxed-simd`, `wide-arithmetic`, `memory64`).
-   - Always labeled with its exact backend/flags and never mixed into the `default` baseline ranking.
+1. **Bytecode Diversification (`ocorp`):**
+   We run [**`ocorp`**](https://github.com/wasm-fyi/ocorp), a seeded, semantics-preserving, performance-neutral WebAssembly bytecode diversifier built for `wasm.fyi`. `ocorp` shuffles module layout, local indices, control-flow shapes, instruction schedules, data segments, and LEB128 encodings to defeat corpus-specific peephole or template pattern matching without degrading steady-state performance on general optimizing compilers.
+2. **Private Blind-Holdout Corpus (`scorp`):**
+   Alongside the public 163-workload suite, we validate runtimes against **`scorp`** (secret-corpus), a private blind-holdout set of unseen WebAssembly workloads. `scorp` verifies that compiler and runtime gains generalize to real, unseen programs rather than overfitting to the public corpus.
+3. **Single Production-Safe Track:**
+   Every runtime runs on a single production-safe track under identical rules — full WebAssembly memory sandboxing, stack overflow guards, strict IEEE-754 floating-point semantics (`-fno-fast-math -ffp-contract=off`), single-threaded compilation, and fresh process launches. Every backend/tier is explicitly labeled with its exact version and flags.
+4. **Source-Built Corpora & Bit-for-Bit Oracles:**
+   Every public `.wasm` artifact is compiled from deterministic, pinned source in [`corpora/`](corpora/), validated against Wasm 1.0 MVP (`wasm-tools validate --features=mvp`), and checked bit-for-bit against a native C reference oracle on every launch. Failed or unsupported workloads are recorded explicitly — never silently dropped.
+5. **Runtime-Owned Adapters & Public Raw Evidence:**
+   Every runtime lives in a self-contained directory under [`adapters/<id>/`](adapters/) with its own [`CODEOWNERS`](.github/CODEOWNERS) entry. Maintainers of Wasmtime, Wasmer, WasmEdge, WAMR, Wazero, V8, SpiderMonkey, JavaScriptCore, Chicory, GraalWasm, Zwasm, Wizard, and other runtimes are invited to own and tune their adapter (within production-safe rules) via pull requests. All raw per-launch/per-iteration samples are published in [`wasm-fyi/data`](https://github.com/wasm-fyi/data), and anyone can reproduce the entire suite locally with `wasmfyi run`.
 
 ---
 
 ## Execution & Safety Assumptions
 
-Every adapter on the **`default` (Production-Safe)** track MUST adhere to the following assumptions:
+Every adapter MUST adhere to the following production-safe assumptions:
 
-| Capability / Setting | Policy on `default` Track | Notes & Rationale |
+| Capability / Setting | Policy | Notes & Rationale |
 |---|---|---|
 | **Guard pages & signal-based bounds checks** | **Allowed (encouraged)** | Standard production-safe technique (4 GiB virtual memory reservation + guard region + signal handler). Must preserve exact Wasm trap semantics. |
-| **Disabling bounds checks / unsafe memory** | **Disallowed** | All memory accesses must remain sandboxed; unsafe/unchecked memory flags are forbidden on all tracks. |
+| **Disabling bounds checks / unsafe memory** | **Disallowed** | All memory accesses must remain sandboxed; unsafe/unchecked memory flags are forbidden. |
+| **Strict IEEE-754 floating-point** | **Required** | `-ffast-math` and FP contraction (`-ffp-contract=fast`) are disallowed (C transpilers must pass `-fno-fast-math -ffp-contract=off`). |
 | **Stack overflow guards & trap semantics** | **Required** | Must preserve standard Wasm trapping (div-by-zero, OOB memory, unreachable, stack exhaustion). |
 | **Parallel / background function codegen** | **Disabled (`1` compiler thread)** | Compile-time benchmarks measure single-core compiler efficiency, not host core count. Runtimes must disable background/async/parallel compilation threads (e.g., Wago `WithFunctionWorkers(1)`, V8 `--wasm-num-compilation-tasks=1 --no-wasm-async-compilation`, JSC `--useConcurrentJIT=false --numberOfWasmCompilerThreads=1`, SpiderMonkey `--no-threads`, Wasmer `RAYON_NUM_THREADS=1`, Wasmtime without `parallel-compilation`, JVM `-XX:-BackgroundCompilation`). |
-| **Optimization tier** | **Highest production-safe tier** | Production-optimal safe settings (e.g., Cranelift `OptLevel::Speed`, `-O3` for AOT C transpilers, native JIT enabled where it is the default backend). |
+| **Optimization tier** | **Production-optimal safe settings** | Each engine/backend uses its highest production-safe optimization tier (e.g., Cranelift `OptLevel::Speed`, `-O3 -fno-fast-math -ffp-contract=off` for AOT C transpilers). Distinct tiers (e.g., Cranelift vs. Winch, TurboFan vs. Liftoff) are labeled separately. |
 | **Wasm 1.0 (MVP) baseline corpus** | **Strictly MVP only** | Every baseline `.wasm` must pass `wasm-tools validate --features=mvp`. Zero SIMD, zero WASI, zero post-MVP instructions. |
-| **SIMD (`simd128`) & Relaxed SIMD** | **Not used in MVP baseline** | Only allowed in dedicated, separately labeled ISA/proposal tracks. |
-| **Wide arithmetic (`wide-arithmetic`)** | **Not used in MVP baseline** | Only allowed in dedicated, separately labeled proposal tracks. |
-| **Memory64 / Multi-memory / GC / Tail-call / Exceptions** | **Not used in MVP baseline** | Only allowed in dedicated proposal tracks; never mixed into MVP comparisons. |
-| **WASI / host I/O** | **Disabled in compute corpora** | Pure Wasm modules with zero imports, except the dedicated FFI microbenchmarks (`calls/wasm-to-host`) which import a single `env.host_add(i32, i32) -> i32`. |
+| **Post-MVP proposals (`simd128`, `gc`, `memory64`, `threads`, etc.)** | **Tracked separately** | Tracked on `/features` with exact required flags; never mixed into the Wasm 1.0 MVP baseline corpus. |
+| **WASI / host I/O** | **Disabled in compute corpora** | Pure Wasm modules with zero imports, except the dedicated FFI benchmark (`calls/wasm-to-host`) which imports a single typed identity function `env.host_id(i32) -> i32`. |
 | **Pre-compilation / persistent disk code caches** | **Disallowed for JIT compile timing** | Every launch starts a fresh adapter process and compiles from raw `.wasm` bytes. AOT transpilers (`wasm2c`, `w2c2`, `wasm2go`) are tagged `kind: "aot"` and time full transpile + native compilation. |
-| **Fuel / epoch interruption metering** | **Off by default** | Default runtime metering configuration (off unless a dedicated metering track is introduced). |
+| **Fuel / epoch interruption metering** | **Off by default** | Default runtime metering configuration. |
 | **Deterministic output verification** | **Required on every workload** | Every workload's return value(s) must match the native C reference oracle bit-for-bit; mismatches are recorded as `failed`. |
-| **Host isolation & serialization** | **Single active timing batch per host** | Timing runs are serialized per physical machine (shared host lock, AC power, recorded OS/CPU profile). |
+| **Host isolation & serialization** | **Single active timing batch per host** | Timing runs are serialized per physical machine via a kernel host lock, with OS/CPU profile recorded per report. |
 
 ---
 
@@ -55,16 +51,17 @@ Every adapter on the **`default` (Production-Safe)** track MUST adhere to the fo
 
 Benchmark results are partitioned by physical host profile rather than collapsed into a single universal score:
 
-- **`darwin/arm64`** — Apple M4 Max (macOS, ARM64)
-- **`linux/amd64`** — Bare-metal AMD Ryzen 7 7800X3D (Linux x86-64)
+- **`darwin-arm64`** — Apple M4 Max (macOS, ARM64)
+- **`linux-amd64`** — Bare-metal AMD Ryzen 7 7800X3D (Linux x86-64)
+- **`linux-amd64-5950x`** — Bare-metal AMD Ryzen 9 5950X (Linux x86-64)
 
-Additional bare-metal or embedded profiles may be added as dedicated `data/results/<os>-<arch>/` directories.
+Additional bare-metal or embedded profiles may be added as dedicated `data/results/<machine-id>/` directories.
 
 ---
 
 ## Corpus Namespaces
 
-Workloads are organized strictly by provenance and category—never by runtime name:
+Workloads are organized strictly by provenance and category — never by runtime name:
 
 - `kernels/` — Self-contained domain kernels (image, vision, audio, DB, compilers, crypto, ML, etc.)
 - `polybench/` — PolyBench/C numerical & linear-algebra kernels
@@ -73,4 +70,4 @@ Workloads are organized strictly by provenance and category—never by runtime n
 - `micro/` — Targeted microbenchmarks (call overhead, recursion, memory, indirect dispatch)
 - `calls/` — Host ↔ Wasm FFI boundary benchmarks
 
-To propose a new workload (including multi-second macro workloads or new proposal lanes), open a [Corpus RFC](.github/ISSUE_TEMPLATE/corpus-rfc.md).
+To propose a new workload, open a [Corpus RFC](.github/ISSUE_TEMPLATE/corpus-rfc.md).

@@ -7,7 +7,7 @@
 	<div class="col">
 		<span class="brand"><Brand /></span>
 		<span class="fg3 s12">The reference for WebAssembly runtimes.</span>
-		<span class="small warn">Measured adapters · representative corpora.</span>
+		<span class="small fg3">Production-safe adapters · source-built Wasm 1.0 corpora · public raw samples.</span>
 	</div>
 	<div class="col">
 		<span class="eyebrow">Data</span>
@@ -32,10 +32,15 @@
 		<a href={'/api/platforms'}>Machine-readable data</a>
 		<a href={siteHref('/health')}>Status</a>
 	</div>
-	<p class="sponsor-note">
-		💖 wasm.fyi is built and run free of charge. If it's useful to you or your company, or you'd like it to keep going,
-		<em>please</em> consider <a href="https://github.com/sponsors/JairusSW">sponsoring</a>. It'd truly mean the world.
-	</p>
+	<div class="footer-meta">
+		<p class="disclosure">
+			<strong>Disclosure &amp; bias mitigation:</strong> wasm.fyi is created and maintained by Jairus Tanaka, who is also the author of <a href="https://wago.sh">Wago</a>. To mitigate benchmark bias, all runtimes run on a single production-safe track with strict IEEE-754 floating-point, bit-for-bit oracle verification, public raw per-launch data (<a href="https://github.com/wasm-fyi/data">wasm-fyi/data</a>), semantics-preserving bytecode diversification (<a href="https://github.com/wasm-fyi/ocorp">ocorp</a>), and a private blind-holdout corpus (<strong>scorp</strong>). See <a href="https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md#how-we-mitigate-benchmark-bias">Governance &amp; Bias Mitigation</a>.
+		</p>
+		<p class="sponsor-note">
+			💖 wasm.fyi is built and run free of charge. If it's useful to you or your company, or you'd like it to keep going,
+			<em>please</em> consider <a href="https://github.com/sponsors/JairusSW">sponsoring</a>. It'd truly mean the world.
+		</p>
+	</div>
 </footer>
 
 <style>
@@ -59,9 +64,6 @@
 	.s12 {
 		font-size: 12px;
 	}
-	.warn {
-		color: var(--st-warn);
-	}
 	.eyebrow {
 		font-size: 11px;
 		color: var(--fg3);
@@ -75,20 +77,33 @@
 	a:hover {
 		color: var(--fg);
 	}
-	.sponsor-note {
+	.footer-meta {
 		grid-column: 1 / -1;
-		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
 		padding-top: 16px;
 		border-top: 1px solid var(--line);
+	}
+	.disclosure,
+	.sponsor-note {
+		margin: 0;
 		font-size: 12px;
+		line-height: 1.55;
 		color: var(--fg2);
 	}
+	.disclosure strong {
+		color: var(--fg);
+		font-weight: 600;
+	}
+	.disclosure a,
 	.sponsor-note a {
 		color: var(--fg);
 		text-decoration: underline;
 		text-decoration-color: var(--line2);
 		text-underline-offset: 3px;
 	}
+	.disclosure a:hover,
 	.sponsor-note a:hover {
 		color: #db61a2;
 	}
