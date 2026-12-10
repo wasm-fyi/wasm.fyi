@@ -206,7 +206,7 @@ func cmdRun(args []string) {
 	fs.IntVar(&iters, "iters", 10, "timed iterations per launch for warmup detection (default 10)")
 	fs.IntVar(&pinCPU, "pin-cpu", 0, "Linux CPU core to pin (-1 to disable)")
 	fs.StringVar(&timeoutStr, "timeout", "3m", "max hard duration per workload")
-	fs.StringVar(&softBudgetStr, "soft-budget", "1m", "soft wall-time budget per workload; finishes current sample before exiting early (0 disables)")
+	fs.StringVar(&softBudgetStr, "soft-budget", "15s", "soft wall-time budget per workload; finishes current sample before exiting early (0 disables)")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
 	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
 	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
