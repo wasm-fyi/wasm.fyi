@@ -178,8 +178,9 @@ func cmdRun(args []string) {
 		autoBuild    bool
 		iters        int
 		pinCPU       int
-		timeoutStr   string
-		dataDir      string
+		timeoutStr    string
+		softBudgetStr string
+		dataDir       string
 		adaptersDir  string
 		corporaDir   string
 		origin       string
@@ -204,7 +205,8 @@ func cmdRun(args []string) {
 	fs.BoolVar(&autoBuild, "auto-build", true, "automatically build selected runtime adapters if not built yet")
 	fs.IntVar(&iters, "iters", 10, "timed iterations per launch for warmup detection (default 10)")
 	fs.IntVar(&pinCPU, "pin-cpu", 0, "Linux CPU core to pin (-1 to disable)")
-	fs.StringVar(&timeoutStr, "timeout", "3m", "max duration per workload")
+	fs.StringVar(&timeoutStr, "timeout", "3m", "max hard duration per workload")
+	fs.StringVar(&softBudgetStr, "soft-budget", "1m", "soft wall-time budget per workload; finishes current sample before exiting early (0 disables)")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
 	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
 	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
@@ -372,6 +374,13 @@ func cmdRun(args []string) {
 	if err != nil {
 		ui.Usage("invalid --timeout %q: %v", timeoutStr, err)
 	}
+	var softBudget time.Duration
+	if softBudgetStr != "" && softBudgetStr != "0" {
+		softBudget, err = time.ParseDuration(softBudgetStr)
+		if err != nil {
+			ui.Usage("invalid --soft-budget %q: %v", softBudgetStr, err)
+		}
+	}
 	mach := machine.Probe(pinCPU)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -407,6 +416,7 @@ func cmdRun(args []string) {
 			TrimOutliers: trimOutliers,
 			Iterations:   iters,
 			Timeout:      timeout,
+			SoftBudget:   softBudget,
 			PinCPU:       pinCPU,
 			CollectPerf:  usePerf,
 			Origin:       origin,

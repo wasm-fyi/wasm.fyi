@@ -24,7 +24,8 @@ type Options struct {
 	TargetErr    float64       // Stop early once steady 95% CI half-width <= TargetErr (e.g. 0.05 = ±5%; 0 disables adaptive)
 	TrimOutliers bool          // Apply Tukey 1.5*IQR outlier trimming on summary stats (raw samples kept intact)
 	Iterations   int           // Timed iterations inside each launch (default 10)
-	Timeout      time.Duration // Max duration per workload (default 3m)
+	Timeout      time.Duration // Max hard duration per workload (default 3m)
+	SoftBudget   time.Duration // Soft wall-time budget per workload; finishes current sample before exiting early (0 disables)
 	PinCPU       int           // Linux CPU core to pin (-1 = unpinned)
 	CollectPerf  bool          // Collect Linux `perf stat` hardware counters when available
 	Origin       string        // Origin for downloading missing .wasm artifacts
@@ -289,7 +290,34 @@ func effectiveRSS(isAOT bool, osRSS, reportedRSS int64) int64 {
 	return max(osRSS, reportedRSS)
 }
 
+// iterConverged returns true once at least 3 samples have been collected and the
+// outlier-trimmed spread (max - min) / median is strictly below targetErr (e.g. 0.05 = 5%).
+func iterConverged(samples []float64, targetErr float64, trimOutliers bool) bool {
+	if targetErr <= 0 || len(samples) < 3 {
+		return false
+	}
+	xs := samples
+	if trimOutliers {
+		xs, _ = stats.FilterOutliers(samples)
+	}
+	if len(xs) < 2 {
+		return false
+	}
+	lo, hi := xs[0], xs[0]
+	for _, v := range xs[1:] {
+		if v < lo {
+			lo = v
+		}
+		if v > hi {
+			hi = v
+		}
+	}
+	med := stats.Median(xs)
+	return med > 0 && (hi-lo)/med < targetErr
+}
+
 func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, baselineRSS int64, mach machine.Info, opts Options) (WorkloadResult, *RawWorkloadSamples) {
+	workloadStart := time.Now()
 	res := WorkloadResult{
 		Status:      "ok",
 		WasmSHA256:  w.SHA256,
@@ -374,27 +402,89 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 			return failResult(res, iResp, err), raw
 		}
 
-		callResp, err := sess.Send(map[string]any{
-			"op":          "call",
-			"instance_id": iResp.InstanceID,
-			"export":      w.Export,
-			"args":        w.Args,
-			"samples":     opts.Iterations,
-			"warmup":      0,
-			"repeat":      repeat,
-		})
-		if err != nil || !callResp.OK {
-			_, _ = sess.Close()
-			return failResult(res, callResp, err), raw
-		}
+		var (
+			callResp       adapter.Response
+			firstNs        int64
+			callInstNs     int64
+			callRSS        int64
+			iterSamplesNs  []int64
+			iterFloats     []float64
+		)
+		perSampleLoop := opts.Iterations > 1 && t.Backend.Kind != "aot" && (opts.SoftBudget > 0 || opts.TargetErr > 0)
+		if perSampleLoop {
+			for iter := 0; iter < opts.Iterations; iter++ {
+				resp, sendErr := sess.Send(map[string]any{
+					"op":          "call",
+					"instance_id": iResp.InstanceID,
+					"export":      w.Export,
+					"args":        w.Args,
+					"samples":     1,
+					"warmup":      0,
+					"repeat":      repeat,
+				})
+				if sendErr != nil || !resp.OK {
+					_, _ = sess.Close()
+					return failResult(res, resp, sendErr), raw
+				}
+				if !verifyExpected(resp.Results, w.Expected) {
+					_, _ = sess.Close()
+					res.Status = "failed"
+					res.ChecksumOK = false
+					res.Error = fmt.Sprintf("checksum mismatch: expected %v, got %v", w.Expected, resp.Results)
+					return res, raw
+				}
+				if iter == 0 {
+					firstNs = resp.FirstNs
+					callInstNs = resp.InstNs
+				}
+				if resp.RSSBytes > callRSS {
+					callRSS = resp.RSSBytes
+				}
+				var sampleNs int64
+				if len(resp.SamplesNs) > 0 {
+					sampleNs = resp.SamplesNs[0]
+				} else {
+					sampleNs = resp.FirstNs
+				}
+				iterSamplesNs = append(iterSamplesNs, sampleNs)
+				iterFloats = append(iterFloats, float64(sampleNs)/perOpDivisor)
 
-		// Verify exact output checksum on EVERY SINGLE LAUNCH!
-		if !verifyExpected(callResp.Results, w.Expected) {
-			_, _ = sess.Close()
-			res.Status = "failed"
-			res.ChecksumOK = false
-			res.Error = fmt.Sprintf("checksum mismatch: expected %v, got %v", w.Expected, callResp.Results)
-			return res, raw
+				// Early exit 1: soft wall-time budget reached (never cancels mid-sample).
+				if opts.SoftBudget > 0 && time.Since(workloadStart) >= opts.SoftBudget {
+					break
+				}
+				// Early exit 2: outlier-trimmed spread < targetErr (e.g. < 5%).
+				if iterConverged(iterFloats, opts.TargetErr, opts.TrimOutliers) {
+					break
+				}
+			}
+			callResp.OK = true
+			callResp.FirstNs = firstNs
+			callResp.InstNs = callInstNs
+			callResp.RSSBytes = callRSS
+			callResp.SamplesNs = iterSamplesNs
+		} else {
+			callResp, err = sess.Send(map[string]any{
+				"op":          "call",
+				"instance_id": iResp.InstanceID,
+				"export":      w.Export,
+				"args":        w.Args,
+				"samples":     opts.Iterations,
+				"warmup":      0,
+				"repeat":      repeat,
+			})
+			if err != nil || !callResp.OK {
+				_, _ = sess.Close()
+				return failResult(res, callResp, err), raw
+			}
+			// Verify exact output checksum on EVERY SINGLE LAUNCH!
+			if !verifyExpected(callResp.Results, w.Expected) {
+				_, _ = sess.Close()
+				res.Status = "failed"
+				res.ChecksumOK = false
+				res.Error = fmt.Sprintf("checksum mismatch: expected %v, got %v", w.Expected, callResp.Results)
+				return res, raw
+			}
 		}
 
 		// Measured cold end-to-end time: subtract steady-iteration extras beyond first call if multi-iter.
@@ -437,6 +527,11 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		execRSS := effectiveRSS(t.Backend.Kind == "aot", osRSS, callResp.RSSBytes)
 		if execRSS > peakExecRSS {
 			peakExecRSS = execRSS
+		}
+
+		// Soft wall-time budget early exit across launches (always finishes at least 1 full launch/sample).
+		if opts.SoftBudget > 0 && time.Since(workloadStart) >= opts.SoftBudget {
+			break
 		}
 
 		// Adaptive early stopping once we have at least opts.Launches and steady 95% CI is within ±TargetErr.
