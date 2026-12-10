@@ -117,6 +117,168 @@ func (s *Store) SyncHTTP(origin string) (int, error) {
 	return count, nil
 }
 
+// MergeHistoryReport merges rep.Results into existing gzipped dated history snapshots
+// (preserving all other workloads and metadata) or creates them if absent.
+func (s *Store) MergeHistoryReport(rep *runner.EngineReport, dates []string) ([]string, error) {
+	mid := rep.Machine.ID
+	eid := rep.Engine.ID
+	var written []string
+	for _, dateTag := range dates {
+		dateTag = strings.TrimSpace(dateTag)
+		if dateTag == "" {
+			continue
+		}
+		histPath := filepath.Join(s.Dir, "results", mid, "history", dateTag, eid+".json.gz")
+		var merged runner.EngineReport
+		if existing, err := readGzipReport(histPath); err == nil && existing != nil {
+			merged = *existing
+			if merged.Results == nil {
+				merged.Results = map[string]runner.WorkloadResult{}
+			}
+			for k, v := range rep.Results {
+				merged.Results[k] = v
+			}
+			if rep.Scorp != nil {
+				merged.Scorp = rep.Scorp
+			}
+		} else {
+			merged = *rep
+			merged.GeneratedAt = dateTag + "T00:00:00Z"
+		}
+		compact, err := json.Marshal(&merged)
+		if err != nil {
+			return written, err
+		}
+		compact = append(compact, '\n')
+		if err := os.MkdirAll(filepath.Dir(histPath), 0o755); err != nil {
+			return written, err
+		}
+		hf, err := os.Create(histPath)
+		if err != nil {
+			return written, err
+		}
+		gz, _ := gzip.NewWriterLevel(hf, gzip.BestCompression)
+		if _, err := gz.Write(compact); err != nil {
+			_ = gz.Close()
+			_ = hf.Close()
+			return written, err
+		}
+		_ = gz.Close()
+		_ = hf.Close()
+		written = append(written, histPath)
+	}
+	return written, nil
+}
+
+// MergeReport merges rep.Results into an existing latest report (and raw samples)
+// without overwriting other workloads.
+func (s *Store) MergeReport(rep *runner.EngineReport, raw *runner.RawReport) (summaryPath, rawPath string, err error) {
+	mid := rep.Machine.ID
+	eid := rep.Engine.ID
+	latestPath := filepath.Join(s.Dir, "results", mid, "latest", eid+".json")
+
+	var merged runner.EngineReport
+	if rawBytes, rerr := os.ReadFile(latestPath); rerr == nil {
+		if jerr := json.Unmarshal(rawBytes, &merged); jerr == nil && merged.Results != nil {
+			for k, v := range rep.Results {
+				merged.Results[k] = v
+			}
+			if rep.Scorp != nil {
+				merged.Scorp = rep.Scorp
+			}
+		} else {
+			merged = *rep
+		}
+	} else {
+		merged = *rep
+	}
+
+	compact, err := json.Marshal(&merged)
+	if err != nil {
+		return "", "", err
+	}
+	compact = append(compact, '\n')
+	if err := os.MkdirAll(filepath.Dir(latestPath), 0o755); err != nil {
+		return "", "", err
+	}
+	if err := os.WriteFile(latestPath, compact, 0o644); err != nil {
+		return "", "", err
+	}
+
+	// If today's history snapshot already exists, merge into it too (do not create a partial one).
+	dateTag := time.Now().UTC().Format("2006-01-02")
+	histPath := filepath.Join(s.Dir, "results", mid, "history", dateTag, eid+".json.gz")
+	if _, serr := os.Stat(histPath); serr == nil {
+		_, _ = s.MergeHistoryReport(rep, []string{dateTag})
+	}
+
+	if raw != nil {
+		rawPath = filepath.Join(s.Dir, "raw", mid, eid+".json.gz")
+		var mergedRaw runner.RawReport
+		if existingRaw, rerr := readGzipRawReport(rawPath); rerr == nil && existingRaw != nil && existingRaw.Samples != nil {
+			mergedRaw = *existingRaw
+			for k, v := range raw.Samples {
+				mergedRaw.Samples[k] = v
+			}
+		} else {
+			mergedRaw = *raw
+		}
+		if err := os.MkdirAll(filepath.Dir(rawPath), 0o755); err != nil {
+			return latestPath, "", err
+		}
+		f, err := os.Create(rawPath)
+		if err != nil {
+			return latestPath, "", err
+		}
+		gz, _ := gzip.NewWriterLevel(f, gzip.BestCompression)
+		if err := json.NewEncoder(gz).Encode(&mergedRaw); err != nil {
+			_ = gz.Close()
+			_ = f.Close()
+			return latestPath, "", err
+		}
+		_ = gz.Close()
+		_ = f.Close()
+	}
+
+	return latestPath, rawPath, nil
+}
+
+func readGzipReport(path string) (*runner.EngineReport, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return nil, err
+	}
+	defer gz.Close()
+	var rep runner.EngineReport
+	if err := json.NewDecoder(gz).Decode(&rep); err != nil {
+		return nil, err
+	}
+	return &rep, nil
+}
+
+func readGzipRawReport(path string) (*runner.RawReport, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return nil, err
+	}
+	defer gz.Close()
+	var rep runner.RawReport
+	if err := json.NewDecoder(gz).Decode(&rep); err != nil {
+		return nil, err
+	}
+	return &rep, nil
+}
+
 // SaveHistoryReport writes gzipped dated history snapshots for one or more YYYY-MM-DD dates without overwriting latest/.
 func (s *Store) SaveHistoryReport(rep *runner.EngineReport, dates []string) ([]string, error) {
 	mid := rep.Machine.ID

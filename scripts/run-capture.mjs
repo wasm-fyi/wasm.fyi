@@ -190,14 +190,14 @@ function execCommand(cmd, args, label) {
   }
 }
 
-function buildWasmfyiArgs({ corporaDirArg, outDataDir, defLaunches, defIters }) {
+function buildWasmfyiArgs({ corporaDirArg, outDataDir, defLaunches, defIters, defMaxLaunches }) {
   const a = ['run'];
   if (runtimes && runtimes !== 'all') a.push('-e', runtimes);
   if (corpora && corpora !== 'all') a.push('-c', corpora);
   a.push('--corpora-dir', corporaDirArg);
   a.push('--data', outDataDir);
   a.push('--launches', String(launches ?? defLaunches));
-  a.push('--max-launches', String(maxLaunches));
+  a.push('--max-launches', String(defMaxLaunches ?? maxLaunches));
   a.push('--target-err', String(targetErr));
   a.push('--iters', String(iters ?? defIters));
   if (historyDates.length > 0) {
@@ -237,8 +237,9 @@ if (scope === 'private' || scope === 'all') {
     const wArgs = buildWasmfyiArgs({
       corporaDirArg: '{SCORP_DIR}',
       outDataDir: scorpOut,
-      defLaunches: 3,
+      defLaunches: 1,
       defIters: 5,
+      defMaxLaunches: 1,
     });
     const vaultScript = path.join(scorpAbs, 'scripts', 'vault.mjs');
     execCommand('node', [vaultScript, 'run', '--', WASMFYI_BIN, ...wArgs], `wasm.fyi: scorp (${runtimes})`);
@@ -246,8 +247,9 @@ if (scope === 'private' || scope === 'all') {
     const wArgs = buildWasmfyiArgs({
       corporaDirArg: scorpAbs,
       outDataDir: scorpOut,
-      defLaunches: 3,
+      defLaunches: 1,
       defIters: 5,
+      defMaxLaunches: 1,
     });
     execCommand(WASMFYI_BIN, wArgs, `wasm.fyi: scorp (${runtimes})`);
   }

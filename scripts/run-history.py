@@ -8,6 +8,7 @@ tag was the latest release, and deletes the temporary SDK build tree immediately
 """
 import argparse
 import datetime
+import gzip
 import json
 import os
 import platform
@@ -403,6 +404,8 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     if sys_name == "linux" and os.path.isdir("/usr/lib/jvm/java-21-openjdk-amd64/bin"):
         extra_paths.append("/usr/lib/jvm/java-21-openjdk-amd64/bin")
     home = os.path.expanduser("~")
+    if os.path.isdir(os.path.join(home, ".local", "bin")):
+        extra_paths.append(os.path.join(home, ".local", "bin"))
     if os.path.isdir(os.path.join(home, ".cargo", "bin")):
         extra_paths.append(os.path.join(home, ".cargo", "bin"))
     if extra_paths:
@@ -417,8 +420,8 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
             mp = os.path.join(dst, "main.go")
             ms = open(mp).read()
             ms = ms.replace(
-                'imports := wago.NewImports()\n\t\t\t\timports.HostFunc("env", "host_add", func(a, b int32) int32 { return a + b })\n\t\t\t\topts = append(opts, wago.WithImports(imports), wago.WithSynchronousHostCalls())',
-                'opts = append(opts, wago.WithImport("env", "host_add", func(a, b int32) int32 { return a + b }), wago.WithSynchronousHostCalls())',
+                'imports := wago.NewImports()\n\t\t\t\timports.HostFunc("env", "host_id", func(x int32) int32 { return x })\n\t\t\t\tinstOpts.Imports = imports',
+                'opts = append(opts, wago.WithImport("env", "host_id", func(x int32) int32 { return x }), wago.WithSynchronousHostCalls())',
             )
             ms = ms.replace(
                 'fn, err := inst.WasmFunc(req.Export)\n\t\t\tif err != nil {\n\t\t\t\t_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})\n\t\t\t\tcontinue\n\t\t\t}',
@@ -693,19 +696,78 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     return env, run_engines
 
 
+INTERPRETER_ENGINES = {
+    "wasmi", "submilli", "wamr", "wasm3", "chicory", "wasmedge", "chasm",
+}
+
+
+def snapshot_has_wth_sha(path, expected_sha):
+    if not os.path.exists(path):
+        return False
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            rep = json.load(f)
+        wr = (rep.get("results") or {}).get("calls/wasm-to-host") or {}
+        return wr.get("sha256") == expected_sha
+    except Exception:
+        return False
+
+
+def acquire_and_run(run_cmd, build_env, lock_script, sys_name, low_priority, planned_minutes, owner):
+    if lock_script:
+        if low_priority:
+            free_streak = 0
+            while free_streak < 3:
+                st = subprocess.run(["python3", lock_script, "--status"], capture_output=True, text=True)
+                is_free = '"state": "free"' in st.stdout
+                ps = subprocess.run(["pgrep", "-f", "benchmark-lock.py --wait"], capture_output=True, text=True)
+                others_waiting = bool(ps.stdout.strip())
+                if is_free and not others_waiting:
+                    free_streak += 1
+                else:
+                    free_streak = 0
+                    print("  [low-priority] yielding host lock to higher-priority work...", flush=True)
+                if free_streak < 3:
+                    time.sleep(5)
+        lock_cmd = ["python3", lock_script, "--wait"]
+        if sys_name == "darwin":
+            lock_cmd += ["--planned-minutes", str(planned_minutes)]
+        lock_cmd += ["--owner", owner, "--"] + run_cmd
+        run(lock_cmd, env=build_env, check=False)
+        if low_priority:
+            time.sleep(20)
+        elif sys_name == "linux":
+            time.sleep(10)
+    else:
+        run(run_cmd, env=build_env, check=False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--engines", default="wago,wazero,wazy,wasm3,wamr,wasmi,submilli,wasmtime,wasmer")
+    ap.add_argument("--mode", default="full", choices=["full", "calls", "scorp", "calls+scorp"])
     ap.add_argument("--data", default="data")
+    ap.add_argument("--scorp-dir", default="", help="Already-decrypted scorp directory (e.g. {SCORP_DIR})")
+    ap.add_argument("--scorp-data", default="", help="Private scorp output data dir")
     ap.add_argument("--wasmfyi", default="./bin/wasmfyi")
     ap.add_argument("--adapters", default="adapters")
     ap.add_argument("--corpora", default="corpora")
     ap.add_argument("--machine-id", default="")
     ap.add_argument("--lock-script", default="")
     ap.add_argument("--low-priority", action="store_true", help="Yield to other lock holders/waiters before acquiring lock")
-    ap.add_argument("--planned-minutes", type=int, default=10)
+    ap.add_argument("--planned-minutes", type=int, default=15)
     ap.add_argument("--launches", type=int, default=10)
     ap.add_argument("--iters", type=int, default=10)
+    ap.add_argument("--scorp-launches", type=int, default=1)
+    ap.add_argument("--scorp-iters", type=int, default=5)
+    ap.add_argument("--scorp-max-launches", type=int, default=1)
+    ap.add_argument("--scorp-timeout", default="90s")
+    ap.add_argument("--interp-launches", type=int, default=1)
+    ap.add_argument("--interp-iters", type=int, default=2)
+    ap.add_argument("--interp-max-launches", type=int, default=1)
+    ap.add_argument("--interp-timeout", default="30s")
+    ap.add_argument("--pin-cpu", type=int, default=0)
+    ap.add_argument("--no-perf", action="store_true")
     args = ap.parse_args()
 
     sys_name = platform.system().lower()
@@ -713,25 +775,69 @@ def main():
     arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(arch, arch)
     mid = args.machine_id or os.environ.get("WASMFYI_MACHINE_ID") or f"{sys_name}-{arch}"
 
-    env = os.environ.copy()
-    if args.machine_id:
-        env["WASMFYI_MACHINE_ID"] = args.machine_id
+    wth_sha = ""
+    manifest_path = os.path.join(args.corpora, "manifest.json")
+    if os.path.exists(manifest_path):
+        m = json.load(open(manifest_path))
+        for w in m.get("workloads", []):
+            if w.get("id") == "calls/wasm-to-host":
+                wth_sha = w.get("sha256", "")
+                break
 
-    for eng in [e.strip() for e in args.engines.split(",") if e.strip()]:
+    if args.mode in ("scorp", "calls+scorp") and (not args.scorp_dir or not args.scorp_data):
+        print("ERROR: --scorp-dir and --scorp-data are required for scorp modes", file=sys.stderr)
+        sys.exit(2)
+
+    eng_list = [e.strip() for e in args.engines.split(",") if e.strip()]
+    if "graalwasm" in eng_list:
+        eng_list = [e for e in eng_list if e != "graalwasm"] + ["graalwasm"]
+    for eng in eng_list:
         if eng not in HISTORY_PLAN:
             print(f"SKIP unknown history engine: {eng}")
             continue
+        if eng == "wizard" and (sys_name != "linux" or arch != "amd64"):
+            print(f"SKIP {eng}: linux/amd64 only")
+            continue
         cids = CANONICAL_IDS[eng]
+        is_interp = eng in INTERPRETER_ENGINES
+
         for tag, dates in HISTORY_PLAN[eng]:
-            missing = [
-                d for d in dates
-                if any(not os.path.exists(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz")) for cid in cids)
-            ]
-            if not missing:
-                print(f"✓ SKIP {eng}@{tag} ({mid}): all {len(dates)} weekly snapshots already present", flush=True)
+            missing_full = []
+            missing_calls = []
+            missing_scorp = []
+
+            if args.mode == "full":
+                missing_full = [
+                    d for d in dates
+                    if any(not os.path.exists(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz")) for cid in cids)
+                ]
+            if args.mode in ("calls", "calls+scorp"):
+                missing_calls = [
+                    d for d in dates
+                    if any(
+                        os.path.exists(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"))
+                        and not snapshot_has_wth_sha(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), wth_sha)
+                        for cid in cids
+                    )
+                ]
+            if args.mode in ("scorp", "calls+scorp"):
+                missing_scorp = [
+                    d for d in dates
+                    if any(
+                        not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"))
+                        for cid in cids
+                    )
+                ]
+
+            if not missing_full and not missing_calls and not missing_scorp:
+                print(f"✓ SKIP {eng}@{tag} ({mid}): up to date", flush=True)
                 continue
 
-            print(f"\n=== HISTORY BUILD & CAPTURE: {eng}@{tag} ({mid}) -> {len(missing)} week(s) ===", flush=True)
+            print(
+                f"\n=== HISTORY BUILD & CAPTURE: {eng}@{tag} ({mid}) "
+                f"[full={len(missing_full)} calls={len(missing_calls)} scorp={len(missing_scorp)}] ===",
+                flush=True,
+            )
             tmp_dir = tempfile.mkdtemp(prefix=f"wasmfyi-hist-{eng}-{tag}-")
             try:
                 tmp_adapters = os.path.join(tmp_dir, "adapters")
@@ -743,44 +849,78 @@ def main():
                 if args.machine_id:
                     build_env["WASMFYI_MACHINE_ID"] = args.machine_id
 
-                run_cmd = [
-                    os.path.abspath(args.wasmfyi), "run",
-                    "-e", ",".join(run_engines),
+                common_flags = [
                     "--adapters", os.path.abspath(tmp_adapters),
-                    "--corpora-dir", os.path.abspath(args.corpora),
-                    "--data", os.path.abspath(args.data),
-                    "--launches", str(args.launches),
-                    "--iters", str(args.iters),
-                    "--history-dates", ",".join(missing),
+                    "--pin-cpu", str(args.pin_cpu),
                 ]
-                if args.lock_script:
-                    if args.low_priority:
-                        free_streak = 0
-                        while free_streak < 3:
-                            st = subprocess.run(["python3", args.lock_script, "--status"], capture_output=True, text=True)
-                            is_free = '"state": "free"' in st.stdout
-                            ps = subprocess.run(["pgrep", "-f", "benchmark-lock.py --wait"], capture_output=True, text=True)
-                            others_waiting = bool(ps.stdout.strip())
-                            if is_free and not others_waiting:
-                                free_streak += 1
-                            else:
-                                free_streak = 0
-                                print("  [low-priority] yielding Mac lock to higher-priority work...", flush=True)
-                            if free_streak < 3:
-                                time.sleep(5)
-                    lock_cmd = ["python3", args.lock_script, "--wait"]
-                    if sys_name == "darwin":
-                        lock_cmd += ["--planned-minutes", str(args.planned_minutes)]
-                    lock_cmd += ["--owner", f"wasm.fyi: history {eng}@{tag} ({mid})", "--"] + run_cmd
-                    run(lock_cmd, env=build_env, check=False)
-                    if args.low_priority:
-                        time.sleep(20)
-                    elif sys_name == "linux":
-                        time.sleep(10)
-                else:
-                    run(run_cmd, env=build_env, check=False)
+                if args.no_perf:
+                    common_flags.append("--perf=false")
+
+                if missing_full:
+                    run_cmd = [
+                        os.path.abspath(args.wasmfyi), "run",
+                        "-e", ",".join(run_engines),
+                        "--corpora-dir", os.path.abspath(args.corpora),
+                        "--data", os.path.abspath(args.data),
+                        "--launches", str(args.launches),
+                        "--iters", str(args.iters),
+                        "--history-dates", ",".join(missing_full),
+                    ] + common_flags
+                    acquire_and_run(
+                        run_cmd, build_env, args.lock_script, sys_name,
+                        args.low_priority, args.planned_minutes,
+                        f"wasm.fyi: history {eng}@{tag} ({mid})",
+                    )
+
+                if missing_calls:
+                    run_cmd = [
+                        os.path.abspath(args.wasmfyi), "run",
+                        "-e", ",".join(run_engines),
+                        "-c", "calls/wasm-to-host",
+                        "--merge",
+                        "--corpora-dir", os.path.abspath(args.corpora),
+                        "--data", os.path.abspath(args.data),
+                        "--launches", str(args.launches),
+                        "--iters", str(args.iters),
+                        "--history-dates", ",".join(missing_calls),
+                    ] + common_flags
+                    acquire_and_run(
+                        run_cmd, build_env, args.lock_script, sys_name,
+                        args.low_priority, 5,
+                        f"wasm.fyi: history calls/wasm-to-host {eng}@{tag} ({mid})",
+                    )
+
+                if missing_scorp:
+                    sl = args.interp_launches if is_interp else args.scorp_launches
+                    si = args.interp_iters if is_interp else args.scorp_iters
+                    sm = args.interp_max_launches if is_interp else args.scorp_max_launches
+                    st = args.interp_timeout if is_interp else args.scorp_timeout
+                    for reid in run_engines:
+                        re_missing = [
+                            d for d in missing_scorp
+                            if not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"))
+                        ]
+                        if not re_missing:
+                            continue
+                        run_cmd = [
+                            os.path.abspath(args.wasmfyi), "run",
+                            "-e", reid,
+                            "--corpora-dir", os.path.abspath(args.scorp_dir),
+                            "--data", os.path.abspath(args.scorp_data),
+                            "--launches", str(sl),
+                            "--max-launches", str(sm),
+                            "--target-err", "0.05",
+                            "--iters", str(si),
+                            "--timeout", st,
+                            "--history-dates", ",".join(re_missing),
+                        ] + common_flags
+                        acquire_and_run(
+                            run_cmd, build_env, args.lock_script, sys_name,
+                            args.low_priority, args.planned_minutes,
+                            f"wasm.fyi: history scorp {reid}@{tag} ({mid})",
+                        )
             finally:
-                # Immediately delete SDK build tree when done!
+                # Immediately trash SDK build tree to keep disk space free!
                 shutil.rmtree(tmp_dir, ignore_errors=True)
                 print(f"  cleaned SDK build dir {tmp_dir}", flush=True)
 

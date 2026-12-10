@@ -19,7 +19,7 @@
     }
   ],
   "build": ["bash", "build.sh"],
-  "run": ["java", "-XX:-BackgroundCompilation", "--enable-native-access=ALL-UNNAMED", "-Dpolyglot.engine.WarnInterpreterOnly=false", "-cp", "bin:lib/*", "GraalWasmAdapter"],
+  "run": ["bash", "run.sh"],
   "notes": [
     "Requires GraalVM JDK 21+ with GraalWasm Polyglot language installed.",
     "Tiered JIT warmup is captured by the harness warmup detector."

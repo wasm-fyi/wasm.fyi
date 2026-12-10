@@ -64,15 +64,65 @@ type RawWorkloadSamples struct {
 	SteadyRuns [][]int64 `json:"steady_runs,omitempty"`
 }
 
+// ScorpWorkloadEntry stores anonymized per-workload metrics under an opaque
+// incremental ID (scorp/001 .. scorp/205) with zero workload names, hashes, or paths.
+type ScorpWorkloadEntry struct {
+	Status     string  `json:"status"`
+	ChecksumOK bool    `json:"checksum_ok"`
+	CompileMs  float64 `json:"compile_ms,omitempty"`
+	InstMs     float64 `json:"inst_ms,omitempty"`
+	FirstMs    float64 `json:"first_ms,omitempty"`
+	SteadyMs   float64 `json:"steady_ms,omitempty"`
+	E2EMs      float64 `json:"e2e_ms,omitempty"`
+	PeakRSS    int64   `json:"peak_rss,omitempty"`
+	Error      string  `json:"error,omitempty"`
+}
+
+// ScorpSummary holds privacy-preserving aggregate metrics and anonymized
+// per-ID results (scorp/001..scorp/205) from the blind-holdout suite (scorp).
+// Real workload names, source tracks, hashes, and paths are never published.
+type ScorpSummary struct {
+	CorpusCount        int                           `json:"corpus_count"`
+	Passed             int                           `json:"passed"`
+	Failed             int                           `json:"failed"`
+	Unsupported        int                           `json:"unsupported"`
+	Timeout            int                           `json:"timeout"`
+	Shuffled           bool                          `json:"shuffled"`
+	VaultSHA256        string                        `json:"vault_sha256,omitempty"`
+	WallTimeSec        float64                       `json:"wall_time_s,omitempty"`
+	Launches           int                           `json:"launches,omitempty"`
+	Iterations         int                           `json:"iterations,omitempty"`
+	SteadyGeomeanMs    float64                       `json:"steady_geomean_ms,omitempty"`
+	SteadyTotalMs      float64                       `json:"steady_total_ms,omitempty"`
+	CompileGeomeanMs   float64                       `json:"compile_geomean_ms,omitempty"`
+	InstGeomeanMs      float64                       `json:"inst_geomean_ms,omitempty"`
+	E2EGeomeanMs       float64                       `json:"e2e_geomean_ms,omitempty"`
+	MeanRelCI          float64                       `json:"mean_rel_ci,omitempty"`
+	WeightedGeomeanMs  float64                       `json:"weighted_geomean_ms,omitempty"`
+	BaselineFirstVer   string                        `json:"baseline_first_version,omitempty"`
+	PublicVsFirstRatio float64                       `json:"public_vs_first_ratio,omitempty"`
+	ScorpVsFirstRatio  float64                       `json:"scorp_vs_first_ratio,omitempty"`
+	DevianceRatio      float64                       `json:"deviance_ratio,omitempty"`
+	DeviancePct        float64                       `json:"deviance_pct,omitempty"`
+	RefEngine          string                        `json:"ref_engine,omitempty"`
+	RefDevianceRatio   float64                       `json:"ref_deviance_ratio,omitempty"`
+	RefDeviancePct     float64                       `json:"ref_deviance_pct,omitempty"`
+	Confidence         float64                       `json:"confidence,omitempty"`
+	ConfidenceTier     string                        `json:"confidence_tier,omitempty"`
+	Workloads          map[string]ScorpWorkloadEntry `json:"workloads,omitempty"`
+}
+
 // EngineReport is the complete compact JSON report for one engine on one machine.
 type EngineReport struct {
 	Schema       int                       `json:"schema"`
 	GeneratedAt  string                    `json:"generated_at"`
+	WallTimeSec  float64                   `json:"wall_time_s,omitempty"`
 	Machine      machine.Info              `json:"machine"`
 	Engine       EngineMetadata            `json:"engine"`
 	CorpusSHA256 string                    `json:"corpus_sha256"`
 	Policy       RunPolicy                 `json:"policy"`
 	Results      map[string]WorkloadResult `json:"results"`
+	Scorp        *ScorpSummary             `json:"scorp,omitempty"`
 }
 
 // RawReport holds downloadable raw launch/iteration samples for one engine on one machine.
@@ -142,6 +192,7 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 	_, cmdArgs := t.CommandLine()
 
 	now := time.Now().UTC().Format(time.RFC3339)
+	runStart := time.Now()
 	report := &EngineReport{
 		Schema:       2,
 		GeneratedAt:  now,
@@ -208,6 +259,7 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 		}
 	}
 
+	report.WallTimeSec = math.Round(time.Since(runStart).Seconds()*1000) / 1000
 	return report, rawRep, nil
 }
 

@@ -185,6 +185,7 @@ func cmdRun(args []string) {
 		origin       string
 		usePerf      bool
 		noSave       bool
+		mergeSave    bool
 		jsonOut      bool
 		historyDates string
 	)
@@ -210,6 +211,7 @@ func cmdRun(args []string) {
 	fs.StringVar(&origin, "origin", "https://wasm.fyi", "origin for downloading missing .wasm artifacts")
 	fs.BoolVar(&usePerf, "perf", true, "collect Linux perf stat hardware counters when available")
 	fs.BoolVar(&noSave, "no-save", false, "do not save results into data directory")
+	fs.BoolVar(&mergeSave, "merge", false, "merge measured workloads into existing latest/history reports instead of overwriting")
 	fs.BoolVar(&jsonOut, "json", false, "emit machine-readable JSON summary")
 	fs.StringVar(&historyDates, "history-dates", "", "comma-separated YYYY-MM-DD dates to save history snapshots only (does not overwrite latest/)")
 	fs.Usage = func() {
@@ -429,20 +431,40 @@ func cmdRun(args []string) {
 		if !noSave && wasmPath == "" {
 			if strings.TrimSpace(historyDates) != "" {
 				dates := strings.Split(historyDates, ",")
-				paths, err := store.SaveHistoryReport(rep, dates)
+				var paths []string
+				var err error
+				if mergeSave {
+					paths, err = store.MergeHistoryReport(rep, dates)
+				} else {
+					paths, err = store.SaveHistoryReport(rep, dates)
+				}
 				if err != nil {
 					ui.Fatal("save history report: %v", err)
 				}
 				if !jsonOut {
-					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("saved %d history snapshot(s) → %s", len(paths), historyDates)))
+					verb := "saved"
+					if mergeSave {
+						verb = "merged"
+					}
+					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("%s %d history snapshot(s) → %s", verb, len(paths), historyDates)))
 				}
 			} else {
-				sp, rp, err := store.SaveReport(rep, rawRep)
+				var sp, rp string
+				var err error
+				if mergeSave {
+					sp, rp, err = store.MergeReport(rep, rawRep)
+				} else {
+					sp, rp, err = store.SaveReport(rep, rawRep)
+				}
 				if err != nil {
 					ui.Fatal("save report: %v", err)
 				}
 				if !jsonOut {
-					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("saved → %s (+ %s)", ui.DisplayPath(sp), filepath.Base(rp))))
+					verb := "saved"
+					if mergeSave {
+						verb = "merged"
+					}
+					fmt.Printf("  %s %-22s %s\n", ui.Cyan("✓"), t.CanonicalID, ui.Dim(fmt.Sprintf("%s → %s (+ %s)", verb, ui.DisplayPath(sp), filepath.Base(rp))))
 				}
 			}
 		}
