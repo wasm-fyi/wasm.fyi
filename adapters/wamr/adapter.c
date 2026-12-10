@@ -84,6 +84,7 @@ int main(int argc, char **argv) {
   RuntimeInitArgs init_args;
   memset(&init_args, 0, sizeof(init_args));
   init_args.mem_alloc_type = Alloc_With_System_Allocator;
+  init_args.running_mode = (strcmp(backend, "fast-jit") == 0) ? Mode_Fast_JIT : Mode_Interp;
   static NativeSymbol ns[] = {
     { "host_id", (void *)host_id_native, "(i)i", NULL },
     { "host_add", (void *)host_add_native, "(ii)i", NULL }

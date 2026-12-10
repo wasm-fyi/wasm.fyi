@@ -7,7 +7,7 @@ if [ ! -d ".src/wasm-micro-runtime-WAMR-${WAMR_VER}" ]; then
 fi
 SRC=".src/wasm-micro-runtime-WAMR-${WAMR_VER}"
 FAST_JIT=0
-if [ "$(uname -m)" = "x86_64" ]; then FAST_JIT=1; fi
+# Fast JIT disables WAMR Fast Interpreter in CMake, so keep FAST_JIT=0 for the interpreter build.
 rm -rf .build
 cmake -S "$SRC/product-mini/platforms/$(uname -s | tr '[:upper:]' '[:lower:]')" -B .build \
   -DCMAKE_BUILD_TYPE=Release \
