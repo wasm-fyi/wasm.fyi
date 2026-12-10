@@ -101,6 +101,7 @@ func platformDigest(machineID string) string {
 func (s *Server) registerCompatAPI(mux *http.ServeMux) {
 	mux.HandleFunc("/api/summary", s.handleCompatSummary)
 	mux.HandleFunc("/api/platforms", s.handleCompatPlatforms)
+	mux.HandleFunc("/api/benchmarks", s.handleCompatBenchmarks)
 	mux.HandleFunc("/api/table", s.handleCompatMatrix)
 	mux.HandleFunc("/api/matrix", s.handleCompatMatrix)
 	mux.HandleFunc("/api/timeline", s.handleCompatMatrix)
@@ -267,6 +268,150 @@ func (s *Server) handleCompatPlatforms(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeCompatJSON(w, rev, map[string]any{"revision": rev, "items": items})
+}
+
+func (s *Server) handleCompatBenchmarks(w http.ResponseWriter, r *http.Request) {
+	snap := s.snap.Load()
+	ds := snap.dataset
+	rev := fullHash("rev:" + snap.revision)
+	q := r.URL.Query()
+	mid := s.resolveMachineFromPlatformParam(ds, q.Get("platform"))
+	if mid == "" {
+		http.Error(w, `{"error":{"code":"not_found","message":"unknown platform"}}`, http.StatusNotFound)
+		return
+	}
+	phase := q.Get("phase")
+	if phase == "" {
+		phase = "steady"
+	}
+	limit := 200
+	if ls := q.Get("limit"); ls != "" {
+		if n, err := strconv.Atoi(ls); err == nil && n > 0 && n <= 2000 {
+			limit = n
+		}
+	}
+	offset := 0
+	if cs := q.Get("cursor"); cs != "" {
+		if n, err := strconv.Atoi(cs); err == nil && n >= 0 {
+			offset = n
+		}
+	}
+
+	reports := s.selectPreferredReports(ds.Latest[mid])
+	uiEngs := make([]string, 0, len(reports))
+	for e := range reports {
+		uiEngs = append(uiEngs, e)
+	}
+	sort.Strings(uiEngs)
+
+	var wids []string
+	wlMeta := map[string]corpus.Workload{}
+	if ds.Corpus != nil {
+		for _, cw := range ds.Corpus.Workloads {
+			wids = append(wids, cw.ID)
+			wlMeta[cw.ID] = cw
+		}
+	}
+	sort.Strings(wids)
+
+	type item struct {
+		Engine         string         `json:"engine"`
+		Workload       string         `json:"workload"`
+		ContractSHA256 string         `json:"contractSha256"`
+		ArtifactSHA256 string         `json:"artifactSha256"`
+		LatencyStatus  string         `json:"latencyStatus"`
+		LatencyNs      any            `json:"latencyNs"`
+		MemoryStatus   string         `json:"memoryStatus"`
+		PeakRssBytes   any            `json:"peakRssBytes"`
+		Display        map[string]any `json:"display"`
+	}
+
+	var all []item
+	for _, wid := range wids {
+		cw := wlMeta[wid]
+		uiWL := mapWorkloadToUI(wid)
+		for _, uiEng := range uiEngs {
+			rep := reports[uiEng]
+			wr, ok := rep.Results[wid]
+			if !ok {
+				continue
+			}
+			var sum *stats.CellSummary
+			var rss int64
+			switch phase {
+			case "compile":
+				sum = wr.Compile
+				rss = wr.BaselineRSS + wr.CompileRSSDelta
+			case "instantiate":
+				sum = wr.Instantiate
+				rss = wr.BaselineRSS + wr.InstRSSDelta
+			case "first-call":
+				sum = wr.FirstCall
+				rss = wr.PeakRSS
+			default:
+				sum = wr.Steady
+				rss = wr.PeakRSS
+			}
+			latStatus := "not-measured"
+			var latNs any = nil
+			if wr.Status != "ok" || !wr.ChecksumOK {
+				latStatus = "failed"
+				if wr.Status == "unsupported" {
+					latStatus = "unsupported"
+				}
+			} else if sum != nil && sum.Median > 0 {
+				latStatus = "ok"
+				val := sum.Median
+				if wid == "calls/wasm-to-host" && phase == "steady" && wr.CallPerOpNs > 0 {
+					val = wr.CallPerOpNs * 1_000_000
+				} else if wid == "calls/host-to-wasm" && phase == "steady" && wr.CallPerOpNs > 0 {
+					val = wr.CallPerOpNs
+				}
+				latNs = val
+			}
+			memStatus := "not-measured"
+			var rssAny any = nil
+			if rss > 0 {
+				memStatus = "ok"
+				rssAny = rss
+			}
+			all = append(all, item{
+				Engine:         uiEng,
+				Workload:       uiWL,
+				ContractSHA256: fullHash("contract:" + wid + ":" + wr.WasmSHA256),
+				ArtifactSHA256: wr.WasmSHA256,
+				LatencyStatus:  latStatus,
+				LatencyNs:      latNs,
+				MemoryStatus:   memStatus,
+				PeakRssBytes:   rssAny,
+				Display: map[string]any{
+					"group":   cw.Category,
+					"purpose": cw.Description,
+				},
+			})
+		}
+	}
+
+	end := offset + limit
+	if end > len(all) {
+		end = len(all)
+	}
+	var page []item
+	if offset < len(all) {
+		page = all[offset:end]
+	} else {
+		page = []item{}
+	}
+	resp := map[string]any{
+		"revision": rev,
+		"platform": platformDigest(mid),
+		"phase":    phase,
+		"items":    page,
+	}
+	if end < len(all) {
+		resp["nextCursor"] = strconv.Itoa(end)
+	}
+	writeCompatJSON(w, rev, resp)
 }
 
 func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
