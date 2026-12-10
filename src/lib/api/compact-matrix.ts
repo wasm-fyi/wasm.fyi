@@ -1,8 +1,9 @@
 import {computationCheckpoint} from '../computation';
 import type {Result,Source,Sampling,Display} from './benchmark-types';
 export type SampleStats={count:number;mean:number;stdDev:number|null;min:number;max:number};
-export type ScalarResult=Result&{observationId:number;platformId?:string;sampleStats?:SampleStats;latencySummary?:'retained-mean'};
-export type CompactMatrix={schema:1|2|3|4;dataRevision?:string;revision:string;platform:string;phase:Result['phase']|'*';total:number;nextOffset:number|null;contracts:{workload:string;wasm:string;artifactSha256:string;contractSha256:string;display?:Display}[];configurations:{engine:string;version:string;backend:string}[];sources:(Source|null)[];sampling:(Sampling|null)[];codeKinds?:Result['codeKind'][];capturedAt:string[];rows:unknown[][]};
+export type ScorpMeta={confidence?:number;tier?:string;deviancePct?:number;vsBaselinePct?:number;passCount?:number;corpusCount?:number};
+export type ScalarResult=Result&{observationId:number;platformId?:string;sampleStats?:SampleStats;latencySummary?:'retained-mean';scorp?:ScorpMeta};
+export type CompactMatrix={schema:1|2|3|4;dataRevision?:string;revision:string;platform:string;phase:Result['phase']|'*';total:number;nextOffset:number|null;contracts:{workload:string;wasm:string;artifactSha256:string;contractSha256:string;display?:Display}[];configurations:{engine:string;version:string;backend:string;scorp?:ScorpMeta}[];sources:(Source|null)[];sampling:(Sampling|null)[];codeKinds?:Result['codeKind'][];capturedAt:string[];rows:unknown[][]};
 export function unpackMatrix(page:CompactMatrix):ScalarResult[]{
  if(![1,2,3,4].includes(page.schema)||!Array.isArray(page.rows))throw Error('Unsupported matrix format');
  return page.rows.map(input=>{

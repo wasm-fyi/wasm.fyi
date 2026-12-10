@@ -710,7 +710,7 @@
 		};
 		const highlights: { lead: boolean; text: string; place: string }[] = [];
 		const configs = cfgs.map((c) => {
-			const tiles = metrics.map((m) => {
+			const tiles: { label: string; v: string; place: string; top: boolean; color?: string; tip?: string }[] = metrics.map((m) => {
 				const v = value(c, m), p = place(v, visible.map((x) => value(x, m)));
 				if (p && p.of > 1 && p.n === 1) highlights.push({ lead: true, text: `${m.best[0].toUpperCase() + m.best.slice(1)} ${lowerWords(m.label)}`, place: `${c.be} · 1st of ${p.of}` });
 				if (p && p.of > 2 && p.n === p.of) highlights.push({ lead: false, text: `${m.best === 'fastest' ? 'Slowest' : 'Largest'} ${lowerWords(m.label)}`, place: `${c.be} · ${ordinal(p.n)} of ${p.of}` });
@@ -718,6 +718,31 @@
 			});
 			const total = e2e(c), tp = place(total, visible.map(e2e));
 			tiles.splice(3, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
+			const sc = host.configurations[c.id]?.scorp;
+			if (sc?.confidence != null) {
+				const score = sc.confidence;
+				const tier = sc.tier || (score >= 85 ? 'high' : score >= 65 ? 'moderate' : 'investigate');
+				const drift = sc.vsBaselinePct ?? sc.deviancePct;
+				const driftStr = drift != null ? `${drift >= 0 ? '+' : ''}${Math.abs(drift) >= 10 ? Math.round(drift) : drift.toFixed(1)}% drift` : 'baseline';
+				const color = score >= 85 ? 'var(--st-pass)' : score >= 65 ? 'var(--warn, #e5a00d)' : 'var(--st-fail, #e5534b)';
+				const passInfo = sc.corpusCount ? ` · ${sc.passCount ?? 0}/${sc.corpusCount} holdout passed` : '';
+				tiles.push({
+					label: 'Confidence',
+					v: `${Math.round(score)}%`,
+					place: `${tier} · ${driftStr}`,
+					top: false,
+					color,
+					tip: `Holdout confidence (${score.toFixed(1)}/100 · ${tier})${passInfo} · compares public vs blind-holdout performance`
+				});
+			} else {
+				tiles.push({
+					label: 'Confidence',
+					v: '—',
+					place: 'holdout pending',
+					top: false,
+					tip: 'Holdout confidence is computed once the blind-holdout corpus is captured on this machine'
+				});
+			}
 			const correct = cov(c.id, s)[0], total2 = totalWorkloads();
 			return { c, kind: c.kind, correct: `${n0(correct)}/${total2}`, full: total2 > 0 && correct === total2, tiles };
 		});
@@ -1306,7 +1331,7 @@
 							</div>
 							<dl class="tiles ptiles">
 								{#each x.tiles as t (t.label)}
-									<div class:lead-tile={t.top}><dt class="small fg3">{t.label}</dt><dd class="mono">{t.v}</dd><dd class="mono micro fg3">{t.place}</dd></div>
+									<div class:lead-tile={t.top} data-tip={t.tip}><dt class="small fg3">{t.label}</dt><dd class="mono" style:color={t.color}>{t.v}</dd><dd class="mono micro fg3">{t.place}</dd></div>
 								{/each}
 							</dl>
 						</div>

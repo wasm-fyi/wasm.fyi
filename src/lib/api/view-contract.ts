@@ -6,7 +6,7 @@ export interface ViewCell {
 }
 export interface Host {
 	capturedAt?:string;importedAt?:string;latestRows?:number;label: string; os: string; policy: Record<string,string>;
-	configurations: Partial<Record<CfgId,{runtime:string;version:string;backend:string;source?:import('./benchmark-types').Source}>>;
+	configurations: Partial<Record<CfgId,{runtime:string;version:string;backend:string;source?:import('./benchmark-types').Source;scorp?:import('./compact-matrix').ScorpMeta}>>;
 	snapshots: Record<'s1'|'s2',Record<string,ViewCell>>;
 }
 export interface ViewData {

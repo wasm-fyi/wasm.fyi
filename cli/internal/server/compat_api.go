@@ -448,10 +448,19 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		ContractSha256 string         `json:"contractSha256"`
 		Display        map[string]any `json:"display"`
 	}
+	type scorpMeta struct {
+		Confidence    *float64 `json:"confidence,omitempty"`
+		Tier          string   `json:"tier,omitempty"`
+		DeviancePct   *float64 `json:"deviancePct,omitempty"`
+		VsBaselinePct *float64 `json:"vsBaselinePct,omitempty"`
+		PassCount     int      `json:"passCount,omitempty"`
+		CorpusCount   int      `json:"corpusCount,omitempty"`
+	}
 	type cfgDict struct {
-		Engine  string `json:"engine"`
-		Version string `json:"version"`
-		Backend string `json:"backend"`
+		Engine  string     `json:"engine"`
+		Version string     `json:"version"`
+		Backend string     `json:"backend"`
+		Scorp   *scorpMeta `json:"scorp,omitempty"`
 	}
 
 	var contracts []contractDict
@@ -578,6 +587,26 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
 		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
+		if rep.Scorp != nil && cfgs[cI].Scorp == nil {
+			sm := &scorpMeta{
+				Tier:        rep.Scorp.ConfidenceTier,
+				PassCount:   rep.Scorp.Passed,
+				CorpusCount: rep.Scorp.CorpusCount,
+			}
+			if rep.Scorp.Confidence > 0 || rep.Scorp.ConfidenceTier != "" {
+				c := rep.Scorp.Confidence
+				sm.Confidence = &c
+			}
+			if rep.Scorp.BaselineFirstVer != "" {
+				d := rep.Scorp.DeviancePct
+				sm.VsBaselinePct = &d
+			}
+			if rep.Scorp.RefEngine != "" {
+				r := rep.Scorp.RefDeviancePct
+				sm.DeviancePct = &r
+			}
+			cfgs[cI].Scorp = sm
+		}
 		capI := getCap(rep.GeneratedAt)
 
 		srcIdx := len(sources)
