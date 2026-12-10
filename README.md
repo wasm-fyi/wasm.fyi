@@ -24,7 +24,7 @@ and release history. It's built for the entire wasm community :)
 > However, I'm looking for other runtime authors to join this org and help democratize results.
 > Please message me or open an issue if you'd be interested
 
-**If you want to see your own runtime listed here — or want to own your runtime's adapter — please open a PR or issue!**
+**If you want to see your own runtime listed here — or want to own your runtime's adapter — please open a PR or issue! [here](https://github.com/wasm-fyi/wasm.fyi/issues)**
 
 I'd also appreciate help with funding (i'm just a college student). If you would be willing to [sponsor](https://github.com/sponsors/JairusSW) me, i'd be in your debt!
 
