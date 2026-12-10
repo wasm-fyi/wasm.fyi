@@ -316,6 +316,9 @@ func (s *Server) handleCompatBenchmarks(w http.ResponseWriter, r *http.Request) 
 
 	type item struct {
 		Engine         string         `json:"engine"`
+		Backend        string         `json:"backend"`
+		Version        string         `json:"version"`
+		CapturedAt     string         `json:"capturedAt"`
 		Workload       string         `json:"workload"`
 		ContractSHA256 string         `json:"contractSha256"`
 		ArtifactSHA256 string         `json:"artifactSha256"`
@@ -377,6 +380,9 @@ func (s *Server) handleCompatBenchmarks(w http.ResponseWriter, r *http.Request) 
 			}
 			all = append(all, item{
 				Engine:         uiEng,
+				Backend:        mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
+				Version:        rep.Engine.Version,
+				CapturedAt:     rep.GeneratedAt,
 				Workload:       uiWL,
 				ContractSHA256: fullHash("contract:" + wid + ":" + wr.WasmSHA256),
 				ArtifactSHA256: wr.WasmSHA256,
