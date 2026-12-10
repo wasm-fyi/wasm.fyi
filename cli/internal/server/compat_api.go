@@ -626,7 +626,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 					Display: map[string]any{
 						"group":   group,
 						"purpose": cw.Description,
-						"tags":    []string{"mvp", "wasm-1.0", cw.Family},
+						"tags":    []string{"public", "mvp", "wasm-1.0", cw.Family},
 						"abi":     nonEmptyStr(cw.ABI, "core"),
 						"bytes":   wr.WasmBytes,
 						"source":  cw.Source,
@@ -696,6 +696,81 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 					latStatus, memStatus, "not-measured", nil,
 					nSamples, sampIdx, statTuple, ps.name,
 				})
+			}
+		}
+
+		// Also emit anonymized blind-holdout scorp/001..scorp/205 entries under "Secret Holdout (scorp)".
+		if rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+			swids := make([]string, 0, len(rep.Scorp.Workloads))
+			for swid := range rep.Scorp.Workloads {
+				swids = append(swids, swid)
+			}
+			sort.Strings(swids)
+			for _, swid := range swids {
+				entry := rep.Scorp.Workloads[swid]
+				ctI, ok := contractIdx[swid]
+				if !ok {
+					ctI = len(contracts)
+					contracts = append(contracts, contractDict{
+						Workload:       swid,
+						Wasm:           "",
+						ArtifactSha256: fullHash("scorp-anon:" + swid),
+						ContractSha256: fullHash("contract:" + swid),
+						Display: map[string]any{
+							"group":   "Secret Holdout (scorp)",
+							"purpose": "Private blind-holdout workload (anonymized ID; open an issue on wasm.fyi with this ID to request an obfuscated repro)",
+							"tags":    []string{"scorp", "secret", "mvp"},
+							"abi":     "core",
+							"bytes":   0,
+							"source":  "private/scorp",
+							"reset":   "stateless",
+						},
+					})
+					contractIdx[swid] = ctI
+				}
+				type scorpPhase struct {
+					name string
+					ms   float64
+				}
+				sPhases := []scorpPhase{
+					{"compile", entry.CompileMs},
+					{"instantiate", entry.InstMs},
+					{"first-call", entry.SteadyMs},
+					{"steady", entry.SteadyMs},
+				}
+				for _, sp := range sPhases {
+					if !wantedPhases[sp.name] {
+						continue
+					}
+					latStatus := "not-measured"
+					var latNs any = nil
+					var statTuple any = nil
+					nSamples := rep.Scorp.Iterations
+					if nSamples < 1 {
+						nSamples = 5
+					}
+					if entry.Status != "ok" || !entry.ChecksumOK {
+						latStatus = "failed"
+						if entry.Status == "unsupported" {
+							latStatus = "unsupported"
+						} else if entry.Status == "timeout" {
+							latStatus = "timeout"
+						}
+					} else if sp.ms > 0 {
+						latStatus = "ok"
+						val := sp.ms * 1e6
+						latNs = val
+						statTuple = []any{nSamples, val, 0.0, val, val}
+					}
+					obsID := fallbackObsID
+					fallbackObsID++
+					rows = append(rows, []any{
+						obsID, ctI, cI, srcIdx, capI,
+						latNs, nil, nil,
+						latStatus, "not-measured", "not-measured", nil,
+						nSamples, sampIdx, statTuple, sp.name,
+					})
+				}
 			}
 		}
 	}
@@ -786,6 +861,27 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 				v, _ := data.ExtractMetric(wr, mapped)
 				if v > 0 {
 					m[wid] = v
+				}
+			}
+			if rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+				for swid, entry := range rep.Scorp.Workloads {
+					if entry.Status != "ok" || !entry.ChecksumOK {
+						continue
+					}
+					var ms float64
+					switch mapped {
+					case "compile":
+						ms = entry.CompileMs
+					case "inst":
+						ms = entry.InstMs
+					case "e2e":
+						ms = entry.E2EMs
+					case "steady", "first":
+						ms = entry.SteadyMs
+					}
+					if ms > 0 {
+						m[swid] = ms * 1e6
+					}
 				}
 			}
 			perEngineVals[uiEng] = m

@@ -198,7 +198,18 @@
 		size="md"
 		label="Metric"
 	/>
-	{#if ui.tag}
+	<Seg
+		options={[
+			['all', 'All corpora'],
+			['public', 'Public'],
+			['scorp', 'Secret (scorp)']
+		]}
+		value={ui.tag === 'public' ? 'public' : ui.tag === 'scorp' ? 'scorp' : 'all'}
+		onselect={(v) => (ui.tag = v === 'all' ? null : v)}
+		size="md"
+		label="Corpus"
+	/>
+	{#if ui.tag && ui.tag !== 'public' && ui.tag !== 'scorp'}
 		<button class="chip" onclick={() => (ui.tag = null)} data-tip="Clear tag filter">#{ui.tag} ✕</button>
 	{/if}
 	{#if ui.q}
@@ -249,7 +260,7 @@
 								aria-expanded={r.open}
 								onclick={() => (ui.collapsed = { ...ui.collapsed, [r.name]: r.open })}
 							>
-								<span class="mono caret">{r.open ? '▾' : '▸'}</span><span class="w6">{r.name}</span><span class="small fg3">{r.count}</span>
+								<span class="mono caret">{r.open ? '▾' : '▸'}</span><span class="w6">{r.name}</span>{#if r.name.toLowerCase().includes('scorp')}<span class="scorp-pill mono">SECRET</span>{:else}<span class="pub-pill mono">PUBLIC</span>{/if}<span class="small fg3">{r.count}</span>
 							</button>
 						</td>
 						{#each cells as cell, k (k)}
@@ -269,6 +280,9 @@
 									>
 								{/if}
 								<a class="mono name" href={siteHref(benchHref(r.b.id))}>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
+								{#if r.b.id.startsWith('scorp/')}
+									<span class="scorp-pill mono" data-tip="Private blind-holdout workload (scorp)">SCORP</span>
+								{/if}
 								{#each r.tags as t (t)}
 									<button class="tag" onclick={() => tagClick(t)} data-tip={t === 'simd' ? 'Open the SIMD page' : `Filter benchmarks to #${t}`}>#{t}</button>
 								{/each}
@@ -328,6 +342,26 @@
 		background: var(--bg3);
 		padding: 2px 8px;
 		font-size: 12px;
+	}
+	.scorp-pill {
+		font-size: 10px;
+		line-height: 1.2;
+		padding: 1px 5px;
+		border-radius: 3px;
+		border: 1px solid color-mix(in oklch, var(--warn, #e5a00d) 55%, transparent);
+		background: color-mix(in oklch, var(--warn, #e5a00d) 14%, transparent);
+		color: var(--warn, #e5a00d);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+	.pub-pill {
+		font-size: 10px;
+		line-height: 1.2;
+		padding: 1px 5px;
+		border-radius: 3px;
+		border: 1px solid var(--line2);
+		color: var(--fg3);
+		letter-spacing: 0.04em;
 	}
 	.phase-note {
 		font-size: 12px;
