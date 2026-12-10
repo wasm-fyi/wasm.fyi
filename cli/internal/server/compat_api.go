@@ -626,7 +626,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 					Display: map[string]any{
 						"group":   group,
 						"purpose": cw.Description,
-						"tags":    []string{"public", "mvp", "wasm-1.0", cw.Family},
+						"tags":    []string{"mvp", "wasm-1.0", cw.Family},
 						"abi":     nonEmptyStr(cw.ABI, "core"),
 						"bytes":   wr.WasmBytes,
 						"source":  cw.Source,

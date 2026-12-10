@@ -81,6 +81,9 @@
 				cells: () => ReturnType<typeof cellFor>[];
 		  };
 
+	const isGroupCollapsed = (name: string) =>
+		name in ui.collapsed ? !!ui.collapsed[name] : name.toLowerCase().includes('scorp');
+
 	const view = $derived.by(() => {
 		const s = ui.scope;
 		const m = ui.metric;
@@ -88,13 +91,14 @@
             const rows:Row[]=[];let previousGroup='';
             for(const row of apiView.page?.items||[]){
                 const b=workloadBench(row.workload);b.group=row.group;
+                const collapsed=isGroupCollapsed(row.group);
                 if(row.group!==previousGroup){
                     previousGroup=row.group;const summary=apiView.page?.groups?.find(g=>g.name===row.group);
                     const values=cols.map(c=>summary?.cells.find(x=>x.track===trackId(c.id)));
                     const formatted=fmtUGroup(values.map(x=>x?.value==null?null:x.value/metricSelectors[m].factor),MET[m].u);
-                    rows.push({kind:'group',name:row.group,count:`${summary?.total||0} matching workloads`,open:!ui.collapsed[row.group],cells:()=>values.map((x,i)=>({text:formatted[i]||'—',count:x?.count||0}))});
+                    rows.push({kind:'group',name:row.group,count:`${summary?.total||0} matching workloads`,open:!collapsed,cells:()=>values.map((x,i)=>({text:formatted[i]||'—',count:x?.count||0}))});
                 }
-                if(ui.collapsed[row.group])continue;
+                if(collapsed)continue;
                 rows.push({kind:'item',b,name:workloadName(b.id),indent:'12px',cases:0,expanded:false,tags:b.tags,cells:()=>cellsFor(b)});
             }
             return {rows,shown:apiView.page?.total||0};
@@ -109,7 +113,7 @@
 			const items: Bench[] = g.items.filter((b) => match({ ...b, group: g.g })).map((b) => ({ ...b, group: g.g }));
 			if (!items.length) continue;
 			shown += items.length;
-			const collapsed = !!ui.collapsed[g.g];
+			const collapsed = isGroupCollapsed(g.g);
    const groupCells=()=>{
     const eligible=ui.cohortMode==='shared'?items.filter(b=>reference?.has(b.id)):items;
     const averages=cols.map(c=>{
@@ -198,18 +202,7 @@
 		size="md"
 		label="Metric"
 	/>
-	<Seg
-		options={[
-			['all', 'All corpora'],
-			['public', 'Public'],
-			['scorp', 'Secret (scorp)']
-		]}
-		value={ui.tag === 'public' ? 'public' : ui.tag === 'scorp' ? 'scorp' : 'all'}
-		onselect={(v) => (ui.tag = v === 'all' ? null : v)}
-		size="md"
-		label="Corpus"
-	/>
-	{#if ui.tag && ui.tag !== 'public' && ui.tag !== 'scorp'}
+	{#if ui.tag}
 		<button class="chip" onclick={() => (ui.tag = null)} data-tip="Clear tag filter">#{ui.tag} ✕</button>
 	{/if}
 	{#if ui.q}
@@ -260,7 +253,7 @@
 								aria-expanded={r.open}
 								onclick={() => (ui.collapsed = { ...ui.collapsed, [r.name]: r.open })}
 							>
-								<span class="mono caret">{r.open ? '▾' : '▸'}</span><span class="w6">{r.name}</span>{#if r.name.toLowerCase().includes('scorp')}<span class="scorp-pill mono">SECRET</span>{:else}<span class="pub-pill mono">PUBLIC</span>{/if}<span class="small fg3">{r.count}</span>
+								<span class="mono caret">{r.open ? '▾' : '▸'}</span><span class="w6">{r.name}</span><span class="small fg3">{r.count}</span>
 							</button>
 						</td>
 						{#each cells as cell, k (k)}
@@ -280,9 +273,6 @@
 									>
 								{/if}
 								<a class="mono name" href={siteHref(benchHref(r.b.id))}>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
-								{#if r.b.id.startsWith('scorp/')}
-									<span class="scorp-pill mono" data-tip="Private blind-holdout workload (scorp)">SCORP</span>
-								{/if}
 								{#each r.tags as t (t)}
 									<button class="tag" onclick={() => tagClick(t)} data-tip={t === 'simd' ? 'Open the SIMD page' : `Filter benchmarks to #${t}`}>#{t}</button>
 								{/each}
@@ -342,26 +332,6 @@
 		background: var(--bg3);
 		padding: 2px 8px;
 		font-size: 12px;
-	}
-	.scorp-pill {
-		font-size: 10px;
-		line-height: 1.2;
-		padding: 1px 5px;
-		border-radius: 3px;
-		border: 1px solid color-mix(in oklch, var(--warn, #e5a00d) 55%, transparent);
-		background: color-mix(in oklch, var(--warn, #e5a00d) 14%, transparent);
-		color: var(--warn, #e5a00d);
-		font-weight: 600;
-		letter-spacing: 0.04em;
-	}
-	.pub-pill {
-		font-size: 10px;
-		line-height: 1.2;
-		padding: 1px 5px;
-		border-radius: 3px;
-		border: 1px solid var(--line2);
-		color: var(--fg3);
-		letter-spacing: 0.04em;
 	}
 	.phase-note {
 		font-size: 12px;
