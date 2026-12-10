@@ -53,13 +53,13 @@ export class CompactClient {
     if(!response.ok){const body=await response.json().catch(()=>null);throw Object.assign(Error(body?.error?.message||'Could not load measurements'),{status:response.status})}
     if(!response.body)throw Error('Empty measurement response');
     const reader=response.body.getReader();const chunks:Uint8Array[]=[];let bytes=0;
-    try{for(;;){const item=await reader.read();if(item.done)break;bytes+=item.value.length;if(bytes>4*1024*1024){await reader.cancel();throw Error('Measurement response exceeds scope limit')};chunks.push(item.value)}}finally{reader.releaseLock()}
+    try{for(;;){const item=await reader.read();if(item.done)break;bytes+=item.value.length;if(bytes>16*1024*1024){await reader.cancel();throw Error('Measurement response exceeds scope limit')};chunks.push(item.value)}}finally{reader.releaseLock()}
     const all=new Uint8Array(bytes);let offset=0;for(const chunk of chunks){all.set(chunk,offset);offset+=chunk.length}
     const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all));
     combined.throwIfAborted();
     const previous=this.cache.get(path);if(previous)this.bytes-=previous.bytes;
     this.cache.delete(path);this.cache.set(path,{value,bytes,etag:response.headers.get('ETag')||''});this.bytes+=bytes;
-    while(this.cache.size>64||this.bytes>8*1024*1024){const oldest=this.cache.keys().next().value!;this.bytes-=this.cache.get(oldest)!.bytes;this.cache.delete(oldest)}
+    while(this.cache.size>64||this.bytes>32*1024*1024){const oldest=this.cache.keys().next().value!;this.bytes-=this.cache.get(oldest)!.bytes;this.cache.delete(oldest)}
     return value as T;
    }finally{this.release()}
   },signal);
