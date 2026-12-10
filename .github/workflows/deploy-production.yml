@@ -1,26 +1,15 @@
-name: Deploy
+name: Deploy Production
 
 on:
-  push:
-    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Deploy target (staging or production)"
-        required: true
-        default: "staging"
-        type: choice
-        options:
-          - staging
-          - production
 
 permissions:
   contents: read
 
 concurrency:
-  group: wasm-fyi-deploy-${{ github.event_name }}-${{ github.ref }}
+  group: wasm-fyi-deploy-production-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -93,50 +82,8 @@ jobs:
           path: release/
           retention-days: 7
 
-  deploy-staging:
-    needs: build
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.target == 'staging')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: production
-      url: https://stage.wasm.fyi
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release
-          path: release
-
-      - name: Upload and activate immutable release on stage.wasm.fyi
-        env:
-          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
-          REMOTE_USER: ${{ secrets.REMOTE_USER }}
-          REMOTE_DEPLOY_KEY: ${{ secrets.REMOTE_DEPLOY_KEY }}
-          REMOTE_KNOWN_HOSTS: ${{ secrets.REMOTE_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 "$RUNNER_TEMP/ssh"
-          printf '%s\n' "$REMOTE_DEPLOY_KEY" > "$RUNNER_TEMP/ssh/key"
-          printf '%s\n' "$REMOTE_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
-          chmod 600 "$RUNNER_TEMP/ssh/key" "$RUNNER_TEMP/ssh/known_hosts"
-          trap 'rm -f "$RUNNER_TEMP/ssh/key"' EXIT
-          target="$REMOTE_USER@$REMOTE_HOST"
-          transport="ssh -i $RUNNER_TEMP/ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o ConnectTimeout=15"
-          $transport "$target" "mkdir -p /var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA"
-          rsync -a --delete -e "$transport" release/ "$target:/var/lib/wasmfyi-deploy/incoming/$GITHUB_SHA/"
-          $transport "$target" "sudo -n /usr/local/sbin/wasmfyi-activate-stage $GITHUB_SHA"
-          if getent hosts stage.wasm.fyi >/dev/null 2>&1; then
-            curl --fail --retry 5 --retry-delay 3 https://stage.wasm.fyi/healthz
-          else
-            echo "::warning::stage.wasm.fyi DNS record not yet configured; verified local 127.0.0.1:8091/healthz during activation."
-          fi
-
   deploy-production:
     needs: build
-    if: >-
-      github.event_name == 'release' ||
-      (github.event_name == 'workflow_dispatch' && inputs.target == 'production')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
