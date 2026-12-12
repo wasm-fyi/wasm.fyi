@@ -57,15 +57,19 @@ describe('machine identifier and default history end URL params',()=>{
   expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('apple-m4-max');
 
   ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-9-5950x'),'/benchmarks');
-  expect(ui.machine).toBe('m3');
+  expect(ui.machine).toBe('m1');
   expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('ryzen-9-5950x');
 
   ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=m1'),'/benchmarks');
   expect(ui.machine).toBe('m1');
+  expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('ryzen-9-5950x');
+
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-7-7800x3d'),'/benchmarks');
+  expect(ui.machine).toBe('m3');
   expect(new URLSearchParams(ui.toSearch('/benchmarks')).get('m')).toBe('ryzen-7-7800x3d');
  });
  it('omits `to` when pointing at the latest week and keeps it only when narrowed',()=>{
-  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-7-7800x3d'),'/benchmarks');
+  ui.loadFromUrl(new URL('http://localhost/benchmarks/?m=ryzen-9-5950x'),'/benchmarks');
   expect(ui.histTo).toBe(2);
   expect(new URLSearchParams(ui.toSearch('/benchmarks')).has('to')).toBe(false);
   expect(new URLSearchParams(ui.toSearch('/history')).has('to')).toBe(false);

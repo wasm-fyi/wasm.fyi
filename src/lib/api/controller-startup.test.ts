@@ -110,9 +110,9 @@ it('requests one merged history for both Hub kernel environments',async()=>{
   return Response.json({revision:'r',platform:'current',metric:'steady',workloads:[],participants:['wago'],cards:[{engine:'wago',version:'beta.13',backend:'railshot',value:1,count:1}]});
  });
  vi.stubGlobal('fetch',request);vi.stubGlobal('location',{pathname:'/history/'});
- const {ui}=await import('../state.svelte');ui.machine='m1';
+ const {ui}=await import('../state.svelte');ui.machine='m3';
  const {connectSite,loadHistory,closeSite,apiView}=await import('./controller.svelte');
- await connectSite();await loadHistory({...ui.scope,machine:'m1',metric:'steady',snapshot:ui.snap},'exec');
+ await connectSite();await loadHistory({...ui.scope,machine:'m3',metric:'steady',snapshot:ui.snap},'exec');
  expect(apiView.error).toBe('');
  const history=request.mock.calls.filter(([path])=>path.startsWith('/api/history/summary?'));
  expect(history).toHaveLength(1);

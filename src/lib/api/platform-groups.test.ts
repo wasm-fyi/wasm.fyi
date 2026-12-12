@@ -7,7 +7,7 @@ it('keeps both AMD64 machines and preserves earlier platform metadata for histor
   host('arm-old','Apple M4 Max','arm64'),host('hub','AMD Ryzen 7 7800X3D','amd64'),
   host('remote','AMD Ryzen 9 5950X','amd64'),host('arm-current','Apple M4 Max','arm64',64*1024**3)
  ]);
- expect(groups.map(g=>g.machine)).toEqual(['m2','m1','m3']);
+ expect(groups.map(g=>g.machine)).toEqual(['m2','m3','m1']);
  expect(groups[0].platforms.map(p=>p.id)).toEqual(['arm-current','arm-old']);
  expect(groups.flatMap(g=>g.platforms)).toHaveLength(4);
 });
