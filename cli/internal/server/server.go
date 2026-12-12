@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -23,14 +24,16 @@ import (
 
 // Config configures the live API + baked static cache server.
 type Config struct {
-	ListenAddr   string
-	DataDir      string
-	AdaptersDir  string
-	CorporaDir   string
-	FrontendDir   string
-	SchedulesPath string
-	SyncRepoURL   string
-	RefreshEvery time.Duration
+	ListenAddr     string
+	TrustedProxies string
+	DataDir        string
+	AnalyticsDir   string
+	AdaptersDir    string
+	CorporaDir     string
+	FrontendDir    string
+	SchedulesPath  string
+	SyncRepoURL    string
+	RefreshEvery   time.Duration
 }
 
 // bakedSnapshot is an immutable precomputed cache for one data revision.
@@ -48,23 +51,37 @@ type bakedSnapshot struct {
 // Server serves live API calculations immediately while baking and caching static
 // payloads in the background whenever the underlying data repo changes.
 type Server struct {
-	cfg      Config
-	store    *data.Store
-	snap     atomic.Pointer[bakedSnapshot]
-	bakeMu   sync.Mutex
-	features []byte
+	cfg       Config
+	store     *data.Store
+	snap      atomic.Pointer[bakedSnapshot]
+	bakeMu    sync.Mutex
+	features  []byte
+	startedAt time.Time
+	dash      *dashboard
 }
 
 // New constructs a Server and loads the initial dataset immediately.
 func New(cfg Config) (*Server, error) {
 	s := &Server{
-		cfg:   cfg,
-		store: data.Open(cfg.DataDir),
+		cfg:       cfg,
+		store:     data.Open(cfg.DataDir),
+		startedAt: time.Now(),
 	}
 	if err := s.ReloadAndBake(false); err != nil {
 		return nil, err
 	}
+	if err := s.enableDashboard(); err != nil {
+		log.Printf("dashboard analytics disabled: %v", err)
+	}
 	return s, nil
+}
+
+// Close flushes and closes background resources (such as the analytics database).
+func (s *Server) Close() error {
+	if s.dash != nil && s.dash.analytics != nil {
+		return s.dash.analytics.Close()
+	}
+	return nil
 }
 
 // ReloadAndBake loads the latest JSON data immediately (live), swaps the snapshot
@@ -169,6 +186,9 @@ func (s *Server) Handler() http.Handler {
 		})
 	})
 
+	// Admin dashboard, GitHub OAuth, live analytics, and /api/event beacon
+	s.registerDashboardRoutes(mux)
+
 	// Original wasm.fyi SvelteKit UI compact API endpoints (/api/summary, /api/table, /api/aggregates, ...)
 	s.registerCompatAPI(mux)
 
@@ -205,7 +225,7 @@ func (s *Server) Handler() http.Handler {
 	// Frontend static SPA / pre-rendered pages with fallback to 404.html / index.html
 	mux.HandleFunc("/", s.handleFrontend)
 
-	return withCORSAndGzip(mux)
+	return s.withMiddleware(mux)
 }
 
 func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
@@ -602,7 +622,7 @@ type gzipResponseWriter struct {
 
 func (g gzipResponseWriter) Write(b []byte) (int, error) { return g.Writer.Write(b) }
 
-func withCORSAndGzip(next http.Handler) http.Handler {
+func (s *Server) withMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -610,25 +630,47 @@ func withCORSAndGzip(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") && !strings.HasSuffix(r.URL.Path, ".png") {
+		start := time.Now()
+		var bodyCounter *countingReadCloser
+		if r.Body != nil && r.Body != http.NoBody {
+			bodyCounter = &countingReadCloser{rc: r.Body}
+			r.Body = bodyCounter
+		}
+		obs := &observedResponseWriter{ResponseWriter: w, code: http.StatusOK}
+		defer func() {
+			var up int64
+			if bodyCounter != nil {
+				up = bodyCounter.read
+			}
+			s.recordRequestTelemetry(r, obs.code, obs.written, up, time.Since(start))
+		}()
+
+		p := r.URL.Path
+		skipGzip := strings.HasPrefix(p, "/api/admin/") ||
+			strings.HasPrefix(p, "/auth/") ||
+			strings.HasSuffix(p, ".png") ||
+			strings.HasSuffix(p, ".wasm") ||
+			strings.Contains(r.Header.Get("Accept"), "text/event-stream")
+
+		if !skipGzip && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			var buf bytes.Buffer
 			gz := gzip.NewWriter(&buf)
-			rec := &bufferedWriter{header: w.Header(), code: 200}
+			rec := &bufferedWriter{header: obs.Header(), code: http.StatusOK}
 			next.ServeHTTP(rec, r)
 			if rec.buf.Len() > 512 {
 				_, _ = gz.Write(rec.buf.Bytes())
 				_ = gz.Close()
-				w.Header().Set("Content-Encoding", "gzip")
-				w.Header().Del("Content-Length")
-				w.WriteHeader(rec.code)
-				_, _ = w.Write(buf.Bytes())
+				obs.Header().Set("Content-Encoding", "gzip")
+				obs.Header().Del("Content-Length")
+				obs.WriteHeader(rec.code)
+				_, _ = obs.Write(buf.Bytes())
 				return
 			}
-			w.WriteHeader(rec.code)
-			_, _ = w.Write(rec.buf.Bytes())
+			obs.WriteHeader(rec.code)
+			_, _ = obs.Write(rec.buf.Bytes())
 			return
 		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(obs, r)
 	})
 }
 

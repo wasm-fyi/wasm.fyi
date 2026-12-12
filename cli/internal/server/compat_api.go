@@ -110,9 +110,6 @@ func (s *Server) registerCompatAPI(mux *http.ServeMux) {
 	mux.HandleFunc("/api/history/summary", s.handleCompatHistorySummary)
 	mux.HandleFunc("/api/history/comparison", s.handleCompatHistoryComparison)
 	mux.HandleFunc("/api/history/report", s.handleCompatHistoryReport)
-	mux.HandleFunc("/api/event", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
 }
 
 func (s *Server) resolveMachineFromPlatformParam(ds *data.Dataset, param string) string {

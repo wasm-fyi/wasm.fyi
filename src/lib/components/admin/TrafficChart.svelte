@@ -49,7 +49,7 @@
 		const d = new Date(at);
 		return daily || step > 3_600_000
 			? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-			: d.toLocaleTimeString(undefined, { hour: 'numeric' });
+			: d.toLocaleTimeString(undefined, { hour: 'numeric', minute: step < 3_600_000 ? '2-digit' : undefined });
 	};
 	const ticks = $derived.by(() => {
 		const all = series.map((p, i) => ({ i, at: p.at }));

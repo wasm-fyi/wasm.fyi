@@ -813,6 +813,7 @@ func cmdServe(args []string) {
 		listenAddr     string
 		trustedProxies string
 		dataDir        string
+		analyticsDir   string
 		adaptersDir    string
 		corporaDir     string
 		frontendDir    string
@@ -824,8 +825,9 @@ func cmdServe(args []string) {
 	fs.IntVar(&port, "port", 8788, "HTTP listen port")
 	fs.StringVar(&host, "host", "127.0.0.1", "HTTP listen host")
 	fs.StringVar(&listenAddr, "listen", "", "HTTP listen address (host:port, overrides -host/-port)")
-	fs.StringVar(&trustedProxies, "trusted-proxies", "", "comma-separated trusted proxy CIDRs (accepted for reverse-proxy compatibility)")
+	fs.StringVar(&trustedProxies, "trusted-proxies", "", "comma-separated trusted proxy CIDRs for client IP extraction")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
+	fs.StringVar(&analyticsDir, "analytics-dir", "", "directory for analytics.sqlite and session-secret (defaults outside git data dir)")
 	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
 	fs.StringVar(&corporaDir, "corpora", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&frontendDir, "frontend", findRepoDir("build"), "built static SvelteKit frontend directory")
@@ -835,23 +837,25 @@ func cmdServe(args []string) {
 	if err := fs.Parse(args); err != nil {
 		os.Exit(2)
 	}
-	_ = trustedProxies
 	addr := listenAddr
 	if addr == "" {
 		addr = fmt.Sprintf("%s:%d", host, port)
 	}
 	srv, err := server.New(server.Config{
-		ListenAddr:   addr,
-		DataDir:      dataDir,
-		AdaptersDir:  adaptersDir,
-		CorporaDir:   corporaDir,
-		FrontendDir:  frontendDir,
-		SyncRepoURL:  syncRepo,
-		RefreshEvery: time.Duration(refreshSec) * time.Second,
+		ListenAddr:     addr,
+		TrustedProxies: trustedProxies,
+		DataDir:        dataDir,
+		AnalyticsDir:   analyticsDir,
+		AdaptersDir:    adaptersDir,
+		CorporaDir:     corporaDir,
+		FrontendDir:    frontendDir,
+		SyncRepoURL:    syncRepo,
+		RefreshEvery:   time.Duration(refreshSec) * time.Second,
 	})
 	if err != nil {
 		ui.Fatal("start server: %v", err)
 	}
+	defer srv.Close()
 	stopCh := make(chan struct{})
 	srv.StartBackgroundRefresh(stopCh)
 	if devMode {
@@ -859,6 +863,16 @@ func cmdServe(args []string) {
 	}
 
 	httpSrv := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	sigCtx, stopSig := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopSig()
+	go func() {
+		<-sigCtx.Done()
+		close(stopCh)
+		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = httpSrv.Shutdown(shutCtx)
+	}()
+
 	fmt.Printf("%s Serving wasm.fyi at %s\n", ui.Cyan("●"), ui.Bold("http://"+addr))
 	if devMode {
 		ui.Detail(os.Stdout, "Mode", "dev (watching src/ & static/ -> baked rebuild)")
@@ -868,7 +882,6 @@ func cmdServe(args []string) {
 	ui.Detail(os.Stdout, "Corpora", "http://"+addr+"/corpora/manifest.json")
 	ui.Detail(os.Stdout, "LLMs", "http://"+addr+"/llms.txt")
 	if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		close(stopCh)
 		ui.Fatal("listen %s: %v", addr, err)
 	}
 }
