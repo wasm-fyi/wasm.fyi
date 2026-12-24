@@ -163,7 +163,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		{"/healthz", 200, `"ok":true`, ""},
 		{"/api/v1/index.json", 200, `"corpora_count":150`, "baked"},
 		{"/api/v1/engines.json", 200, `"wasmtime"`, "baked"},
-		{"/api/v1/features.json", 200, `"-W gc=y"`, "baked"},
+		{"/api/v1/features.json", 200, `"-W exceptions=y"`, "baked"},
 		{"/api/v1/corpora.json", 200, `"wasm_version":"1.0"`, "baked"},
 		{"/api/v1/schedules.json", 200, `"wago-main-mac"`, "live"},
 		{"/api/v1/summary/darwin-arm64.json", 200, `"cat_weighted_ratio"`, "baked"},

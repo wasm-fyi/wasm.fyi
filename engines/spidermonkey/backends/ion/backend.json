@@ -84,8 +84,7 @@
       "status": "default"
     },
     "wide-arithmetic": {
-      "status": "flag",
-      "flag": "--wasm-wide-arithmetic"
+      "status": "default"
     },
     "custom-page-sizes": {
       "status": "flag",

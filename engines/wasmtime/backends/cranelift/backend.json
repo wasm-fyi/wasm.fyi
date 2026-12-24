@@ -58,13 +58,11 @@
       "status": "default"
     },
     "gc": {
-      "status": "flag",
-      "flag": "-W gc=y",
-      "note": "Enabled via Config::wasm_gc(true); DRC & null collectors"
+      "status": "default",
+      "note": "Enabled by default in Wasmtime 51 (DRC & null collectors)"
     },
     "typed-function-references": {
-      "status": "flag",
-      "flag": "-W function-references=y"
+      "status": "default"
     },
     "memory64": {
       "status": "default"

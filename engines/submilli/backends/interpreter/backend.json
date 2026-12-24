@@ -37,34 +37,34 @@
       "status": "default"
     },
     "reference-types": {
-      "status": "unsupported"
+      "status": "default"
     },
     "simd": {
       "status": "unsupported"
     },
     "tail-call": {
-      "status": "unsupported"
+      "status": "default"
     },
     "extended-const": {
-      "status": "unsupported"
+      "status": "default"
     },
     "multi-memory": {
-      "status": "unsupported"
+      "status": "default"
     },
     "relaxed-simd": {
       "status": "unsupported"
     },
     "gc": {
-      "status": "unsupported"
+      "status": "default"
     },
     "typed-function-references": {
-      "status": "unsupported"
+      "status": "default"
     },
     "memory64": {
-      "status": "unsupported"
+      "status": "default"
     },
     "exceptions": {
-      "status": "unsupported"
+      "status": "default"
     },
     "branch-hinting": {
       "status": "unsupported"

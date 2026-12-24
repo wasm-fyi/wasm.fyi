@@ -35,20 +35,19 @@
       "status": "default"
     },
     "bulk-memory": {
-      "status": "partial",
-      "note": "Partial support in git main; limited in v0.5.0"
+      "status": "default"
     },
     "reference-types": {
-      "status": "unsupported"
+      "status": "default"
     },
     "simd": {
       "status": "unsupported"
     },
     "tail-call": {
-      "status": "unsupported"
+      "status": "default"
     },
     "extended-const": {
-      "status": "unsupported"
+      "status": "default"
     },
     "multi-memory": {
       "status": "unsupported"
@@ -81,7 +80,7 @@
       "status": "unsupported"
     },
     "custom-page-sizes": {
-      "status": "unsupported"
+      "status": "default"
     },
     "stack-switching": {
       "status": "unsupported"

@@ -58,7 +58,8 @@
       "flag": "--enable-multi-memory"
     },
     "relaxed-simd": {
-      "status": "unsupported"
+      "status": "flag",
+      "flag": "--enable-simd"
     },
     "gc": {
       "status": "flag",
@@ -69,7 +70,8 @@
       "flag": "--enable-function-reference"
     },
     "memory64": {
-      "status": "unsupported"
+      "status": "flag",
+      "flag": "--enable-memory64"
     },
     "exceptions": {
       "status": "flag",

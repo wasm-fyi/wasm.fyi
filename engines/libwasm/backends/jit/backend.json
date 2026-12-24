@@ -54,19 +54,19 @@
       "status": "default"
     },
     "relaxed-simd": {
-      "status": "partial"
+      "status": "default"
     },
     "gc": {
-      "status": "partial"
+      "status": "default"
     },
     "typed-function-references": {
-      "status": "partial"
+      "status": "default"
     },
     "memory64": {
       "status": "default"
     },
     "exceptions": {
-      "status": "partial"
+      "status": "default"
     },
     "branch-hinting": {
       "status": "unsupported"
@@ -75,7 +75,7 @@
       "status": "na"
     },
     "threads": {
-      "status": "unsupported"
+      "status": "default"
     },
     "wide-arithmetic": {
       "status": "unsupported"
@@ -90,7 +90,7 @@
       "status": "na"
     },
     "legacy-exceptions": {
-      "status": "unsupported"
+      "status": "default"
     },
     "compact-imports": {
       "status": "unsupported"

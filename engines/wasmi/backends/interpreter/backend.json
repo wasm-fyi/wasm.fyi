@@ -65,8 +65,7 @@
       "status": "unsupported"
     },
     "memory64": {
-      "status": "flag",
-      "flag": "Config::wasm_memory64(true)"
+      "status": "default"
     },
     "exceptions": {
       "status": "unsupported"
@@ -81,7 +80,7 @@
       "status": "unsupported"
     },
     "wide-arithmetic": {
-      "status": "default"
+      "status": "unsupported"
     },
     "custom-page-sizes": {
       "status": "flag",

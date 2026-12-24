@@ -53,11 +53,10 @@
       "status": "default"
     },
     "multi-memory": {
-      "status": "flag",
-      "flag": "--enable-multi-memory"
+      "status": "default"
     },
     "relaxed-simd": {
-      "status": "unsupported"
+      "status": "default"
     },
     "gc": {
       "status": "unsupported"
@@ -70,7 +69,7 @@
       "flag": "--enable-memory64"
     },
     "exceptions": {
-      "status": "unsupported"
+      "status": "default"
     },
     "branch-hinting": {
       "status": "unsupported"
@@ -79,11 +78,10 @@
       "status": "na"
     },
     "threads": {
-      "status": "flag",
-      "flag": "--enable-threads"
+      "status": "default"
     },
     "wide-arithmetic": {
-      "status": "unsupported"
+      "status": "default"
     },
     "custom-page-sizes": {
       "status": "unsupported"

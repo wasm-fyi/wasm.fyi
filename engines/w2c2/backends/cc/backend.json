@@ -40,8 +40,7 @@
       "status": "default"
     },
     "reference-types": {
-      "status": "partial",
-      "note": "Basic funcref table support"
+      "status": "default"
     },
     "simd": {
       "status": "unsupported"
@@ -50,7 +49,7 @@
       "status": "unsupported"
     },
     "extended-const": {
-      "status": "unsupported"
+      "status": "default"
     },
     "multi-memory": {
       "status": "unsupported"
