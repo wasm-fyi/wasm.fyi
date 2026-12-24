@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "jsc",
   "protocol": 2,
+  "build": [],
   "run": [
     "bash",
     "run.sh"

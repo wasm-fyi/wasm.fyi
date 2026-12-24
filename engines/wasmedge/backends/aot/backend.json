@@ -3,10 +3,16 @@
   "id": "aot",
   "name": "LLVM AOT",
   "kind": "aot",
+  "toolchain": "",
+  "default": false,
+  "description": "WasmEdge LLVM ahead-of-time compiler (wasmedgec)",
   "args": [
     "--backend=aot"
   ],
-  "description": "WasmEdge LLVM ahead-of-time compiler (wasmedgec)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

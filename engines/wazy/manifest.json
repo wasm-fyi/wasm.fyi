@@ -2,14 +2,21 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wazy",
+  "enabled": true,
   "name": "Wazy",
   "language": "Go",
   "license": "Apache-2.0",
   "repository": "https://github.com/samyfodil/wazy",
   "website": "https://github.com/samyfodil/wazy",
   "color": "oklch(0.76 0.12 240)",
+  "webassembly_org_name": "",
   "ecosystem": "Go",
+  "platforms": [],
   "backends": [
     "./backends/compiler/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

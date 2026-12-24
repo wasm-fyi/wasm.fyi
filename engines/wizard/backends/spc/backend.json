@@ -3,11 +3,16 @@
   "id": "spc",
   "name": "Single-Pass Compiler (SPC)",
   "kind": "baseline-jit",
+  "toolchain": "",
   "default": true,
+  "description": "Wizard fast single-pass native compiler (x86-64)",
   "args": [
     "--mode=jit"
   ],
-  "description": "Wizard fast single-pass native compiler (x86-64)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "linux/amd64"
   ],

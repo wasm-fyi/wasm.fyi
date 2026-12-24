@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasm3",
+  "enabled": true,
   "name": "wasm3",
   "language": "C",
   "license": "MIT",
@@ -10,6 +11,10 @@
   "color": "oklch(0.76 0.14 140)",
   "webassembly_org_name": "Wasm3",
   "ecosystem": "Systems",
+  "platforms": [],
+  "backends": [
+    "./backends/interpreter/backend.json"
+  ],
   "bindings": [
     {
       "ecosystem": "Go",
@@ -24,7 +29,7 @@
       "url": "https://github.com/wasm3/pywasm3"
     }
   ],
-  "backends": [
-    "./backends/interpreter/backend.json"
-  ]
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

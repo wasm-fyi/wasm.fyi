@@ -3,10 +3,16 @@
   "id": "interpreter",
   "name": "Verified VM",
   "kind": "interpreter",
+  "toolchain": "",
+  "default": false,
+  "description": "Formally verified deterministic fuel-metered bytecode interpreter",
   "args": [
     "--backend=interpreter"
   ],
-  "description": "Formally verified deterministic fuel-metered bytecode interpreter",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "linux/amd64"

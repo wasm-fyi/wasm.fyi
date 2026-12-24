@@ -4,10 +4,15 @@
   "name": "C AOT (Clang -O3)",
   "kind": "aot",
   "toolchain": "clang",
+  "default": false,
+  "description": "Transpiles Wasm to C with WABT wasm2c, compiles with clang -O3",
   "args": [
     "--cc=clang"
   ],
-  "description": "Transpiles Wasm to C with WABT wasm2c, compiles with clang -O3",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

@@ -3,14 +3,19 @@
   "id": "ion",
   "name": "Ion",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Optimizing Ion compiler only",
   "args": [
     "--backend=ion"
   ],
+  "node_flags": [],
   "shell_flags": [
     "--wasm-compiler=optimizing",
     "--no-threads"
   ],
-  "description": "Optimizing Ion compiler only",
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

@@ -3,11 +3,16 @@
   "id": "interpreter",
   "name": "Fast Interpreter",
   "kind": "interpreter",
+  "toolchain": "",
   "default": true,
+  "description": "WAMR classic/fast C interpreter (~85 KB footprint)",
   "args": [
     "--backend=interpreter"
   ],
-  "description": "WAMR classic/fast C interpreter (~85 KB footprint)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

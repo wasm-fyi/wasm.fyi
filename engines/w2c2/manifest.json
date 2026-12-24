@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "w2c2",
+  "enabled": true,
   "name": "w2c2",
   "language": "C",
   "license": "MIT",
@@ -10,8 +11,13 @@
   "color": "oklch(0.75 0.13 45)",
   "webassembly_org_name": "w2c2",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/cc/backend.json",
     "./backends/gcc/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

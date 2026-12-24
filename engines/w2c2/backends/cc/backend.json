@@ -5,10 +5,14 @@
   "kind": "aot",
   "toolchain": "cc",
   "default": true,
+  "description": "Transpiles Wasm to portable C with w2c2, compiles with system cc -O3",
   "args": [
     "--cc=cc"
   ],
-  "description": "Transpiles Wasm to portable C with w2c2, compiles with system cc -O3",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

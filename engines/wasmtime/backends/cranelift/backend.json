@@ -3,11 +3,16 @@
   "id": "cranelift",
   "name": "Cranelift",
   "kind": "jit",
+  "toolchain": "",
   "default": true,
+  "description": "Optimizing Cranelift JIT compiler (default)",
   "args": [
     "--backend=cranelift"
   ],
-  "description": "Optimizing Cranelift JIT compiler (default)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

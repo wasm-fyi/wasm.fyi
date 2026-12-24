@@ -3,10 +3,16 @@
   "id": "fast-jit",
   "name": "Fast JIT",
   "kind": "baseline-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "WAMR single-pass Fast JIT compiler",
   "args": [
     "--backend=fast-jit"
   ],
-  "description": "WAMR single-pass Fast JIT compiler",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

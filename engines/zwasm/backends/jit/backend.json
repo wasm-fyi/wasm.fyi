@@ -3,10 +3,16 @@
   "id": "jit",
   "name": "Native JIT",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Zig native JIT backend",
   "args": [
     "--backend=jit"
   ],
-  "description": "Zig native JIT backend",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

@@ -3,10 +3,16 @@
   "id": "ipint",
   "name": "IPInt",
   "kind": "interpreter",
+  "toolchain": "",
+  "default": false,
+  "description": "In-place interpreter only",
   "args": [
     "--backend=ipint"
   ],
-  "description": "In-place interpreter only",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

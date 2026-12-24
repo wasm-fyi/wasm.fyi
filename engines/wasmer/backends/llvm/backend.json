@@ -3,10 +3,16 @@
   "id": "llvm",
   "name": "LLVM",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "LLVM optimizing backend (requires LLVM feature build)",
   "args": [
     "--backend=llvm"
   ],
-  "description": "LLVM optimizing backend (requires LLVM feature build)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

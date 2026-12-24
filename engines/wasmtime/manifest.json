@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasmtime",
+  "enabled": true,
   "name": "Wasmtime",
   "language": "Rust",
   "license": "Apache-2.0 WITH LLVM-exception",
@@ -10,6 +11,11 @@
   "color": "oklch(0.72 0.13 255)",
   "webassembly_org_name": "Wasmtime",
   "ecosystem": "Systems",
+  "platforms": [],
+  "backends": [
+    "./backends/cranelift/backend.json",
+    "./backends/winch/backend.json"
+  ],
   "bindings": [
     {
       "ecosystem": "Go",
@@ -36,8 +42,7 @@
       "url": "https://github.com/bytecodealliance/wasmtime-dotnet"
     }
   ],
-  "backends": [
-    "./backends/cranelift/backend.json",
-    "./backends/winch/backend.json"
-  ]
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

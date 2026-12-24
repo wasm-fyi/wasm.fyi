@@ -2,7 +2,10 @@
   "schema": 1,
   "id": "libwasm",
   "protocol": 2,
-  "build": ["bash", "build.sh"],
+  "build": [
+    "bash",
+    "build.sh"
+  ],
   "run": [
     "bash",
     "run.sh"

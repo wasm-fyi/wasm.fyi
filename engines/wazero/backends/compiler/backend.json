@@ -3,11 +3,16 @@
   "id": "compiler",
   "name": "Wazevo Compiler",
   "kind": "jit",
+  "toolchain": "",
   "default": true,
+  "description": "Zero-cgo native optimizing compiler (Wazevo)",
   "args": [
     "--backend=compiler"
   ],
-  "description": "Zero-cgo native optimizing compiler (Wazevo)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

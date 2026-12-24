@@ -2,14 +2,21 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasm2go",
+  "enabled": true,
   "name": "wasm2go",
   "language": "Go",
   "license": "MIT",
   "repository": "https://github.com/ncruces/wasm2go",
   "website": "https://github.com/ncruces/wasm2go",
   "color": "oklch(0.72 0.13 205)",
+  "webassembly_org_name": "",
   "ecosystem": "Go",
+  "platforms": [],
   "backends": [
     "./backends/go/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

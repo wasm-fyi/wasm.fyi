@@ -2,15 +2,22 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wago",
+  "enabled": true,
   "name": "Wago",
   "language": "Go",
   "license": "MPL-2.0",
   "repository": "https://github.com/wago-org/wago",
   "website": "https://wago.sh",
   "color": "oklch(0.73 0.14 350)",
+  "webassembly_org_name": "",
   "ecosystem": "Go",
+  "platforms": [],
   "backends": [
     "./backends/go/backend.json",
     "./backends/tinygo/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

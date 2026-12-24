@@ -3,10 +3,16 @@
   "id": "winch",
   "name": "Winch",
   "kind": "baseline-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Single-pass baseline compiler (minimal compile latency; subset of Cranelift proposals)",
   "args": [
     "--backend=winch"
   ],
-  "description": "Single-pass baseline compiler (minimal compile latency; subset of Cranelift proposals)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

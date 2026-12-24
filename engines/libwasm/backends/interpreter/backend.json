@@ -3,11 +3,16 @@
   "id": "interpreter",
   "name": "In-place Interpreter",
   "kind": "interpreter",
+  "toolchain": "",
   "default": true,
+  "description": "Ladybird LibWasm interpreter (LIBWASM_JIT=off)",
   "args": [
     "--backend=interpreter"
   ],
-  "description": "Ladybird LibWasm interpreter (LIBWASM_JIT=off)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

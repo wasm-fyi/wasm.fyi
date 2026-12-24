@@ -5,10 +5,14 @@
   "kind": "jit",
   "toolchain": "go",
   "default": true,
+  "description": "Wago Railshot JIT compiled with standard Go toolchain (default)",
   "args": [
     "--backend=go"
   ],
-  "description": "Wago Railshot JIT compiled with standard Go toolchain (default)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

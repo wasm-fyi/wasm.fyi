@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "spidermonkey",
   "protocol": 2,
+  "build": [],
   "run": [
     "js",
     "adapter.js"

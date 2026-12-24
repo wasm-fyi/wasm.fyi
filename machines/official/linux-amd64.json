@@ -4,7 +4,7 @@
   "slug": "official-ryzen-7-7800x3d",
   "tier": "official",
   "name": "AMD Ryzen 7 7800X3D",
-  "label": "AMD Ryzen 7 7800X3D · linux/amd64",
+  "label": "AMD Ryzen 7 7800X3D \u00b7 linux/amd64",
   "owner": {
     "github": "JairusSW",
     "name": "Jairus Tanaka"
@@ -16,9 +16,12 @@
   "arch": "amd64",
   "kernel": "Linux 7.0.0-44-generic",
   "hardware": {
+    "model": "",
     "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
     "microarchitecture": "AMD Zen 4 3D V-Cache (x86-64)",
     "cores_total": 8,
+    "cores_performance": 0,
+    "cores_efficiency": 0,
     "threads": 8,
     "smt": "notsupported",
     "cache": {
@@ -27,6 +30,7 @@
       "l2_bytes": 1048576,
       "l3_bytes": 100663296
     },
+    "memory_bytes": 0,
     "memory_type": "DDR5"
   },
   "benchmark_policy": {

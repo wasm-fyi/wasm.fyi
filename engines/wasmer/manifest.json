@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasmer",
+  "enabled": true,
   "name": "Wasmer",
   "language": "Rust",
   "license": "MIT",
@@ -10,6 +11,12 @@
   "color": "oklch(0.79 0.13 75)",
   "webassembly_org_name": "Wasmer",
   "ecosystem": "Systems",
+  "platforms": [],
+  "backends": [
+    "./backends/cranelift/backend.json",
+    "./backends/llvm/backend.json",
+    "./backends/singlepass/backend.json"
+  ],
   "bindings": [
     {
       "ecosystem": "Go",
@@ -36,9 +43,7 @@
       "url": "https://github.com/wasmerio/wasmer-js"
     }
   ],
-  "backends": [
-    "./backends/cranelift/backend.json",
-    "./backends/llvm/backend.json",
-    "./backends/singlepass/backend.json"
-  ]
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasmedge",
+  "enabled": true,
   "name": "WasmEdge",
   "language": "C++",
   "license": "Apache-2.0",
@@ -10,6 +11,11 @@
   "color": "oklch(0.72 0.14 275)",
   "webassembly_org_name": "wasmedge",
   "ecosystem": "Systems",
+  "platforms": [],
+  "backends": [
+    "./backends/interpreter/backend.json",
+    "./backends/aot/backend.json"
+  ],
   "bindings": [
     {
       "ecosystem": "Go",
@@ -30,8 +36,7 @@
       "url": "https://github.com/second-state/wasmedge-quickjs"
     }
   ],
-  "backends": [
-    "./backends/interpreter/backend.json",
-    "./backends/aot/backend.json"
-  ]
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

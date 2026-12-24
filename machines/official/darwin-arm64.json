@@ -4,7 +4,7 @@
   "slug": "official-apple-m4-max",
   "tier": "official",
   "name": "Apple M4 Max",
-  "label": "Apple M4 Max · darwin/arm64",
+  "label": "Apple M4 Max \u00b7 darwin/arm64",
   "owner": {
     "github": "JairusSW",
     "name": "Jairus Tanaka"
@@ -27,7 +27,8 @@
     "cache": {
       "l1i_bytes": 196608,
       "l1d_bytes": 131072,
-      "l2_bytes": 16777216
+      "l2_bytes": 16777216,
+      "l3_bytes": 0
     },
     "memory_bytes": 68719476736,
     "memory_type": "Unified LPDDR5X"

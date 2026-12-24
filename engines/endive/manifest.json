@@ -11,8 +11,13 @@
   "color": "oklch(0.74 0.12 130)",
   "webassembly_org_name": "Endive",
   "ecosystem": "JVM",
+  "platforms": [],
   "backends": [
     "./backends/interpreter/backend.json",
     "./backends/jit/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

@@ -3,10 +3,16 @@
   "id": "liftoff",
   "name": "Liftoff",
   "kind": "baseline-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Baseline single-pass Liftoff compiler only",
   "args": [
     "--backend=liftoff"
   ],
-  "description": "Baseline single-pass Liftoff compiler only",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

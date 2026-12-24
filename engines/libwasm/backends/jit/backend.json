@@ -3,10 +3,16 @@
   "id": "jit",
   "name": "Optimizing JIT",
   "kind": "tiered-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Ladybird LibWasm hot-function JIT (LIBWASM_JIT=on)",
   "args": [
     "--backend=jit"
   ],
-  "description": "Ladybird LibWasm hot-function JIT (LIBWASM_JIT=on)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

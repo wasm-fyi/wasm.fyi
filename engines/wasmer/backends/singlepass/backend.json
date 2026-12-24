@@ -3,10 +3,16 @@
   "id": "singlepass",
   "name": "Singlepass",
   "kind": "baseline-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Single-pass baseline compiler (fast linear-time compilation; subset of Cranelift/LLVM proposals)",
   "args": [
     "--backend=singlepass"
   ],
-  "description": "Single-pass baseline compiler (fast linear-time compilation; subset of Cranelift/LLVM proposals)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

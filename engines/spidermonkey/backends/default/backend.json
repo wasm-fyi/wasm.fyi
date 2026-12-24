@@ -3,12 +3,16 @@
   "id": "default",
   "name": "Baseline \u2192 Ion",
   "kind": "tiered-jit",
+  "toolchain": "",
   "default": true,
+  "description": "Default SpiderMonkey tiered Wasm compilation (Baseline \u2192 Ion)",
   "args": [],
+  "node_flags": [],
   "shell_flags": [
     "--no-threads"
   ],
-  "description": "Default SpiderMonkey tiered Wasm compilation (Baseline \u2192 Ion)",
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

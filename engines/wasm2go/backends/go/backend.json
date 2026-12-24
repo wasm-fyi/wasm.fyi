@@ -5,8 +5,12 @@
   "kind": "aot",
   "toolchain": "go",
   "default": true,
-  "args": [],
   "description": "Transpiles Wasm to Go source with wasm2go, compiles with native Go toolchain",
+  "args": [],
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

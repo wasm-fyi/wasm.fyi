@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasm2c",
+  "enabled": true,
   "name": "wasm2c",
   "language": "C/C++",
   "license": "Apache-2.0",
@@ -10,9 +11,14 @@
   "color": "oklch(0.75 0.13 115)",
   "webassembly_org_name": "wasm2c",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/cc/backend.json",
     "./backends/clang/backend.json",
     "./backends/gcc/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

@@ -3,14 +3,19 @@
   "id": "baseline",
   "name": "Baseline",
   "kind": "baseline-jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Single-pass Baseline compiler only",
   "args": [
     "--backend=baseline"
   ],
+  "node_flags": [],
   "shell_flags": [
     "--wasm-compiler=baseline",
     "--no-threads"
   ],
-  "description": "Single-pass Baseline compiler only",
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

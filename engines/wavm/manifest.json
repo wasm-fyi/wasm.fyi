@@ -2,14 +2,21 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wavm",
+  "enabled": true,
   "name": "WAVM",
   "language": "C++",
   "license": "BSD-3-Clause",
   "repository": "https://github.com/WAVM/WAVM",
   "website": "https://wavm.github.io",
   "color": "oklch(0.72 0.14 285)",
+  "webassembly_org_name": "",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/llvm-jit/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

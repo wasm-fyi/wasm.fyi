@@ -2,15 +2,22 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "libwasm",
+  "enabled": true,
   "name": "LibWasm",
   "language": "C++ / Rust",
   "license": "BSD-2-Clause",
   "repository": "https://github.com/LadybirdBrowser/ladybird",
   "website": "https://ladybird.org",
   "color": "oklch(0.70 0.16 15)",
+  "webassembly_org_name": "",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/interpreter/backend.json",
     "./backends/jit/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

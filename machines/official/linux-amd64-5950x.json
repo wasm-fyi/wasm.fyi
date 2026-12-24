@@ -4,7 +4,7 @@
   "slug": "official-ryzen-9-5950x",
   "tier": "official",
   "name": "AMD Ryzen 9 5950X",
-  "label": "AMD Ryzen 9 5950X · linux/amd64",
+  "label": "AMD Ryzen 9 5950X \u00b7 linux/amd64",
   "owner": {
     "github": "JairusSW",
     "name": "Jairus Tanaka"
@@ -16,9 +16,12 @@
   "arch": "amd64",
   "kernel": "Linux 5.4.0-216-generic",
   "hardware": {
+    "model": "",
     "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
     "microarchitecture": "AMD Zen 3 (x86-64)",
     "cores_total": 8,
+    "cores_performance": 0,
+    "cores_efficiency": 0,
     "threads": 8,
     "smt": "notsupported",
     "cache": {
@@ -27,6 +30,7 @@
       "l2_bytes": 524288,
       "l3_bytes": 67108864
     },
+    "memory_bytes": 0,
     "memory_type": "DDR4"
   },
   "benchmark_policy": {

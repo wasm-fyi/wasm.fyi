@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wazero",
+  "enabled": true,
   "name": "wazero",
   "language": "Go",
   "license": "Apache-2.0",
@@ -10,8 +11,13 @@
   "color": "oklch(0.72 0.14 305)",
   "webassembly_org_name": "wazero",
   "ecosystem": "Go",
+  "platforms": [],
   "backends": [
     "./backends/compiler/backend.json",
     "./backends/interpreter/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

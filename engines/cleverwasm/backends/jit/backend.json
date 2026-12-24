@@ -3,11 +3,16 @@
   "id": "jit",
   "name": "Native JIT",
   "kind": "jit",
+  "toolchain": "",
   "default": true,
+  "description": "Formally verified zero-trap native JIT (ARM64 NEON / x86_64 AVX2+BMI2)",
   "args": [
     "--backend=jit"
   ],
-  "description": "Formally verified zero-trap native JIT (ARM64 NEON / x86_64 AVX2+BMI2)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "linux/amd64"

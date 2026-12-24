@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "spidermonkey",
+  "enabled": true,
   "name": "SpiderMonkey",
   "language": "C++",
   "license": "MPL-2.0",
@@ -10,9 +11,14 @@
   "color": "oklch(0.73 0.16 40)",
   "webassembly_org_name": "Firefox",
   "ecosystem": "JS",
+  "platforms": [],
   "backends": [
     "./backends/default/backend.json",
     "./backends/baseline/backend.json",
     "./backends/ion/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

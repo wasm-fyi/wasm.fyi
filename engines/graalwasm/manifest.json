@@ -11,7 +11,12 @@
   "color": "oklch(0.70 0.14 35)",
   "webassembly_org_name": "GraalWasm",
   "ecosystem": "JVM",
+  "platforms": [],
   "backends": [
     "./backends/truffle-jit/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

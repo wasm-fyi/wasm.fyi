@@ -3,10 +3,16 @@
   "id": "turbofan",
   "name": "Turboshaft",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Highest safe V8 optimizing Turboshaft tier eagerly with trap-handler guard pages, inlining, and loop unrolling",
   "args": [
     "--backend=turbofan"
   ],
-  "description": "Highest safe V8 optimizing Turboshaft tier eagerly with trap-handler guard pages, inlining, and loop unrolling",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

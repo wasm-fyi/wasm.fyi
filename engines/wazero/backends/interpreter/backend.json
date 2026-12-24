@@ -3,10 +3,16 @@
   "id": "interpreter",
   "name": "Interpreter",
   "kind": "interpreter",
+  "toolchain": "",
+  "default": false,
+  "description": "Portable Go bytecode interpreter",
   "args": [
     "--backend=interpreter"
   ],
-  "description": "Portable Go bytecode interpreter",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

@@ -3,10 +3,16 @@
   "id": "jit",
   "name": "JVM Bytecode Compiler",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Endive JVM bytecode compiler",
   "args": [
     "--backend=jit"
   ],
-  "description": "Endive JVM bytecode compiler",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

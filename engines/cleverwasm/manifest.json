@@ -2,15 +2,22 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "cleverwasm",
+  "enabled": true,
   "name": "cleverWASM",
   "language": "CleverLang",
   "license": "Apache-2.0 WITH LLVM-exception",
   "repository": "https://github.com/cleverlang/clever-wasm",
   "website": "https://github.com/cleverlang/clever-wasm",
   "color": "oklch(0.76 0.14 175)",
+  "webassembly_org_name": "",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/jit/backend.json",
     "./backends/interpreter/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

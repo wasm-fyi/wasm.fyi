@@ -3,11 +3,16 @@
   "id": "default",
   "name": "Liftoff \u2192 Turboshaft",
   "kind": "tiered-jit",
+  "toolchain": "",
   "default": true,
+  "description": "Production V8 tiered compilation (Liftoff \u2192 Turboshaft with trap-handler guard pages, inlining, and loop unrolling)",
   "args": [
     "--backend=default"
   ],
-  "description": "Production V8 tiered compilation (Liftoff \u2192 Turboshaft with trap-handler guard pages, inlining, and loop unrolling)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

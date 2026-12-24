@@ -3,11 +3,16 @@
   "id": "interpreter",
   "name": "Interpreter",
   "kind": "interpreter",
+  "toolchain": "",
   "default": true,
+  "description": "Zig bytecode interpreter",
   "args": [
     "--backend=interpreter"
   ],
-  "description": "Zig bytecode interpreter",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

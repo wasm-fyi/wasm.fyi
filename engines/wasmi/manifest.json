@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wasmi",
+  "enabled": true,
   "name": "Wasmi",
   "language": "Rust",
   "license": "MIT OR Apache-2.0",
@@ -10,7 +11,12 @@
   "color": "oklch(0.75 0.12 165)",
   "webassembly_org_name": "Wasmi",
   "ecosystem": "Systems",
+  "platforms": [],
   "backends": [
     "./backends/interpreter/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

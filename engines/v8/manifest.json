@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "v8",
+  "enabled": true,
   "name": "V8",
   "language": "C++",
   "license": "BSD-3-Clause",
@@ -10,6 +11,12 @@
   "color": "oklch(0.77 0.11 190)",
   "webassembly_org_name": "Node.js",
   "ecosystem": "JS",
+  "platforms": [],
+  "backends": [
+    "./backends/default/backend.json",
+    "./backends/liftoff/backend.json",
+    "./backends/turbofan/backend.json"
+  ],
   "bindings": [
     {
       "ecosystem": "Go",
@@ -24,9 +31,7 @@
       "url": "https://github.com/denoland/rusty_v8"
     }
   ],
-  "backends": [
-    "./backends/default/backend.json",
-    "./backends/liftoff/backend.json",
-    "./backends/turbofan/backend.json"
-  ]
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

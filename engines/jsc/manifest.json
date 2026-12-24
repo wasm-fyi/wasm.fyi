@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "jsc",
+  "enabled": true,
   "name": "JavaScriptCore",
   "language": "C++",
   "license": "LGPL-2.1 / BSD-2-Clause",
@@ -10,9 +11,14 @@
   "color": "oklch(0.74 0.12 225)",
   "webassembly_org_name": "Safari",
   "ecosystem": "JS",
+  "platforms": [],
   "backends": [
     "./backends/default/backend.json",
     "./backends/ipint/backend.json",
     "./backends/omg/backend.json"
-  ]
+  ],
+  "bindings": [],
+  "notes": [],
+  "features": {},
+  "interfaces": {}
 }

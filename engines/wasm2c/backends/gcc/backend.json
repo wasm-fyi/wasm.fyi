@@ -4,10 +4,15 @@
   "name": "C AOT (GCC -O3)",
   "kind": "aot",
   "toolchain": "gcc",
+  "default": false,
+  "description": "Transpiles Wasm to C with WABT wasm2c, compiles with gcc -O3",
   "args": [
     "--cc=gcc"
   ],
-  "description": "Transpiles Wasm to C with WABT wasm2c, compiles with gcc -O3",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

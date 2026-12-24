@@ -3,10 +3,16 @@
   "id": "omg",
   "name": "OMG JIT",
   "kind": "jit",
+  "toolchain": "",
+  "default": false,
+  "description": "Eager optimizing OMG compiler with fast-memory guard pages and OMG inlining",
   "args": [
     "--backend=omg"
   ],
-  "description": "Eager optimizing OMG compiler with fast-memory guard pages and OMG inlining",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

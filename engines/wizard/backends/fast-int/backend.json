@@ -3,10 +3,16 @@
   "id": "fast-int",
   "name": "Fast Interpreter",
   "kind": "interpreter",
+  "toolchain": "",
+  "default": false,
+  "description": "Hand-written assembly in-place interpreter",
   "args": [
     "--mode=int"
   ],
-  "description": "Hand-written assembly in-place interpreter",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "linux/amd64"
   ],

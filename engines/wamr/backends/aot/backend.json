@@ -3,10 +3,16 @@
   "id": "aot",
   "name": "LLVM AOT (wamrc)",
   "kind": "aot",
+  "toolchain": "",
+  "default": false,
+  "description": "Ahead-of-time LLVM compilation via wamrc",
   "args": [
     "--backend=aot"
   ],
-  "description": "Ahead-of-time LLVM compilation via wamrc",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",

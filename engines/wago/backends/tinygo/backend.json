@@ -4,10 +4,15 @@
   "name": "TinyGo",
   "kind": "jit",
   "toolchain": "tinygo",
+  "default": false,
+  "description": "Wago Railshot JIT compiled with TinyGo (LLVM-backed Go toolchain)",
   "args": [
     "--backend=tinygo"
   ],
-  "description": "Wago Railshot JIT compiled with TinyGo (LLVM-backed Go toolchain)",
+  "node_flags": [],
+  "shell_flags": [],
+  "build": [],
+  "run": [],
   "platforms": [
     "darwin/arm64",
     "darwin/amd64",
