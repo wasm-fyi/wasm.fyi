@@ -1221,6 +1221,8 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 						vaults := map[string]bool{}
 						counts := map[int]bool{}
 						incomplete := false
+						completeVaults := map[string]bool{}
+						completeCount := 0
 						for _, p := range participants {
 							if _, ok := perEngineVals[p]["scorp/aggregate"]; !ok {
 								missingScorp = true
@@ -1233,6 +1235,11 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 							counts[sc.CorpusCount] = true
 							if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
 								incomplete = true
+							} else if sc.CorpusCount == candPriv && sc.Passed == sc.CorpusCount {
+								completeCount++
+								if sc.VaultSHA256 != "" {
+									completeVaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
+								}
 							}
 						}
 						if missingScorp {
@@ -1241,7 +1248,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 						} else if len(vaults) > 1 || len(counts) > 1 {
 							excludedByReason["scorp_vault_mismatch"] += candPriv
 							totalExcluded += candPriv
-						} else if incomplete {
+						} else if incomplete && (corporaParam != "private" || completeCount == 0 || len(completeVaults) > 1) {
 							excludedByReason["scorp_incomplete_cohort"] += candPriv
 							totalExcluded += candPriv
 						} else {
@@ -1351,7 +1358,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 					ratio = v / baseVal
 				}
 			}
-			cards = append(cards, map[string]any{
+			card := map[string]any{
 				"engine":        uiEng,
 				"version":       rep.Engine.Version,
 				"backend":       mapBackendToUI(rep.Engine.ID, rep.Engine.Backend),
@@ -1366,7 +1373,11 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 					"asOf":       rep.GeneratedAt,
 					"kind":       "current",
 				},
-			})
+			}
+			if val == nil && cohortParam == "shared" && len(sharedWids) > 0 && len(perEngineVals[uiEng]) > 0 {
+				card["unavailableReason"] = "incomplete-reference"
+			}
+			cards = append(cards, card)
 		}
 		resp := map[string]any{
 			"policy":       "wasmfyi-v2-hierarchical-bootstrap",

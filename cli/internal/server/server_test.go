@@ -526,3 +526,137 @@ func TestMatrixPublishesConfidenceWithoutHoldoutTimings(t *testing.T) {
 		t.Fatal("matrix included blind-holdout timings")
 	}
 }
+
+func TestPrivateCorporaAggregatesPopulatedWithoutLeakingWorkloads(t *testing.T) {
+	t.Setenv("WASMFYI_DISABLE_SCORP", "")
+	root := filepath.Join("..", "..", "..")
+	dir := t.TempDir()
+	seedFixtureData(t, dir)
+
+	patchScorp := func(file string, sc *runner.ScorpSummary) {
+		t.Helper()
+		p := filepath.Join(dir, "results", "darwin-arm64", "latest", file)
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rep runner.EngineReport
+		if err := json.Unmarshal(raw, &rep); err != nil {
+			t.Fatal(err)
+		}
+		rep.Scorp = sc
+		out, err := json.Marshal(rep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, out, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// v8-turbofan passes all 150 private workloads; wago-railshot passes 143/150 on the same vault.
+	// Include dummy per-workload entries in memory to prove they are NEVER leaked by any endpoint.
+	patchScorp("v8-turbofan.json", &runner.ScorpSummary{
+		VaultSHA256: "deadbeef", CorpusCount: 150, Passed: 150,
+		CompileGeomeanMs: 1.5, InstGeomeanMs: 0.4, FirstGeomeanMs: 2.1, SteadyGeomeanMs: 3.2,
+		RSSCompileBytes: 12 << 20, RSSInstBytes: 14 << 20, RSSFirstBytes: 15 << 20, RSSSteadyBytes: 16 << 20, PeakRSSBytes: 16 << 20,
+		Workloads: map[string]runner.ScorpWorkloadEntry{"scorp/secret_prog_1": {Status: "ok"}},
+	})
+	patchScorp("wago-railshot.json", &runner.ScorpSummary{
+		VaultSHA256: "deadbeef", CorpusCount: 150, Passed: 143, Failed: 7,
+		CompileGeomeanMs: 2.0, InstGeomeanMs: 0.5, FirstGeomeanMs: 2.5, SteadyGeomeanMs: 4.0,
+		RSSCompileBytes: 10 << 20, RSSInstBytes: 11 << 20, RSSFirstBytes: 12 << 20, RSSSteadyBytes: 13 << 20, PeakRSSBytes: 13 << 20,
+		Workloads: map[string]runner.ScorpWorkloadEntry{"scorp/secret_prog_1": {Status: "ok"}},
+	})
+
+	srv, err := New(Config{
+		DataDir: dir, AdaptersDir: filepath.Join(root, "engines"), CorporaDir: filepath.Join(root, "corpora"),
+		FrontendDir: seedFixtureFrontend(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Private corpora + shared cohort: complete 150/150 engine gets populated values across all leader metrics;
+	// incomplete 143/150 engine stays unavailable (incomplete-reference) instead of blanking out complete engines.
+	for _, metric := range []string{"compile", "inst", "first", "steady", "rssAverage"} {
+		req := httptest.NewRequest(http.MethodGet, "/api/aggregates?platform=darwin-arm64&corpora=private&cohort=shared&metric="+metric+"&engines=v8,wago-go", nil)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK {
+			t.Fatalf("metric %s: HTTP %d %s", metric, rec.Code, body)
+		}
+		if strings.Contains(body, "secret_prog_1") {
+			t.Fatalf("metric %s leaked individual scorp workload name", metric)
+		}
+		var resp struct {
+			Cards []struct {
+				Engine            string   `json:"engine"`
+				Value             *float64 `json:"value"`
+				Count             int      `json:"count"`
+				UnavailableReason string   `json:"unavailableReason"`
+			} `json:"cards"`
+			Exclusions struct {
+				TotalExcluded int `json:"totalExcluded"`
+			} `json:"exclusions"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("metric %s unmarshal: %v", metric, err)
+		}
+		if resp.Exclusions.TotalExcluded != 0 {
+			t.Fatalf("metric %s: expected 0 excluded, got %d", metric, resp.Exclusions.TotalExcluded)
+		}
+		byEng := map[string]struct {
+			val    *float64
+			count  int
+			reason string
+		}{}
+		for _, c := range resp.Cards {
+			byEng[c.Engine] = struct {
+				val    *float64
+				count  int
+				reason string
+			}{c.Value, c.Count, c.UnavailableReason}
+		}
+		v8 := byEng["v8"]
+		if v8.val == nil || *v8.val <= 0 || v8.count != 150 {
+			t.Fatalf("metric %s: expected v8 to have positive value and count=150, got %+v", metric, v8)
+		}
+		wago := byEng["wago-go"]
+		if wago.val != nil || wago.count != 0 || wago.reason != "incomplete-reference" {
+			t.Fatalf("metric %s: expected incomplete wago-go to be nil/0/incomplete-reference, got %+v", metric, wago)
+		}
+	}
+
+	// 2. Private corpora + per-engine cohort: both engines get their own aggregate values.
+	req := httptest.NewRequest(http.MethodGet, "/api/aggregates?platform=darwin-arm64&corpora=private&cohort=per-engine&metric=steady&engines=v8,wago-go", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "secret_prog_1") {
+		t.Fatalf("per-engine private aggregates failed or leaked: HTTP %d", rec.Code)
+	}
+	var perEngResp struct {
+		Cards []struct {
+			Engine string   `json:"engine"`
+			Value  *float64 `json:"value"`
+			Count  int      `json:"count"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &perEngResp); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range perEngResp.Cards {
+		if c.Engine == "wago-go" && (c.Value == nil || c.Count != 143) {
+			t.Fatalf("expected wago-go per-engine count=143 with value, got %+v", c)
+		}
+	}
+
+	// 3. Matrix endpoint also never leaks individual scorp workloads.
+	mReq := httptest.NewRequest(http.MethodGet, "/api/matrix?platform=darwin-arm64", nil)
+	mRec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(mRec, mReq)
+	if mRec.Code != http.StatusOK || strings.Contains(mRec.Body.String(), "secret_prog_1") {
+		t.Fatalf("matrix failed or leaked individual scorp workload")
+	}
+}

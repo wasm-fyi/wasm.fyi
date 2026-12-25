@@ -559,6 +559,8 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 					vaults := map[string]bool{}
 					counts := map[int]bool{}
 					var incompleteEngines []string
+					completeVaults := map[string]bool{}
+					completeCount := 0
 					for _, eid := range nonEmpty {
 						if _, ok := perEngVals[eid]["scorp/aggregate"]; !ok {
 							missingScorp = append(missingScorp, eid)
@@ -571,6 +573,11 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 						counts[sc.CorpusCount] = true
 						if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
 							incompleteEngines = append(incompleteEngines, fmt.Sprintf("%s (%d/%d)", eid, sc.Passed, sc.CorpusCount))
+						} else if sc.CorpusCount == candidatePrivateCount && sc.Passed == sc.CorpusCount {
+							completeCount++
+							if sc.VaultSHA256 != "" {
+								completeVaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
+							}
 						}
 					}
 					if len(missingScorp) > 0 {
@@ -593,7 +600,7 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							RowCount: candidatePrivateCount,
 							Details:  "Private holdout vault SHA-256 or corpus size differs across compared engines.",
 						})
-					} else if len(incompleteEngines) > 0 {
+					} else if len(incompleteEngines) > 0 && (corpora != "private" || completeCount == 0 || len(completeVaults) > 1) {
 						excludedPrivateCount = candidatePrivateCount
 						totalExcludedRows += candidatePrivateCount
 						excludedByReason["scorp_incomplete_cohort"] += candidatePrivateCount
@@ -674,6 +681,11 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 		wSum, logSum, linSum := 0.0, 0.0, 0.0
 		cnt := 0
 		for _, wid := range wids {
+			if wid == "scorp/aggregate" && coverage == "intersection" {
+				if rep.Scorp == nil || (candidatePrivateCount > 0 && (rep.Scorp.CorpusCount != candidatePrivateCount || rep.Scorp.Passed < rep.Scorp.CorpusCount)) {
+					continue
+				}
+			}
 			v, ok := m[wid]
 			if !ok || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
 				continue
