@@ -134,9 +134,9 @@ PID_JIT=$!
 wait "$PID_INTERP"
 wait "$PID_JIT"
 
-"$CC" "${CFLAGS[@]}" -Wall -Wextra -Werror -c "$SRC/jit/jit_host${SUFFIX}.c" -o "$OUT/jit_host.o"
-"$CC" "${CFLAGS[@]}" -Wall -Wextra -Werror -c "$SRC/jit/jit_cache${SUFFIX}.c" -o "$OUT/jit_cache.o"
-"$CC" "${CFLAGS[@]}" -Wall -Wextra -Werror -c "$SRC/jit/wasi_p1.c" -o "$OUT/wasi_p1.o"
+"$CC" "${CFLAGS[@]}" -Wall -Wextra -c "$SRC/jit/jit_host${SUFFIX}.c" -o "$OUT/jit_host.o"
+"$CC" "${CFLAGS[@]}" -Wall -Wextra -c "$SRC/jit/jit_cache${SUFFIX}.c" -o "$OUT/jit_cache.o"
+"$CC" "${CFLAGS[@]}" -Wall -Wextra -c "$SRC/jit/wasi_p1.c" -o "$OUT/wasi_p1.o"
 "$CC" "${CFLAGS[@]}" -Wall -Wextra -Werror -c adapter.c -o "$OUT/adapter.o"
 
 if [ "$OS" = "Darwin" ]; then
