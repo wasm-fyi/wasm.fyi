@@ -15,12 +15,14 @@
   "run": [],
   "platforms": [
     "darwin/arm64",
-    "linux/amd64"
+    "linux/amd64",
+    "linux/arm64"
   ],
   "notes": [
-    "Formally verified WebAssembly 2.0 validator, fuel-metered VM, and native JIT written in CleverLang (@noabort(strict), zero unsafe, zero heap in generated C).",
-    "ARM64 macOS JIT emits native NEON code; Linux x86_64 JIT emits VEX AVX + strict IEEE-754 256-bit AVX2 + BMI2 code.",
-    "Built from cleverlang/clever-wasm with CLEVER_TV=strict --require-noabort and host -O3 -mcpu=native / -march=native."
+    "Formally verified WebAssembly 3.0 validator, fuel-metered VM, and native JIT written in CleverLang (@noabort(strict), zero unsafe, zero heap in generated C).",
+    "Every feature is on by default; there are no feature flags.",
+    "ARM64 macOS/Linux JIT emits native NEON code; Linux x86_64 JIT emits VEX AVX + strict IEEE-754 256-bit AVX2 + BMI2 code.",
+    "Built from cleverlang/clever-wasm with CLEVER_TV=strict --require-noabort and host -O2 -mcpu=native / -march=native."
   ],
   "features": {
     "mutable-globals": {
@@ -51,46 +53,48 @@
       "status": "default"
     },
     "multi-memory": {
-      "status": "unsupported"
+      "status": "default"
     },
     "relaxed-simd": {
-      "status": "unsupported"
+      "status": "default"
     },
     "gc": {
-      "status": "unsupported"
+      "status": "default"
     },
     "typed-function-references": {
-      "status": "unsupported"
+      "status": "default"
     },
     "memory64": {
-      "status": "unsupported"
+      "status": "default"
     },
     "exceptions": {
-      "status": "unsupported"
+      "status": "default"
     },
     "branch-hinting": {
-      "status": "unsupported"
+      "status": "default",
+      "note": "Hints are validated and ignored"
     },
     "js-string-builtins": {
       "status": "na"
     },
     "threads": {
-      "status": "unsupported"
+      "status": "partial",
+      "note": "Shared memories and all atomic instructions, single-threaded"
     },
     "wide-arithmetic": {
-      "status": "unsupported"
+      "status": "default"
     },
     "custom-page-sizes": {
-      "status": "unsupported"
+      "status": "default"
     },
     "stack-switching": {
-      "status": "unsupported"
+      "status": "default"
     },
     "jspi": {
       "status": "na"
     },
     "legacy-exceptions": {
-      "status": "unsupported"
+      "status": "default"
     },
     "compact-imports": {
       "status": "unsupported"
@@ -98,16 +102,16 @@
   },
   "interfaces": {
     "wasi-p1": {
-      "status": "unsupported"
+      "status": "default"
     },
     "wasi-p2": {
-      "status": "unsupported"
+      "status": "partial"
     },
     "wasi-p3": {
       "status": "unsupported"
     },
     "component-model": {
-      "status": "unsupported"
+      "status": "default"
     }
   }
 }
