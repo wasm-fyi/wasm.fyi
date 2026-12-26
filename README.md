@@ -147,6 +147,18 @@ codegen, and production-safe sandboxing (guard pages allowed; bounds-check
 elimination disallowed). See [GOVERNANCE.md](GOVERNANCE.md) for the complete
 assumptions table.
 
+## Holdout confidence score
+
+Every runtime receives a **0–100 holdout confidence score** and tier (`high`,
+`moderate`, or `investigate`) measuring how faithfully its performance and
+correctness on the 150 public workloads generalize to the 150 unseen private
+`scorp` holdout workloads. It combines peer-class holdout scaling (penalizing
+engines that are anomalously faster on public than on unseen holdout relative to
+same-class peers), public-vs-holdout coverage asymmetry, release-over-release
+self-drift, and measurement precision. Individual `scorp` workloads remain
+private; see [**CONFIDENCE.md**](CONFIDENCE.md) for the full formula, weights,
+and tier gates.
+
 ## Delivery & releases
 
 - **Pull requests** run `Verify` (`go test -race`, corpus oracle verification,

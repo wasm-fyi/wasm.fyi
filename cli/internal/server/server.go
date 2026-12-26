@@ -787,7 +787,7 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	b.WriteString("- **150 private holdout corpora (`scorp`)**, accessible only to `wasm-fyi` organization members and never published individually.\n\n")
 
 	b.WriteString("## Confidence Score & Anti-Gaming\n\n")
-	b.WriteString("Every engine is assigned a **confidence score** (0–100) and tier (`high`, `moderate`, or `investigate`) measuring how faithfully its performance and correctness on the public corpora generalize to the private holdout corpora (`scorp`) over time. The scoring algorithm and thresholds are kept private to prevent gaming.\n\n")
+	b.WriteString("Every engine is assigned a **confidence score** (0–100) and tier (`high`, `moderate`, or `investigate`) measuring how faithfully its performance and correctness on the public corpora generalize to the private blind-holdout corpora (`scorp`) over time. It combines peer-normalized holdout scaling, public-vs-holdout coverage asymmetry, release-over-release self-drift, and measurement precision (see https://github.com/wasm-fyi/wasm.fyi/blob/main/CONFIDENCE.md). Individual `scorp` workloads remain private.\n\n")
 	b.WriteString("### Bytecode Diversification (`ocorp`)\n\n")
 	b.WriteString("Every new run also passes the `.wasm` corpora through [ocorp](https://github.com/wasm-fyi/ocorp) — a seeded, semantics-preserving, performance-neutral WebAssembly 1.0 / 2.0 / 3.0 bytecode diversifier. In our testing it commonly achieves `< 5%` structural similarity while changing execution time by `< ±1.5%`. This defeats pattern-matched fast paths tuned to specific bytecode sequences rather than real-world performance.\n\n")
 
