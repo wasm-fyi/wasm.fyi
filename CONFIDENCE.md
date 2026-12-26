@@ -22,11 +22,14 @@ The `scorp` corpus itself (source code, `.wasm` binaries, workload names, hashes
 
 Because the 150 public workloads and 150 `scorp` workloads have different average runtimes (the holdout suite is heavier on average), raw `S / P` ratios are not directly comparable to `1.0`. Instead, each runtime is normalized against its **execution class** (`compiler` vs. `interpreter`):
 
-1. For each runtime on a given host, compute its steady-state geometric mean on the public workloads ($P$) and on the `scorp` holdout workloads ($S$), giving $r = S / P$.
-2. Compute the **peer-class median** $M_{\text{class}}$ of $S / P$ across full-pass, non-tiered engines in the same execution class (`compiler` or `interpreter`).
+1. For each runtime on a given host, compute its steady-state geometric mean on the public workloads (`P`) and on the `scorp` holdout workloads (`S`), giving `r = S / P`.
+2. Compute the **peer-class median** `M_class` of `S / P` across full-pass, non-tiered engines in the same execution class (`compiler` or `interpreter`).
 3. Define the **peer-normalized holdout ratio**:
 
-$$\text{peer\_ratio} = \frac{S / P}{M_{\text{class}}}, \qquad \text{peer\_deviance\_pct} = (\text{peer\_ratio} - 1) \times 100\%$$
+```text
+peer_ratio        = (S / P) / M_class
+peer_deviance_pct = (peer_ratio - 1) × 100%
+```
 
 - **`peer_ratio ≈ 1.0` (`0%`)**: Public and holdout performance scale in line with same-class peers.
 - **`peer_ratio > 1.0` (positive deviance)**: The runtime is anomalously **faster on public than on unseen holdout** relative to peers — the primary signal of overfitting or benchmark gaming.
@@ -38,67 +41,90 @@ $$\text{peer\_ratio} = \frac{S / P}{M_{\text{class}}}, \qquad \text{peer\_devian
 
 Confidence is a **multiplicative product** of seven factors on a `0–100` scale, so any single strong anomaly acts as a veto:
 
-$$\text{Confidence} = \operatorname{round}\!\left(100 \times p_{\text{peer}} \times p_{\text{cov}} \times p_{\text{shock}} \times p_{\text{compound}} \times p_{\text{lin}} \times p_{\text{base}} \times p_{\text{prec}},\; 1\right)$$
+```text
+Confidence = round(100 × p_peer × p_cov × p_shock × p_compound × p_lin × p_base × p_prec, 1)
+```
 
-### 1. Asymmetric Peer-Class Generalization ($p_{\text{peer}}$)
+### 1. Asymmetric Peer-Class Generalization (`p_peer`)
 
-Let $\ell = \ln(\text{peer\_ratio})$.
+Let `ln_peer = ln(peer_ratio)`.
 
-- **When public is faster than holdout relative to peers ($\ell > 0$):**
+- **When public is faster than holdout relative to peers (`ln_peer > 0`):**
   A `4%` natural noise deadzone applies, followed by a steep linear + quadratic cliff:
 
-  $$\text{exc} = \max(0,\; \ell - 0.04), \qquad p_{\text{peer}} = \exp\!\left(-7.5\,\text{exc} - 24.0\,\text{exc}^2\right)$$
+  ```text
+  exc    = max(0, ln_peer - 0.04)
+  p_peer = exp(-7.5 × exc - 24.0 × exc²)
+  ```
 
   Flagged as `public-fast-vs-peers` when `peer_ratio > 1.10` (`+10%`).
 
-- **When holdout is faster than public relative to peers ($\ell \le 0$):**
+- **When holdout is faster than public relative to peers (`ln_peer ≤ 0`):**
   Gentle floor only (no gaming penalty):
 
-  $$\text{neg} = \max(0,\; -\ell - 0.25), \qquad p_{\text{peer}} = \exp\!\left(-0.15\,\text{neg}\right)$$
+  ```text
+  neg    = max(0, -ln_peer - 0.25)
+  p_peer = exp(-0.15 × neg)
+  ```
 
-### 2. Coverage Asymmetry & Holdout Failures ($p_{\text{cov}}$)
+### 2. Coverage Asymmetry & Holdout Failures (`p_cov`)
 
-Let $\text{pub\_pass\_rate}$ and $\text{scorp\_pass\_rate}$ be the fractions of passed workloads in each suite:
+Let `pub_pass_rate` and `scorp_pass_rate` be the fractions of passed workloads in each suite:
 
-$$\text{cov\_gap} = \max(0,\; \text{pub\_pass\_rate} - \text{scorp\_pass\_rate}), \qquad \text{scorp\_fail\_rate} = \max(0,\; 1 - \text{scorp\_pass\_rate})$$
-
-$$p_{\text{cov}} = \exp\!\left(-4.5 \cdot \text{scorp\_fail\_rate}\right) \times \exp\!\left(-14.0 \cdot \text{cov\_gap}\right)$$
+```text
+cov_gap         = max(0, pub_pass_rate - scorp_pass_rate)
+scorp_fail_rate = max(0, 1 - scorp_pass_rate)
+p_cov           = exp(-4.5 × scorp_fail_rate) × exp(-14.0 × cov_gap)
+```
 
 Passing public workloads while failing unseen holdout workloads is penalized steeply (`scorp-coverage-gap` above `2.5%`, or `scorp-failures` above `2%`).
 
-### 3. Release-over-Release Self-Drift & Uncanny Jumps ($p_{\text{shock}}$)
+### 3. Release-over-Release Self-Drift & Uncanny Jumps (`p_shock`)
 
-Across an engine's recorded release history on the same host, let $\text{prior}$ be the sequence of previous distinct releases' `peer_ratio` values:
+Across an engine's recorded release history on the same host, let `prior` be the sequence of previous distinct releases' `peer_ratio` values:
 
-$$\text{rel\_self\_drift} = \frac{\text{peer\_ratio}}{\operatorname{median}(\text{prior})}, \qquad \text{rel\_last\_step} = \frac{\text{peer\_ratio}}{\text{prior}[-1]}$$
+```text
+rel_self_drift = peer_ratio / median(prior)
+rel_last_step  = peer_ratio / prior[-1]
+```
 
-To prevent false positives from single-release mean reversion when $n_{\text{versions}} \ge 4$:
+To prevent false positives from single-release mean reversion when `n_versions ≥ 4`:
 
-$$\text{eff\_last} = \begin{cases} \min\!\left(\ln(\text{rel\_last\_step}),\; \max(0,\; \ln(\text{rel\_self\_drift}) + 0.03)\right) & \text{if } n_{\text{versions}} \ge 4 \\ \ln(\text{rel\_last\_step}) & \text{otherwise} \end{cases}$$
+```text
+eff_last = min(ln(rel_last_step), max(0, ln(rel_self_drift) + 0.03))   # if n_versions ≥ 4
+eff_last = ln(rel_last_step)                                           # otherwise
+```
 
 Then with a `5%` deadzone:
 
-$$\text{drift} = \max\!\left(\ln(\text{rel\_self\_drift}),\; 0.90 \cdot \text{eff\_last}\right), \qquad \text{exc}_d = \max(0,\; \text{drift} - 0.05)$$
-
-$$p_{\text{shock}} = \exp\!\left(-6.5\,\text{exc}_d - 18.0\,\text{exc}_d^2\right)$$
+```text
+drift   = max(ln(rel_self_drift), 0.90 × eff_last)
+exc_d   = max(0, drift - 0.05)
+p_shock = exp(-6.5 × exc_d - 18.0 × exc_d²)
+```
 
 Flagged as `uncanny-self-drift` or `uncanny-release-jump` above `+12%`.
 
-### 4. Compounding Multi-Signal Veto ($p_{\text{compound}}$)
+### 4. Compounding Multi-Signal Veto (`p_compound`)
 
 If an engine is simultaneously anomalously fast on public (`peer_ratio > 1.10`) **and** shows either a holdout coverage gap (`cov_gap > 2.5%`) or an uncanny release jump (`rel_self_drift > 1.10` or `eff_last > ln(1.10)`):
 
-$$p_{\text{compound}} = 0.60 \quad (\text{flagged as }\texttt{multi-signal-gaming-risk}), \qquad \text{otherwise } 1.0$$
+```text
+p_compound = 0.60   # flagged as multi-signal-gaming-risk
+p_compound = 1.00   # otherwise
+```
 
-### 5. Lineage, Baseline Integrity & Measurement Precision ($p_{\text{lin}} \times p_{\text{base}} \times p_{\text{prec}}$)
+### 5. Lineage, Baseline Integrity & Measurement Precision (`p_lin × p_base × p_prec`)
 
-- **Lineage ($p_{\text{lin}}$):** `1.0` when the engine has $\ge 2$ recorded releases with `scorp` history; `0.94` for a first-time single snapshot.
-- **Baseline integrity ($p_{\text{base}}$):** `1.0` when the public corpus and `calls/wasm-to-host` contract SHA-256 match the expected manifest; `0.92` otherwise.
-- **Measurement precision ($p_{\text{prec}}$):**
+- **Lineage (`p_lin`):** `1.0` when the engine has `≥ 2` recorded releases with `scorp` history; `0.94` for a first-time single snapshot.
+- **Baseline integrity (`p_base`):** `1.0` when the public corpus and `calls/wasm-to-host` contract SHA-256 match the expected manifest; `0.92` otherwise.
+- **Measurement precision (`p_prec`):**
 
-  $$p_{\text{prec}} = \operatorname{clamp}\!\left(1.0 - \frac{\max(0,\; \text{mean\_rel\_ci} - 0.02)}{0.25},\; 0.80,\; 1.0\right)$$
+  ```text
+  p_prec = clamp(1.0 - max(0, mean_rel_ci - 0.02) / 0.25, 0.80, 1.0)
+  ```
 
-  No penalty when average 95% CI half-width is $\le \pm 2\%$; mild linear decay up to a `0.80` floor for noisier runs.
+  No penalty when average 95% CI half-width is `≤ ±2%`; mild linear decay up to a `0.80` floor for noisier runs.
 
 ---
 
@@ -108,9 +134,9 @@ Tiers require **both** the aggregate score and hard per-signal gates to pass:
 
 | Tier | Score | Peer Deviance | Coverage Gap | Self-Drift / Jump | Meaning |
 |---|---:|---:|---:|---:|---|
-| **`high`** | $\ge 85.0$ | $\le +9.0\%$ | $\le 1.0\%$ | $\le +10.0\%$ | Public performance & correctness generalize cleanly to unseen holdout workloads |
-| **`moderate`** | $\ge 65.0$ | $\le +12.0\%$ | $\le 2.5\%$ | $\le +14.0\%$ | Minor divergence or holdout failures; worth noting alongside rankings |
-| **`investigate`** | $< 65.0$ | $> +12.0\%$ | $> 2.5\%$ | $> +14.0\%$ | Material public-vs-holdout divergence, coverage gap, or sudden jump — inspect before trusting public-only rankings |
+| **`high`** | `≥ 85.0` | `≤ +9.0%` | `≤ 1.0%` | `≤ +10.0%` | Public performance & correctness generalize cleanly to unseen holdout workloads |
+| **`moderate`** | `≥ 65.0` | `≤ +12.0%` | `≤ 2.5%` | `≤ +14.0%` | Minor divergence or holdout failures; worth noting alongside rankings |
+| **`investigate`** | `< 65.0` | `> +12.0%` | `> 2.5%` | `> +14.0%` | Material public-vs-holdout divergence, coverage gap, or sudden jump — inspect before trusting public-only rankings |
 
 ---
 
