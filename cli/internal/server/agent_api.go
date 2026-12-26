@@ -580,17 +580,10 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							}
 						}
 					}
-					if len(missingScorp) > 0 {
-						excludedPrivateCount = candidatePrivateCount
-						totalExcludedRows += candidatePrivateCount
-						excludedByReason["scorp_missing"] += candidatePrivateCount
-						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
-							Workload:       "scorp/aggregate",
-							Reason:         "scorp_missing",
-							RowCount:       candidatePrivateCount,
-							MissingEngines: missingScorp,
-						})
-					} else if len(vaults) > 1 || len(counts) > 1 {
+					if completeCount > 0 && len(completeVaults) <= 1 {
+						sharedWids = append(sharedWids, "scorp/aggregate")
+						matchedPrivateCount = candidatePrivateCount
+					} else if len(completeVaults) > 1 || len(vaults) > 1 || len(counts) > 1 {
 						excludedPrivateCount = candidatePrivateCount
 						totalExcludedRows += candidatePrivateCount
 						excludedByReason["scorp_vault_mismatch"] += candidatePrivateCount
@@ -600,7 +593,7 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							RowCount: candidatePrivateCount,
 							Details:  "Private holdout vault SHA-256 or corpus size differs across compared engines.",
 						})
-					} else if len(incompleteEngines) > 0 && (corpora != "private" || completeCount == 0 || len(completeVaults) > 1) {
+					} else if len(incompleteEngines) > 0 {
 						excludedPrivateCount = candidatePrivateCount
 						totalExcludedRows += candidatePrivateCount
 						excludedByReason["scorp_incomplete_cohort"] += candidatePrivateCount
@@ -610,9 +603,16 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							RowCount: candidatePrivateCount,
 							Details:  "Aggregate-only blind holdout cannot prove row-for-row intersection when an engine has failures: " + strings.Join(incompleteEngines, ", "),
 						})
-					} else {
-						sharedWids = append(sharedWids, "scorp/aggregate")
-						matchedPrivateCount = candidatePrivateCount
+					} else if len(missingScorp) > 0 {
+						excludedPrivateCount = candidatePrivateCount
+						totalExcludedRows += candidatePrivateCount
+						excludedByReason["scorp_missing"] += candidatePrivateCount
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload:       "scorp/aggregate",
+							Reason:         "scorp_missing",
+							RowCount:       candidatePrivateCount,
+							MissingEngines: missingScorp,
+						})
 					}
 				}
 			}

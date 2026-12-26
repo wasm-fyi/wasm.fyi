@@ -652,7 +652,34 @@ func TestPrivateCorporaAggregatesPopulatedWithoutLeakingWorkloads(t *testing.T) 
 		}
 	}
 
-	// 3. Matrix endpoint also never leaks individual scorp workloads.
+	// 3. All corpora (default) + shared cohort: combines public + private (scorp) for complete engines.
+	allReq := httptest.NewRequest(http.MethodGet, "/api/aggregates?platform=darwin-arm64&corpora=all&cohort=shared&metric=steady&engines=v8,wago-go", nil)
+	allRec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(allRec, allReq)
+	if allRec.Code != http.StatusOK || strings.Contains(allRec.Body.String(), "secret_prog_1") {
+		t.Fatalf("all corpora aggregates failed or leaked: HTTP %d", allRec.Code)
+	}
+	var allResp struct {
+		Cards []struct {
+			Engine            string   `json:"engine"`
+			Value             *float64 `json:"value"`
+			Count             int      `json:"count"`
+			UnavailableReason string   `json:"unavailableReason"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(allRec.Body.Bytes(), &allResp); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range allResp.Cards {
+		if c.Engine == "v8" && (c.Value == nil || c.Count <= 150) {
+			t.Fatalf("expected v8 in corpora=all to combine public+private (>150 workloads), got %+v", c)
+		}
+		if c.Engine == "wago-go" && (c.Value != nil || c.UnavailableReason != "incomplete-reference") {
+			t.Fatalf("expected incomplete wago-go in corpora=all shared to be unavailable, got %+v", c)
+		}
+	}
+
+	// 4. Matrix endpoint also never leaks individual scorp workloads.
 	mReq := httptest.NewRequest(http.MethodGet, "/api/matrix?platform=darwin-arm64", nil)
 	mRec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(mRec, mReq)

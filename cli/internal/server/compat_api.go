@@ -1226,7 +1226,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 						for _, p := range participants {
 							if _, ok := perEngineVals[p]["scorp/aggregate"]; !ok {
 								missingScorp = true
-								break
+								continue
 							}
 							sc := reports[p].Scorp
 							if sc.VaultSHA256 != "" {
@@ -1242,21 +1242,21 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 								}
 							}
 						}
-						if missingScorp {
-							excludedByReason["scorp_missing"] += candPriv
-							totalExcluded += candPriv
-						} else if len(vaults) > 1 || len(counts) > 1 {
-							excludedByReason["scorp_vault_mismatch"] += candPriv
-							totalExcluded += candPriv
-						} else if incomplete && (corporaParam != "private" || completeCount == 0 || len(completeVaults) > 1) {
-							excludedByReason["scorp_incomplete_cohort"] += candPriv
-							totalExcluded += candPriv
-						} else {
+						if completeCount > 0 && len(completeVaults) <= 1 {
 							sharedWids = append(sharedWids, "scorp/aggregate")
-							for v := range vaults {
+							for v := range completeVaults {
 								sharedScorpVault = v
 							}
 							sharedScorpCount = candPriv
+						} else if len(completeVaults) > 1 || len(vaults) > 1 || len(counts) > 1 {
+							excludedByReason["scorp_vault_mismatch"] += candPriv
+							totalExcluded += candPriv
+						} else if incomplete {
+							excludedByReason["scorp_incomplete_cohort"] += candPriv
+							totalExcluded += candPriv
+						} else if missingScorp {
+							excludedByReason["scorp_missing"] += candPriv
+							totalExcluded += candPriv
 						}
 					}
 				}
