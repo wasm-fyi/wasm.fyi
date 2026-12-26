@@ -1220,9 +1220,6 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 						missingScorp := false
 						vaults := map[string]bool{}
 						counts := map[int]bool{}
-						incomplete := false
-						completeVaults := map[string]bool{}
-						completeCount := 0
 						for _, p := range participants {
 							if _, ok := perEngineVals[p]["scorp/aggregate"]; !ok {
 								missingScorp = true
@@ -1233,26 +1230,15 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 								vaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
 							}
 							counts[sc.CorpusCount] = true
-							if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
-								incomplete = true
-							} else if sc.CorpusCount == candPriv && sc.Passed == sc.CorpusCount {
-								completeCount++
-								if sc.VaultSHA256 != "" {
-									completeVaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
-								}
-							}
 						}
-						if completeCount > 0 && len(completeVaults) <= 1 {
+						if len(vaults) <= 1 && len(counts) <= 1 && len(counts) > 0 {
 							sharedWids = append(sharedWids, "scorp/aggregate")
-							for v := range completeVaults {
+							for v := range vaults {
 								sharedScorpVault = v
 							}
 							sharedScorpCount = candPriv
-						} else if len(completeVaults) > 1 || len(vaults) > 1 || len(counts) > 1 {
+						} else if len(vaults) > 1 || len(counts) > 1 {
 							excludedByReason["scorp_vault_mismatch"] += candPriv
-							totalExcluded += candPriv
-						} else if incomplete {
-							excludedByReason["scorp_incomplete_cohort"] += candPriv
 							totalExcluded += candPriv
 						} else if missingScorp {
 							excludedByReason["scorp_missing"] += candPriv
@@ -1282,7 +1268,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 						}
 						if wid == "scorp/aggregate" {
 							sc := reports[uiEng].Scorp
-							if sc == nil || (sharedScorpCount > 0 && (sc.CorpusCount != sharedScorpCount || sc.Passed < sc.CorpusCount)) {
+							if sc == nil || sc.Passed <= 0 || (sharedScorpCount > 0 && sc.CorpusCount != sharedScorpCount) {
 								complete = false
 								break
 							}

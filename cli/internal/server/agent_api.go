@@ -558,9 +558,6 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 					var missingScorp []string
 					vaults := map[string]bool{}
 					counts := map[int]bool{}
-					var incompleteEngines []string
-					completeVaults := map[string]bool{}
-					completeCount := 0
 					for _, eid := range nonEmpty {
 						if _, ok := perEngVals[eid]["scorp/aggregate"]; !ok {
 							missingScorp = append(missingScorp, eid)
@@ -571,19 +568,11 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							vaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
 						}
 						counts[sc.CorpusCount] = true
-						if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
-							incompleteEngines = append(incompleteEngines, fmt.Sprintf("%s (%d/%d)", eid, sc.Passed, sc.CorpusCount))
-						} else if sc.CorpusCount == candidatePrivateCount && sc.Passed == sc.CorpusCount {
-							completeCount++
-							if sc.VaultSHA256 != "" {
-								completeVaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
-							}
-						}
 					}
-					if completeCount > 0 && len(completeVaults) <= 1 {
+					if len(vaults) <= 1 && len(counts) <= 1 && len(counts) > 0 {
 						sharedWids = append(sharedWids, "scorp/aggregate")
 						matchedPrivateCount = candidatePrivateCount
-					} else if len(completeVaults) > 1 || len(vaults) > 1 || len(counts) > 1 {
+					} else if len(vaults) > 1 || len(counts) > 1 {
 						excludedPrivateCount = candidatePrivateCount
 						totalExcludedRows += candidatePrivateCount
 						excludedByReason["scorp_vault_mismatch"] += candidatePrivateCount
@@ -592,16 +581,6 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 							Reason:   "scorp_vault_mismatch",
 							RowCount: candidatePrivateCount,
 							Details:  "Private holdout vault SHA-256 or corpus size differs across compared engines.",
-						})
-					} else if len(incompleteEngines) > 0 {
-						excludedPrivateCount = candidatePrivateCount
-						totalExcludedRows += candidatePrivateCount
-						excludedByReason["scorp_incomplete_cohort"] += candidatePrivateCount
-						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
-							Workload: "scorp/aggregate",
-							Reason:   "scorp_incomplete_cohort",
-							RowCount: candidatePrivateCount,
-							Details:  "Aggregate-only blind holdout cannot prove row-for-row intersection when an engine has failures: " + strings.Join(incompleteEngines, ", "),
 						})
 					} else if len(missingScorp) > 0 {
 						excludedPrivateCount = candidatePrivateCount
@@ -682,7 +661,7 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 		cnt := 0
 		for _, wid := range wids {
 			if wid == "scorp/aggregate" && coverage == "intersection" {
-				if rep.Scorp == nil || (candidatePrivateCount > 0 && (rep.Scorp.CorpusCount != candidatePrivateCount || rep.Scorp.Passed < rep.Scorp.CorpusCount)) {
+				if rep.Scorp == nil || rep.Scorp.Passed <= 0 || (candidatePrivateCount > 0 && rep.Scorp.CorpusCount != candidatePrivateCount) {
 					continue
 				}
 			}

@@ -624,8 +624,8 @@ func TestPrivateCorporaAggregatesPopulatedWithoutLeakingWorkloads(t *testing.T) 
 			t.Fatalf("metric %s: expected v8 to have positive value and count=150, got %+v", metric, v8)
 		}
 		wago := byEng["wago-go"]
-		if wago.val != nil || wago.count != 0 || wago.reason != "incomplete-reference" {
-			t.Fatalf("metric %s: expected incomplete wago-go to be nil/0/incomplete-reference, got %+v", metric, wago)
+		if wago.val == nil || *wago.val <= 0 || wago.count != 143 {
+			t.Fatalf("metric %s: expected partial wago-go to have positive value and count=143, got %+v", metric, wago)
 		}
 	}
 
@@ -674,8 +674,8 @@ func TestPrivateCorporaAggregatesPopulatedWithoutLeakingWorkloads(t *testing.T) 
 		if c.Engine == "v8" && (c.Value == nil || c.Count <= 150) {
 			t.Fatalf("expected v8 in corpora=all to combine public+private (>150 workloads), got %+v", c)
 		}
-		if c.Engine == "wago-go" && (c.Value != nil || c.UnavailableReason != "incomplete-reference") {
-			t.Fatalf("expected incomplete wago-go in corpora=all shared to be unavailable, got %+v", c)
+		if c.Engine == "wago-go" && (c.Value == nil || c.Count <= 143) {
+			t.Fatalf("expected wago-go in corpora=all shared to combine public+private (>143 workloads), got %+v", c)
 		}
 	}
 
