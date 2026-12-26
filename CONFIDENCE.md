@@ -62,7 +62,7 @@ $$
 
 ### 2. Coverage Asymmetry & Holdout Failures ($p_{\text{cov}}$)
 
-Let $q_{\text{pub}}$ and $q_{\text{scorp}}$ be the fractions of passed workloads in the public and `scorp` suites:
+Let $`q_{\text{pub}}`$ and $`q_{\text{scorp}}`$ be the fractions of passed workloads in the public and `scorp` suites:
 
 $$
 g = \max(0,\ q_{\text{pub}} - q_{\text{scorp}}), \qquad f = \max(0,\ 1 - q_{\text{scorp}})
@@ -76,7 +76,7 @@ Passing public workloads while failing unseen holdout workloads is penalized ste
 
 ### 3. Release-over-Release Self-Drift & Uncanny Jumps ($p_{\text{shock}}$)
 
-Across an engine's recorded release history on the same host, let $H$ be the sequence of previous distinct releases' peer-normalized ratios $R_1, \dots, R_k$ (with $N = k + 1$ total versions):
+Across an engine's recorded release history on the same host, let $H$ be the sequence of previous distinct releases' peer-normalized ratios $`R_1, \dots, R_k`$ (with $N = k + 1$ total versions):
 
 $$
 d_{\text{self}} = \frac{R}{\text{median}(H)}, \qquad d_{\text{step}} = \frac{R}{R_k}
@@ -106,7 +106,7 @@ Flagged as `uncanny-self-drift` or `uncanny-release-jump` above $+12\%$.
 
 ### 4. Compounding Multi-Signal Veto ($p_{\text{compound}}$)
 
-If an engine is simultaneously anomalously fast on public ($R > 1.10$) **and** shows either a holdout coverage gap ($g > 2.5\%$) or an uncanny release jump ($d_{\text{self}} > 1.10$ or $\delta_{\text{last}} > \ln(1.10)$):
+If an engine is simultaneously anomalously fast on public ($R > 1.10$) **and** shows either a holdout coverage gap ($g > 2.5\%$) or an uncanny release jump ($`d_{\text{self}} > 1.10`$ or $`\delta_{\text{last}} > \ln(1.10)`$):
 
 $$
 p_{\text{compound}} =
@@ -116,7 +116,7 @@ p_{\text{compound}} =
 \end{cases}
 $$
 
-### 5. Lineage, Baseline Integrity & Measurement Precision ($p_{\text{lin}} \cdot p_{\text{base}} \cdot p_{\text{prec}}$)
+### 5. Lineage, Baseline Integrity & Measurement Precision ($`p_{\text{lin}} \cdot p_{\text{base}} \cdot p_{\text{prec}}`$)
 
 - **Lineage ($p_{\text{lin}}$):** $1.0$ when $N \ge 2$ recorded releases with `scorp` history; $0.94$ for a first-time single snapshot.
 - **Baseline integrity ($p_{\text{base}}$):** $1.0$ when the public corpus and `calls/wasm-to-host` contract SHA-256 match the expected manifest; $0.92$ otherwise.
