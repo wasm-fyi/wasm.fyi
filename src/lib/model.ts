@@ -290,7 +290,7 @@ export function endToEndLeader(s: Scope, label = 'Fastest cold start') {
 		.sort((a, b) => a.x.total - b.x.total);
 	const values = fmtUGroup(list.map((entry) => entry.x.total), UNIT.lat);
 	const places = list.map(({ c, x }, i) => ({ place: i + 1, cfg: c, value: `~${values[i]}`, ratio: x.total / list[0].x.total }));
-	if (!list.length) return { label, metric: 'first' as const, dependencies, places, clear: false as const, versus: 'No selected runtime has module load, instantiation, and first-call measurements.' };
+	if (!list.length) return { label, metric: 'first' as const, dependencies, places, clear: false as const, versus: 'No selected runtime has compilation, instantiation, and first-call measurements.' };
 	const [first, second] = list;
 	const clear = !!second && !!first.x.interval && !!second.x.interval && first.x.interval[1] < second.x.interval[0];
 	return {

@@ -7,7 +7,7 @@ import { viewData } from '../view-data';
 import type { Bench, BenchGroup, CfgId, MachineId, MetricKey, OtMetric, OtMetricKey, OvGroup, OvKey, Snap, SnapEvent, Status } from './types';
 
 export const OV: Record<OvKey, OvGroup> = {
-  lat:{label:'Latency',cols:['Module load','Instantiation','First call','Steady execution'],metrics:['compile','inst','first','steady']},
+  lat:{label:'Latency',cols:['Compilation','Instantiation','First call','Steady execution'],metrics:['compile','inst','first','steady']},
   calls:{label:'Call latency',cols:[...CALL_PATHS.map(p=>p.label),'Total'],metrics:['steady','steady','steady']},
   mem:{label:'Memory',cols:['Compile run peak RSS','Instantiate run peak RSS','Steady run peak RSS','Average phase peak RSS'],metrics:['rssCompile','rssInst','rss','rss']},
   cov:{label:'Correctness',cols:['Correct','Failed','Crashed / timeout','Unsupported / disabled','Not measured'],metrics:['steady','steady','steady','steady','steady']},
@@ -17,7 +17,7 @@ export const UNIT: Record<"lat" | "mem", string> = { lat: 'ms', mem: 'MiB' };
 export const OTM: Record<OtMetricKey, OtMetric> = {
   exec: { key: 'exec', l: 'Steady execution', g: 'lat', c: 3, u: 'ms', k: 1 },
   e2e: { key: 'e2e', l: 'Cold start', g: 'lat', c: 2, u: 'ms', k: 1 },
-  compile: { key: 'compile', l: 'Module load', g: 'lat', c: 0, u: 'ms', k: 0.6 },
+  compile: { key: 'compile', l: 'Compilation', g: 'lat', c: 0, u: 'ms', k: 0.6 },
   inst: { key: 'inst', l: 'Instantiation', g: 'lat', c: 1, u: 'ms', k: 0.3 },
   startup: { key: 'startup', l: 'Startup latency', g: 'lat', c: 1, u: 'ms', k: 0.5 },
   first: { key: 'first', l: 'First call', g: 'lat', c: 2, u: 'ms', k: 0.5 },

@@ -552,11 +552,12 @@
 		if (!c) return null;
 		const { group, col } = d;
 		const e2e = group === 'lat' && col === -1;
- const startup=group==='lat'&&col===-2;
- const combined=e2e||startup;
- const phaseIndices=startup?[0,1]:[0,1,2];
+		const startup = group === 'lat' && col === -2;
+		const totalE2E = group === 'lat' && col === -3;
+		const combined = e2e || startup || totalE2E;
+		const phaseIndices = startup ? [0, 1] : totalE2E ? [0, 1, 2, 3] : [0, 1, 2];
 		const unit = AGG_UNIT[group];
-		const label = startup?'Startup latency':e2e ? 'Cold start' : OV[group].cols[col] ?? '';
+		const label = startup ? 'Startup latency' : totalE2E ? 'End-to-end' : e2e ? 'Cold start' : OV[group].cols[col] ?? '';
 		const metric = combined ? null : AGG_METRICS[group][col];
 		const phase = (cid: CfgId, i: number) => (compileExcluded(s, CB[cid], AGG_METRICS.lat[i]!) ? null : (absOf(s, 'lat', cid, i) ?? null));
 		const summary = (cid: CfgId) => {
@@ -1123,7 +1124,7 @@
 	});
 	type WlMetricId = 'compile' | 'steady' | 'rss';
 	const WL_METRICS: { id: WlMetricId; short: string; leader: string; unit: string; cellMetric: MetricKey }[] = [
-		{ id: 'compile', short: 'Load', leader: 'Fastest module load', unit: MET.compile.u, cellMetric: 'compile' },
+		{ id: 'compile', short: 'Compile', leader: 'Fastest compilation', unit: MET.compile.u, cellMetric: 'compile' },
 		{ id: 'steady', short: 'Steady', leader: 'Fastest execution', unit: MET.steady.u, cellMetric: 'steady' },
 		{ id: 'rss', short: 'Peak RSS', leader: 'Lowest peak RSS', unit: MET.rss.u, cellMetric: 'rss' }
 	];

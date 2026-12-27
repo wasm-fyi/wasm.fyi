@@ -37,8 +37,8 @@
 	const PRESETS: Preset[] = [
 		{
 			id: 'compile-exec',
-			label: 'Module load vs. Execution',
-			xAxis: 'Module load latency (log)',
+			label: 'Compilation vs. Execution',
+			xAxis: 'Compilation latency (log)',
 			yAxis: 'Steady execution (log)',
 			xSlow: '← Slower load',
 			xFast: 'Faster load →',

@@ -117,6 +117,7 @@ import { viewCell, viewData } from '$lib/view-data';
 	};
  const startup=$derived(combinedColumn([0,1]));
  const e2e=$derived(combinedColumn([0,1,2]));
+ const totalE2E=$derived(combinedColumn([0,1,2,3]));
 	// Latency and memory cells open the aggregate side panel; confidence opens runtime profile; others switch table.
 	const openCell = (cid: (typeof CFG)[number]['id'], i: number) => {
 		if (ui.group === 'lat' || ui.group === 'mem') ui.drawer = { type: 'aggregate', c: cid, group: ui.group, col: i };
@@ -236,10 +237,13 @@ import { viewCell, viewData } from '$lib/view-data';
 						<th class="colh">
 							<button onclick={() => onmetric(g.metrics[i])} data-tip-card={tipCard(ui.group === 'mem' && i === 3 ? { title: label, points: peakMemoryPoints, action: `open the per-benchmark ${label} matrix` } : ui.group === 'calls' ? { title: label, note: (CALL_PATHS[i]?.note || 'Sum of both measured call directions.'), action: `open the per-benchmark ${label} matrix` } : ui.group === 'lat' ? { title: label, note: PHASE_NOTE[g.metrics[i]], action: `open the per-benchmark ${label} matrix` } : { title: label, action: `open the per-benchmark ${label} matrix` })}>{label}</button>
 						</th>
-      {#if startup && i===1}<th class="colh"><span data-tip-card={tipCard({title:'Startup latency',note:'Module load + instantiation: the sum of this row’s two phase averages. Shown only when both phases are measured.'})}>Startup latency</span></th>{/if}
+      {#if startup && i===1}<th class="colh"><span data-tip-card={tipCard({title:'Startup latency',note:'Compilation + instantiation: the sum of this row’s two phase averages. Shown only when both phases are measured.'})}>Startup latency</span></th>{/if}
 					{/each}
 					{#if e2e}
-						<th class="colh"><span data-tip-card={tipCard({ title: 'Cold start', note: 'Module load + instantiation + first call (bytes → first result): sum of the three phase averages. Deferred lazy compilation is paid in first call.' })}>Cold start</span></th>
+						<th class="colh"><span data-tip-card={tipCard({ title: 'Cold start', note: 'Compilation + instantiation + first call (bytes → first result): sum of the three phase averages. Deferred lazy compilation is paid in first call.' })}>Cold start</span></th>
+					{/if}
+					{#if totalE2E}
+						<th class="colh"><span data-tip-card={tipCard({ title: 'End-to-end', note: 'Compilation + instantiation + first call + steady execution: sum of all four latency phase averages.' })}>End-to-end</span></th>
 					{/if}
 					<th class="colh">Correct</th>
 				</tr>
@@ -249,7 +253,7 @@ import { viewCell, viewData } from '$lib/view-data';
 					{#each [62, 48, 70, 55, 66, 44, 58, 50] as w (w)}
 						<tr aria-hidden="true">
 							<td class="stick rtcell"><span class="skel" style:width="0.6em"></span> <span class="skel" style:width="{w * 1.6}px"></span></td>
-							{#each { length: g.cols.length + (e2e ? 2 : 1) + (startup ? 1 : 0) } as _, i (i)}
+							{#each { length: g.cols.length + (e2e ? 2 : 1) + (totalE2E ? 1 : 0) + (startup ? 1 : 0) } as _, i (i)}
 								<td class="r val-skel"><span class="skel" style:width="{36 + ((w + i * 17) % 30)}px"></span></td>
 							{/each}
 						</tr>
@@ -270,14 +274,20 @@ import { viewCell, viewData } from '$lib/view-data';
        {#if startup && i===1}
         {@const start=startup.get(r.c.id)??{text:'—',bg:'transparent',color:'var(--fg3)',stats:[]}}
         <td class="p0" style:background={start.bg}>
-         <button class="cellbtn mono val" style:color={start.color} aria-label={`Startup latency for ${r.c.rt} ${r.c.be}`} onclick={()=>ui.drawer={type:'aggregate',c:r.c.id,group:'lat',col:-2}} data-tip-card={tipCard({kicker:'Latency · Startup latency',who:tipWho(r.c),value:start.text,heat:start.bg==='transparent'?'':start.bg,stats:start.stats,note:`Sum of the module load and instantiation phase averages (${ui.average==='mean'?'means':'geometric means'}).`,action:'rank, spread & workloads'})}>{start.text}</button>
+         <button class="cellbtn mono val" style:color={start.color} aria-label={`Startup latency for ${r.c.rt} ${r.c.be}`} onclick={()=>ui.drawer={type:'aggregate',c:r.c.id,group:'lat',col:-2}} data-tip-card={tipCard({kicker:'Latency · Startup latency',who:tipWho(r.c),value:start.text,heat:start.bg==='transparent'?'':start.bg,stats:start.stats,note:`Sum of the compilation and instantiation phase averages (${ui.average==='mean'?'means':'geometric means'}).`,action:'rank, spread & workloads'})}>{start.text}</button>
         </td>
        {/if}
 						{/each}
 						{#if e2e}
 							{@const x = e2e.get(r.c.id) ?? { text: '—', bg: 'transparent', color: 'var(--fg3)', stats: [] }}
 							<td class="p0 e2e" style:background={x.bg}>
-								<button class="cellbtn mono val" style:color={x.color} onclick={() => (ui.drawer = { type: 'aggregate', c: r.c.id, group: 'lat', col: -1 })} data-tip-card={tipCard({ kicker: 'Latency · Cold start', who: tipWho(r.c), value: x.text, heat: x.bg === 'transparent' ? '' : x.bg, stats: x.stats, note: `Module load + instantiate + first call (${ui.average === 'mean' ? 'means' : 'geometric means'}). Deferred lazy compilation is paid in first call.`, action: 'rank, spread & workloads' })}>{x.text}</button>
+								<button class="cellbtn mono val" style:color={x.color} onclick={() => (ui.drawer = { type: 'aggregate', c: r.c.id, group: 'lat', col: -1 })} data-tip-card={tipCard({ kicker: 'Latency · Cold start', who: tipWho(r.c), value: x.text, heat: x.bg === 'transparent' ? '' : x.bg, stats: x.stats, note: `Compilation + instantiate + first call (${ui.average === 'mean' ? 'means' : 'geometric means'}). Deferred lazy compilation is paid in first call.`, action: 'rank, spread & workloads' })}>{x.text}</button>
+							</td>
+						{/if}
+						{#if totalE2E}
+							{@const t = totalE2E.get(r.c.id) ?? { text: '—', bg: 'transparent', color: 'var(--fg3)', stats: [] }}
+							<td class="p0" style:background={t.bg}>
+								<button class="cellbtn mono val" style:color={t.color} onclick={() => (ui.drawer = { type: 'aggregate', c: r.c.id, group: 'lat', col: -3 })} data-tip-card={tipCard({ kicker: 'Latency · End-to-end', who: tipWho(r.c), value: t.text, heat: t.bg === 'transparent' ? '' : t.bg, stats: t.stats, note: `Compilation + instantiate + first call + steady execution (${ui.average === 'mean' ? 'means' : 'geometric means'}).`, action: 'rank, spread & workloads' })}>{t.text}</button>
 							</td>
 						{/if}
 						<td class="mono r corr" style:background={r.covBg}>{r.covShort}</td>

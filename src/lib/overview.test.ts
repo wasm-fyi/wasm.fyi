@@ -9,6 +9,6 @@ describe('benchmark overview categories', () => {
 		expect(labels.indexOf('Call latency')).toBe(labels.indexOf('Latency') + 1);
 		expect(OV.calls.cols).toEqual(['Wasm → host → Wasm', 'Host → Wasm → host', 'Total']);
 		expect(OV.calls.metrics).toHaveLength(OV.calls.cols.length);
-		expect(OV.lat.cols).toEqual(['Module load', 'Instantiation', 'First call', 'Steady execution']);
+		expect(OV.lat.cols).toEqual(['Compilation', 'Instantiation', 'First call', 'Steady execution']);
 	});
 });

@@ -14,7 +14,7 @@
 	const leaders = $derived([
 		{ ...leader(ui.scope, 'Fastest eager compile', 'lat', 0, 'compile'), overview: null, points: [rankingNote, 'Eager compilers only — lazy/tiered backends that defer codegen to first call are excluded. Transpiler timings include native compilation.'] },
 		{ ...leader(ui.scope, 'Fastest instantiation', 'lat', 1, 'inst'), overview: null, points: [rankingNote] },
-		{ ...endToEndLeader(ui.scope, 'Fastest cold start'), overview: null, points: [rankingNote, 'Module load + instantiate + first call (bytes → first result); fair across eager and lazy runtimes.'] },
+		{ ...endToEndLeader(ui.scope, 'Fastest cold start'), overview: null, points: [rankingNote, 'Compilation + instantiate + first call (bytes → first result); fair across eager and lazy runtimes.'] },
 		{ ...leader(ui.scope, 'Lowest average RSS', 'mem', 3, 'rss'), overview: 'mem' as OvKey,
 			points: [
                 'Arithmetic mean of available compile, instantiate, first-call and steady run peak RSS measurements',

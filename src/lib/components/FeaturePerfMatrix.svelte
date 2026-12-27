@@ -18,7 +18,7 @@
 
 	const METRIC_OPTS: [MetricMode, string][] = [
 		['steady', 'Steady execution'],
-		['compile', 'Module load']
+		['compile', 'Compilation']
 	];
 	const KIND_OPTS: [KindFilter, string][] = [
 		['all', 'All kinds'],
@@ -163,7 +163,7 @@
 								note: lazy
 									? LAZY_COMPILE_NOTE
 									: pc.avg != null
-										? `${ui.average === 'mean' ? 'Arithmetic' : 'Geometric'} mean ${metric === 'compile' ? 'module load' : 'steady execution'} across all ${pc.total} matching workloads.`
+										? `${ui.average === 'mean' ? 'Arithmetic' : 'Geometric'} mean ${metric === 'compile' ? 'compilation' : 'steady execution'} across all ${pc.total} matching workloads.`
 										: `${pc.passed} of ${pc.total} matching workloads passed.`
 							});
 							return { text, bg, color, lazy, avg: pc.avg, passed: pc.passed, tip };
@@ -280,7 +280,7 @@
 		</div>
 
 		<div class="phase-note">
-			Per-feature {ui.average === 'mean' ? 'arithmetic' : 'geometric'} mean {metric === 'compile' ? 'module load (lazy compilers badged lazy and unranked)' : 'steady execution'} when all matching workloads pass; partial passes show <code>k/n</code>. Uses the top bar’s runtime filters, search, and engine order — click headers to sort, click any feature row to expand individual kernels.
+			Per-feature {ui.average === 'mean' ? 'arithmetic' : 'geometric'} mean {metric === 'compile' ? 'compilation (lazy compilers badged lazy and unranked)' : 'steady execution'} when all matching workloads pass; partial passes show <code>k/n</code>. Uses the top bar’s runtime filters, search, and engine order — click headers to sort, click any feature row to expand individual kernels.
 		</div>
 
 		<MatrixTable
