@@ -78,7 +78,7 @@ fn main() {
                 send(json!({
                     "ok": true,
                     "id": "wasmi",
-                    "version": "2.0.5",
+                    "version": "2.0.6",
                     "backend": "interpreter",
                     "kind": "interpreter",
                     "rss_bytes": max_rss_bytes(),

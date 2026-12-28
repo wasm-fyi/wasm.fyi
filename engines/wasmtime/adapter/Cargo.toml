@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "winch", "runtime", "std", "gc", "gc-drc", "threads"] }
+wasmtime = { version = "52.0.1", default-features = false, features = ["cranelift", "winch", "runtime", "std", "gc", "gc-drc", "threads"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libc = "0.2"

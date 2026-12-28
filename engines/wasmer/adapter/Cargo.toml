@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-wasmer = { version = "=7.5.0", default-features = false, features = ["cranelift", "llvm", "singlepass", "sys"] }
+wasmer = { version = "=7.6.0", default-features = false, features = ["cranelift", "llvm", "singlepass", "sys"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libc = "0.2"

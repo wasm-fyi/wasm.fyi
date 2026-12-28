@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REF="${WASMFYI_LIBWASM_REF:-2026.49.2}"
+REF="${WASMFYI_LIBWASM_REF:-2026.52.1}"
 SRC=".src/ladybird"
 
 if [ ! -d "$SRC/.git" ]; then

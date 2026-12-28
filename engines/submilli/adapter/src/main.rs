@@ -76,7 +76,7 @@ fn main() {
                 send(json!({
                     "ok": true,
                     "id": "submilli",
-                    "version": "0.2.0",
+                    "version": "0.2.1",
                     "backend": "interpreter",
                     "kind": "interpreter",
                     "rss_bytes": max_rss_bytes(),

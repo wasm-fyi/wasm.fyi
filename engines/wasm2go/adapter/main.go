@@ -89,7 +89,7 @@ func main() {
 		switch req.Op {
 		case "info":
 			_ = enc.Encode(map[string]any{
-				"ok": true, "id": "wasm2go", "version": "v0.4.24", "backend": "go", "kind": "aot",
+				"ok": true, "id": "wasm2go", "version": "v0.5.0", "backend": "go", "kind": "aot",
 				"capabilities": []string{"compile", "instantiate", "call"},
 			})
 		case "compile":

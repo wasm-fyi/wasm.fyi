@@ -102,7 +102,7 @@ fn main() {
                 send(json!({
                     "ok": true,
                     "id": "wasmer",
-                    "version": "7.5.0",
+                    "version": "7.6.0",
                     "backend": backend,
                     "kind": kind,
                     "rss_bytes": max_rss_bytes(),

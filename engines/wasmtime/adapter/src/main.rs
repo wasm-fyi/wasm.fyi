@@ -108,7 +108,7 @@ fn main() {
                 send(json!({
                     "ok": true,
                     "id": "wasmtime",
-                    "version": "51.0.1",
+                    "version": "52.0.1",
                     "backend": backend,
                     "kind": kind,
                     "rss_bytes": max_rss_bytes(),
