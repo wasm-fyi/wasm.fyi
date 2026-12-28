@@ -88,7 +88,7 @@ jobs:
             if curl -fsS http://127.0.0.1:8788/healthz >/dev/null 2>&1; then break; fi
             sleep 0.5
           done
-          WASMFYI_PRERENDER_API_ORIGIN=http://127.0.0.1:8788 pnpm build
+          VITE_HIDE_WAGO_UI=1 WASMFYI_PRERENDER_API_ORIGIN=http://127.0.0.1:8788 pnpm build
           cp -a build/. release/frontend/
           cp static/install.sh static/install.ps1 release/frontend/
 

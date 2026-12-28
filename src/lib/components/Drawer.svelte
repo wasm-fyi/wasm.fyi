@@ -12,7 +12,7 @@
  import VersionLink from './VersionLink.svelte';
  import { configVersion } from '$lib/data/runtimes';
 	import GlorpRuntime from './GlorpRuntime.svelte';
-	import { getAdapter, uiEngineIdFor } from '$lib/data/adapters';
+	import { getAdapter, hideWagoInUI, uiEngineIdFor } from '$lib/data/adapters';
 	import { siteHref } from '$lib/links';
 	import { COMPAT, CORPUS_FEATS, FEATURE_ROWS, FLAGS, FT } from '$lib/data/features';
 	import { runtimeFeatureTrack } from '$lib/support';
@@ -908,7 +908,7 @@
 				const myPub = absOf(pubScope, 'lat', chosen.id, 3)?.v ?? null;
 				const myPriv = host.configurations[chosen.id]?.scorp?.steadyMs ?? null;
 				if (myPub != null && myPub > 0 && myPriv != null && myPriv > 0) {
-					const peers = CFG.filter((c) => !!host.configurations[c.id] && !!c.interp === !!chosen.interp);
+					const peers = CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && !!host.configurations[c.id] && !!c.interp === !!chosen.interp);
 					const peerPubs = peers.map((c) => absOf(pubScope, 'lat', c.id, 3)?.v ?? null).filter((v): v is number => v != null && v > 0).sort((a, b) => a - b);
 					const peerPrivs = peers.map((c) => host.configurations[c.id]?.scorp?.steadyMs ?? null).filter((v): v is number => v != null && v > 0).sort((a, b) => a - b);
 					if (peerPubs.length >= 2 && peerPrivs.length >= 2) {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Brand from '$lib/components/Brand.svelte';
 	import Swatch from '$lib/components/Swatch.svelte';
+	import { hideWagoInUI } from '$lib/data/adapters';
 	import { UNIT } from '$lib/data/snapshot';
 	import { fmtU, n0 } from '$lib/format';
 	import { href, siteHref } from '$lib/links';
@@ -19,8 +20,10 @@
 	}
 	let { data } = $props();
 	const machine = $derived(data.home?.machines[ui.machine]);
-	const ranked = $derived(machine?.metrics[sortBy].rows ?? []);
-	const rankedCount = $derived(machine?.metrics[sortBy].total ?? 0);
+	const rawRanked = $derived(machine?.metrics[sortBy].rows ?? []);
+	const ranked = $derived(hideWagoInUI() ? rawRanked.filter((r) => r.c.rt !== 'wago') : rawRanked);
+	const hiddenWagoCount = $derived(hideWagoInUI() ? rawRanked.length - ranked.length : 0);
+	const rankedCount = $derived(Math.max(0, (machine?.metrics[sortBy].total ?? 0) - hiddenWagoCount));
 	const benchHref = $derived(siteHref(sortBy === 'calls' ? href('/benchmarks', { view: 'calls' }) : href('/benchmarks', { metric: sortBy === 'e2e' ? 'steady' : sortBy })));
 	// Times and memory span orders of magnitude, so bars grow with log2(value / best):
 	// the best gets the shortest bar and each doubling adds the same length.
@@ -35,6 +38,7 @@
 	const host = $derived(machine?.host ?? '');
 	const samples = $derived(data.home?.samples ?? {all:0,latest:0});
 	const feat = $derived(machine?.features);
+	const featTop = $derived(hideWagoInUI() ? (feat?.support.top ?? []).filter(({ who }) => who.rt !== 'wago') : (feat?.support.top ?? []));
 </script>
 
 <svelte:head>
@@ -109,10 +113,10 @@
 		</div>
 		<div class="box">
 			<ol class="lb">
-				{#each feat?.support.top ?? [] as { who: c, full } (c.id)}
+				{#each featTop as { who: c, full } (c.id)}
 					<li>
 						<a href={siteHref('/features')}>
-							<span class="rank mono">{feat!.support.top.findIndex((x) => x.full === full) + 1}</span>
+							<span class="rank mono">{featTop.findIndex((x) => x.full === full) + 1}</span>
 							<span class="name"><Swatch marker={c} size={10} /><span class="rt">{c.rt}</span><span class="be">{c.be}</span></span>
 							<span class="track"><span class="bar" style:width="{(full / feat!.support.families) * 100}%" style:background={c.col}></span></span>
 							<span class="val mono">{full} / {feat!.support.families}</span>

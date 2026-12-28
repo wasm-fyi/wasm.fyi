@@ -6,6 +6,7 @@
 	import { onDestroy } from 'svelte';
 	import { ui } from '$lib/state.svelte';
 	import { featureSupport, type WasmSpec } from '$lib/feature-support.svelte';
+	import { hideWagoInUI } from '$lib/data/adapters';
 	import { CFG, execOf, langOf, type Exec } from '$lib/data/runtimes';
 	import type { CfgId } from '$lib/data/types';
 	import { viewData } from '$lib/view-data';
@@ -42,8 +43,8 @@
 	}
 
 	const host = $derived(viewData.hosts[ui.machine].configurations);
-	const onMachine = $derived(CFG.filter((c) => host[c.id]));
-	const offMachine = $derived(CFG.filter((c) => !host[c.id]));
+	const onMachine = $derived(CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && host[c.id]));
+	const offMachine = $derived(CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && !host[c.id]));
 	const shownCount = $derived(onMachine.filter((c) => !ui.scope.hide[c.id]).length);
 
 	const availableByExec = $derived(ui.exec === 'all' ? onMachine : onMachine.filter((c) => execOf(c) === ui.exec));

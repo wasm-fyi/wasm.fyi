@@ -18,6 +18,7 @@
 	import Header from '$lib/components/Header.svelte';
 	import ScopeBar from '$lib/components/ScopeBar.svelte';
 	import Tooltip from '$lib/components/Tooltip.svelte';
+	import { hideWagoInUI } from '$lib/data/adapters';
 	import { OTM_KEYS } from '$lib/data/snapshot';
 	import { PROPOSAL_IDS } from '$lib/links';
 	import { ui } from '$lib/state.svelte';
@@ -49,7 +50,7 @@
 		license: 'https://www.apache.org/licenses/LICENSE-2.0',
 		isAccessibleForFree: true,
 		creator: { '@type': 'Organization', name: 'wasm-fyi', url: 'https://github.com/wasm-fyi' },
-		keywords: ['WebAssembly', 'Wasm', 'benchmarks', 'runtime', 'JIT', 'AOT', 'interpreter', 'Wasmtime', 'V8', 'Wago', 'Wazero'],
+		keywords: ['WebAssembly', 'Wasm', 'benchmarks', 'runtime', 'JIT', 'AOT', 'interpreter', 'Wasmtime', 'V8', ...(hideWagoInUI() ? [] : ['Wago']), 'Wazero'],
 		distribution: [
 			{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: SITE_ORIGIN + '/api/v1/index.json' },
 			{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: SITE_ORIGIN + '/api/v1/corpora.json' },

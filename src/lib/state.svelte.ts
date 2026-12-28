@@ -1,4 +1,5 @@
 import {emptyRuntimeFilters, filterRuntimes, parseRuntimeFilters, type RuntimeFilters} from './runtime-filters';
+import { hideWagoInUI } from './data/adapters';
 import {runtimeFilterRows} from './runtime-filter-data';
 import {datasetView} from './api/view.svelte';
 import {engineOrder} from './engine-order.svelte';
@@ -161,9 +162,11 @@ type Fields = typeof FIELDS;
 let filterRowsCache: { view: unknown; key: string; rows: ReturnType<typeof runtimeFilterRows> } | undefined;
 function cachedFilterRows(machine: MachineId, features: boolean, average: 'geo' | 'mean', corpusScope: CorpusVisibility) {
 	const view = datasetView.current;
-	const key = `${datasetView.generation}|${machine}|${features}|${average}|${corpusScope}|${CFG.map((c) => c.id).join()}`;
+	const hideWago = hideWagoInUI();
+	const configs = hideWago ? CFG.filter((c) => c.rt !== 'wago') : CFG;
+	const key = `${datasetView.generation}|${machine}|${features}|${average}|${corpusScope}|${hideWago}|${configs.map((c) => c.id).join()}`;
 	if (filterRowsCache?.view === view && filterRowsCache.key === key) return filterRowsCache.rows;
-	const rows = runtimeFilterRows(view, machine, CFG, features, average, corpusScope);
+	const rows = runtimeFilterRows(view, machine, configs, features, average, corpusScope);
 	filterRowsCache = { view, key, rows };
 	return rows;
 }

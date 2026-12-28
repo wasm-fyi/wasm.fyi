@@ -427,8 +427,10 @@ export function allAdapters(): AdapterManifest[] {
 	return [...adapterMap.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
 
+const BUILD_HIDE_WAGO = import.meta.env.VITE_HIDE_WAGO_UI === '1';
+
 export const hideWagoInUI = (): boolean =>
-	typeof window !== 'undefined' && window.location.hostname === 'wasm.fyi';
+	BUILD_HIDE_WAGO || (typeof window !== 'undefined' && window.location.hostname === 'wasm.fyi');
 
 export function enabledAdapters(): AdapterManifest[] {
 	return allAdapters().filter((a) => a.enabled !== false && !(a.id === 'wago' && hideWagoInUI()));

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Brand from '$lib/components/Brand.svelte';
+	import { hideWagoInUI } from '$lib/data/adapters';
 	import { siteHref } from '$lib/links';
 </script>
 
@@ -35,7 +36,7 @@
 	</div>
 	<div class="footer-meta">
 		<p class="disclosure">
-			<strong>Disclosure &amp; bias mitigation:</strong> wasm.fyi is created and maintained by Jairus Tanaka, who is also the author of <a href="https://wago.sh">Wago</a>. To mitigate benchmark bias, all runtimes run on a single production-safe track with strict IEEE-754 floating-point, bit-for-bit oracle verification, public raw per-launch data (<a href="https://github.com/wasm-fyi/data">wasm-fyi/data</a>), semantics-preserving bytecode diversification (<a href="https://github.com/wasm-fyi/ocorp">ocorp</a>), and a private blind-holdout corpus (<strong>scorp</strong>). See <a href="https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md#how-we-mitigate-benchmark-bias">Governance &amp; Bias Mitigation</a>.
+			<strong>Disclosure &amp; bias mitigation:</strong> wasm.fyi is created and maintained by Jairus Tanaka{#if !hideWagoInUI()}, who is also the author of <a href="https://wago.sh">Wago</a>{/if}. To mitigate benchmark bias, all runtimes run on a single production-safe track with strict IEEE-754 floating-point, bit-for-bit oracle verification, public raw per-launch data (<a href="https://github.com/wasm-fyi/data">wasm-fyi/data</a>), semantics-preserving bytecode diversification (<a href="https://github.com/wasm-fyi/ocorp">ocorp</a>), and a private blind-holdout corpus (<strong>scorp</strong>). See <a href="https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md#how-we-mitigate-benchmark-bias">Governance &amp; Bias Mitigation</a>.
 		</p>
 		<p class="sponsor-note">
 			💖 wasm.fyi is built and run free of charge. If it's useful to you or your company, or you'd like it to keep going,

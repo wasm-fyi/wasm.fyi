@@ -1,4 +1,5 @@
 /** Cross-feature rankings: support breadth and feature performance. Shared by the Features page and the home page. */
+import { hideWagoInUI } from './data/adapters';
 import { COMPAT, FEATURE_ROWS } from './data/features';
 import { CB, FEATURE_CFG } from './data/runtimes';
 import type { Cfg, CfgId } from './data/types';
@@ -9,7 +10,7 @@ import { shortVersion } from './version-identity';
 
 /** Configurations with a collected feature run on the selected machine, as the Features page lists them. */
 export const featureColumns = (s: Scope) =>
-	FEATURE_CFG.filter((c) => !s.hide[c.id] && (['stable', 'development'] as const).some((channel) => engineFeatureVersions(c.rt, s, channel, c.id).length > 0));
+	FEATURE_CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && !s.hide[c.id] && (['stable', 'development'] as const).some((channel) => engineFeatureVersions(c.rt, s, channel, c.id).length > 0));
 
 /** One entry per configuration (backend): fully passed families and the corpus pass rate. */
 export function featureSupport(s: Scope) {

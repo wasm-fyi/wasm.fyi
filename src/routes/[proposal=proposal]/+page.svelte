@@ -5,7 +5,7 @@
 	import FeatureCorpora from '$lib/components/FeatureCorpora.svelte';
 	import { BROWSERS, FEATS, PROPS } from '$lib/data/features';
 	import { FEATURE_CFG, RTS } from '$lib/data/runtimes';
-	import { declaredFeature } from '$lib/data/adapters';
+	import { declaredFeature, hideWagoInUI } from '$lib/data/adapters';
 	import { featureContracts } from '$lib/model';
 	import type { SupportCode } from '$lib/data/types';
 	import { PROPOSAL_IDS } from '$lib/links';
@@ -29,15 +29,16 @@
 	const channels = ['stable', 'development'] as const;
 	const engines = $derived(
 		FEATURE_CFG.filter((c) => {
-			if (ui.scope.hide[c.id]) return false;
+			if ((c.rt === 'wago' && hideWagoInUI()) || ui.scope.hide[c.id]) return false;
 			const hasMeasured = channels.some((ch) => engineFeatureVersions(c.rt, ui.scope, ch, c.id).length > 0);
 			const isPrimary = FEATURE_CFG.find((x) => x.rt === c.rt)?.id === c.id;
 			return hasMeasured || (isPrimary && Boolean(declaredFeature(c.rt, data.id)));
 		})
 	);
+	const visibleRts = $derived(RTS.filter((r) => !(r.id === 'wago' && hideWagoInUI())));
 	const readiness = $derived.by(() => {
-		const counts = { y: 0, f: 0, p: 0, n: 0, total: RTS.length };
-		for (const r of RTS) {
+		const counts = { y: 0, f: 0, p: 0, n: 0, total: visibleRts.length };
+		for (const r of visibleRts) {
 			const c = supportOf(r.id, PF, ui.scope);
 			if (c === 'y') counts.y++;
 			else if (c === 'f') counts.f++;
@@ -60,7 +61,7 @@
 			.map(([code, label]) => ({
 				label,
 				glyph: supportCell(code).glyph,
-				items: RTS.filter((r) => supportOf(r.id, PF, ui.scope) === code).map((r) => {
+				items: visibleRts.filter((r) => supportOf(r.id, PF, ui.scope) === code).map((r) => {
 					const decl = declaredFeature(r.id, PF.id);
 					return { r, decl, meta: decl ? declaredSupportCell(decl) : null };
 				})
