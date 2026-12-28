@@ -12,6 +12,7 @@
 	import { siteHref } from '$lib/links';
 	import { absOf, combinedLatency, correctnessWorkloadCount, cov, featureContracts, isVisible } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
+	import { viewData } from '$lib/view-data';
 	import { declaredSupportCell, runtimeFeatureTrack } from '$lib/support';
 	import { tipCard } from '$lib/tip';
 
@@ -19,7 +20,12 @@
 
 	const adapter = $derived(getAdapter(data.id)!);
 	const profileScope = $derived({ ...ui.scope, hide: {}, cohortMode: 'per-engine' as const });
-	const cfgs = $derived(CFG.filter((c) => c.rt === data.id && isVisible(profileScope, c)));
+	const cfgs = $derived(
+		CFG.filter((c) =>
+			c.rt === data.id &&
+			(data.id === 'wago' ? Boolean(viewData.hosts[profileScope.machine]?.configurations[c.id]) : isVisible(profileScope, c))
+		)
+	);
 	const allCfgs = $derived(CFG.filter((c) => c.rt === data.id));
 	const primary = $derived(cfgs[0] ?? allCfgs[0]);
 	const peerCount = $derived(CFG.filter((c) => isVisible(profileScope, c)).length);
