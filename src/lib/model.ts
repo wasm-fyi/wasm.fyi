@@ -281,8 +281,8 @@ export function leader(s: Scope, label: string, group: PerfGroup, col: number, m
 	};
 }
 
-/** Headline cold-start leader: module load + instantiate + first call (bytes to first result). */
-export function endToEndLeader(s: Scope, label = 'Fastest cold start') {
+/** Headline end-to-end leader: compilation + instantiate + first call (bytes to first result). */
+export function endToEndLeader(s: Scope, label = 'Fastest end-to-end') {
 	const dependencies: MetricKey[] = ['compile', 'inst', 'first'];
 	const list = CFG.filter((c) => viewData.applicationConfigurations.includes(c.id) && isVisible(s, c))
 		.map((c) => ({ c, x: combinedLatency(s, c, [0, 1, 2]) }))
